@@ -11,12 +11,18 @@ let toastSeq = 0
 const useUiStore = create(
   persist(
     (set) => ({
-      // 상시 도우미 열림 (LY-06)
+      // 상시 도우미 열림 (LY-06, LY-09): 지금 실제로 보이는지. 화면 이동, 폭이 바뀔 때 HelperPanel이 맞춰 줌
       helperOpen: false,
-      toggleHelper: () => set((state) => ({ helperOpen: !state.helperOpen })),
+      // 1180px 이상에서는 [도우미]로 닫으면 helperClosed를 true로 (다시 열면 false로) 바꿔 다른 화면, 다음 방문에도 기억함
+      // 1180px 미만(옆 패널, 아래 창)에서 열고 닫은 것은 기억하지 않음
+      toggleHelper: () =>
+        set((state) => {
+          const next = !state.helperOpen
+          const isWide = window.matchMedia('(min-width: 1180px)').matches
+          return isWide ? { helperOpen: next, helperClosed: !next } : { helperOpen: next }
+        }),
 
       // 1180px 이상에서 도우미를 닫아 둔 상태 (다른 화면, 다음 방문에도 유지하려고 localStorage에 저장)
-      // TODO(LY-09, CHORONG-63): HelperPanel이 1180px 이상에서 닫을 때 true, 다시 열 때 false로 바꾸는 쪽을 연결한다. (명세서에 바꾸는 함수 이름이 없음)
       helperClosed: false,
 
       // 모바일 전체 메뉴 열림 (LY-14, 15)
