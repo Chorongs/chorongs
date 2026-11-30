@@ -37,23 +37,27 @@ const DoubleIcon = styled.span`
   }
 `
 
-// 쪽 번호: 지금 쪽은 주황 바탕 (선택 상태)
+// 쪽 번호: 바탕 없이 글자만, 지금 쪽은 주황 굵은 글자 (선택 상태, 다른 선택 강조와 같은 주황). 숫자는 칸 가운데
 const NumberButton = styled.button.attrs({ type: 'button' })`
-  min-width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
   height: 36px;
-  padding: 0 8px;
+  padding: 0 4px;
   border: 0;
   border-radius: var(--r-sm);
-  background: ${({ $isCurrent }) => ($isCurrent ? 'var(--brand-soft)' : 'transparent')};
-  color: ${({ $isCurrent }) => ($isCurrent ? 'var(--brand-text)' : 'var(--ink-2)')};
+  background: transparent;
+  color: ${({ $isCurrent }) => ($isCurrent ? 'var(--brand-text)' : 'var(--cocoa)')};
   font-family: var(--f-num);
   font-size: var(--fs-md);
-  font-weight: ${({ $isCurrent }) => ($isCurrent ? 800 : 600)};
+  font-weight: ${({ $isCurrent }) => ($isCurrent ? 800 : 500)};
   font-variant-numeric: tabular-nums;
+  line-height: 1;
   cursor: pointer;
-  transition: background var(--t-fast);
+  transition: color var(--t-fast);
   &:hover:not(:disabled) {
-    background: ${({ $isCurrent }) => ($isCurrent ? 'var(--brand-soft)' : 'var(--mist)')};
+    color: ${({ $isCurrent }) => ($isCurrent ? 'var(--brand-text)' : 'var(--ink)')};
   }
   &:disabled {
     opacity: 0.4;
