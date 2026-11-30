@@ -30,7 +30,7 @@ import PrepayModeCards from './PrepayModeCards'
 import ScheduleTable from './ScheduleTable'
 
 // CA-02 대출 이자 계산기 (SCR-06, /calc): 월 상환액, 총이자 계산. 계산은 프론트에서 (utils/loanMath.js), [계산하기]를 누르면 계산 (버튼 이름은 계산기가 여러 개라 '계산하기'로 통일, 2026-11-20 사용자 결정)
-// 왼쪽 입력: 상환 방식 4개 → 옵션(거치, 중도상환, 금리 변동, CA-03, 체크했을 때만 입력칸) → 금액, 상환 기간(직접 입력), 연 이자율 (체증식은 연 증가율도) → [계산하기] [결과 저장]
+// 왼쪽 입력: 상환 방식 4개 → 옵션(거치, 중도상환, 금리 변동, CA-03, 체크했을 때만 입력칸) → 금액, 상환 기간(직접 입력), 연 금리 (체증식은 연 증가율도) → [계산하기] [결과 저장]
 // 계산 기록(CA-07)은 CalculatorPage가 오른쪽 칸에 띄움 (저장한 기록이 있을 때만, 2026-11-26 사용자 결정). 저장에 성공하면 Outlet 값의 onSaved()로 목록을 다시 받게 함
 // 기간은 칩 없이 칸에 1-600개월을 직접 적음, 거치 기간도 체크했을 때만 입력 (2026-11-25 사용자 결정, 명세서 CA-02 '상환 기간 칩', CA-03 '거치기간 항상 보임'과 다름)
 // 오른쪽 결과: 요약 3칸 → 중도상환 후 방식 카드(CA-04) → 회차별 표(CA-05) → 그래프, 방식별 총이자(CA-06) (좁은 화면은 입력 아래)
@@ -217,7 +217,14 @@ function LoanCalculator() {
   if (!isCalculated) {
     result = <EmptyBox>값을 넣고 [계산하기]를 누르면 결과가 보여요.</EmptyBox>
   } else if (!schedule) {
-    result = <EmptyBox>이 조건으로는 계산할 수 없어요. 금리나 증가율을 낮춰 보세요.</EmptyBox>
+    // 입력 검사를 통과했는데 계산이 안 되는 경우는 체증식에서 원금이 늘어나는 달이 생길 때라 사유를 알림
+    result = (
+      <EmptyBox>
+        {applied.method === 'GRADUATED'
+          ? '이 조건으로는 계산할 수 없어요. 매달 내는 돈이 이자보다 적은 달이 생겨 원금이 오히려 늘어나요. 기간을 줄이거나 금리나 증가율을 낮춰 보세요.'
+          : '이 조건으로는 계산할 수 없어요. 금리나 증가율을 낮춰 보세요.'}
+      </EmptyBox>
+    )
   } else {
     const summaryItems = [
       {
@@ -301,7 +308,7 @@ function LoanCalculator() {
 
             <NumberField
               isLabelInside
-              label="연 이자율"
+              label="연 금리"
               unit="%"
               decimals={2}
               value={form.rate}
@@ -324,7 +331,10 @@ function LoanCalculator() {
                   placeholder="예: 5"
                   error={errors.growth}
                 />
-                <Hint>체증식은 12개월마다 납입액이 이 비율만큼 늘어나요.</Hint>
+                <Hint>
+                  체증식은 12개월마다 납입액이 이 비율만큼 늘어나요. 실제 상품은 증가 방식이 달라 납입액이 다를 수
+                  있어요.
+                </Hint>
               </FormField>
             )}
 
