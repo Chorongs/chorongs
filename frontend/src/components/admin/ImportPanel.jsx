@@ -7,7 +7,10 @@ import { formatDateTime, formatNumber } from '../../utils/format'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 
-// AD-04 최신 상품 갱신 (① 출처에서 최신 상품 갱신): 현황 4칸 (API-31) / 출처 카드 2개 / [최신 상품 갱신하기] + 진행 문구
+// AD-04 최신 상품 불러오기, 갱신 (①): 현황 4칸 (API-31) / [최신 상품 불러오기] + 안내 / 출처 카드 2개 / [최신 상품 갱신하기] + 진행 문구
+// [최신 상품 불러오기] → API-33 latest (갱신해 둔 결과를 서버 DB에서 읽기만, 외부 API 안 부름, 몇 초): 갱신을 눌러 놓고 2분을 기다리지 않거나
+//   다른 관리자가 갱신한 결과를 바로 보려고 씀. DONE이면 ②에 넘기고 ②로 스크롤 / RUNNING → 진행 확인을 이어서 (끝나면 ②에 바로)
+//   404 → '아직 갱신한 결과가 없어요' / EXPIRED → 24시간 지남 / PUBLISHED → 이미 반영한 결과 / DONE인데 baseVersion 없음 → 다시 갱신 안내
 // [최신 상품 갱신하기] → API-32 (jobId, 이걸 눌렀을 때만 외부 API 전체 수집, 2분 안팎, 서버 뒤에서) → 1초마다 진행 확인 (API-33, 최대 횟수 안에서)
 //   → DONE이면 그 작업을 바로 ②(ImportDiff)에 넘김 (목록, 선택, ②로 스크롤). 갱신을 시작하면 ②의 옛 목록은 비움
 // 열 때 최근 작업 (API-33 latest): 현황에 '마지막 갱신 finishedAt', RUNNING이면 진행 확인을 이어서, DONE(반영 전 결과)이면 ②에 바로 보여 줌 (스크롤은 안 함)
@@ -20,6 +23,9 @@ const POLL_MS = 1000
 const MAX_POLL = 900 // 15분 (금감원 공시 API를 쪽마다 받아 2분 안팎 걸림. 외부 API가 느린 날을 생각해 넉넉히)
 const FAILED_TEXT = '갱신에 실패했어요. 다시 갱신해 주세요'
 const EXPIRED_TEXT = '갱신한 지 24시간이 지났어요. 다시 갱신해 주세요'
+const NO_JOB_TEXT = '아직 갱신한 결과가 없어요. [최신 상품 갱신하기]를 눌러 주세요'
+const LOAD_FAILED_TEXT = '갱신 결과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요'
+const LOAD_HINT = '갱신해 둔 결과를 바로 불러와요. 몇 초면 끝나요'
 const NO_BASE_VERSION_TEXT =
   '사이트에 첫 상품 게시가 되기 전에 갱신한 결과라 반영할 수 없어요. [최신 상품 갱신하기]로 다시 갱신해 검토한 뒤 반영해 주세요'
 
@@ -204,6 +210,10 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const [error, setError] = useState('')
   // 마지막 갱신 시각 (최근 작업의 finishedAt, 현황에 표시)
   const [lastRefreshedAt, setLastRefreshedAt] = useState(null)
+  // [최신 상품 불러오기]: 읽는 중, 버튼 옆 안내, 오류 문구
+  const [isLoading, setIsLoading] = useState(false)
+  const [loadHint, setLoadHint] = useState(LOAD_HINT)
+  const [loadError, setLoadError] = useState('')
 
   const isRunning = jobStatus === 'running'
 
@@ -276,6 +286,42 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     return () => clearInterval(timer)
   }, [isRunning, jobId, onDone])
 
+  // [최신 상품 불러오기]: 갱신해 둔 최근 작업을 읽어 ②에 보여 줌 (외부 API 안 부름). 상태별 안내는 버튼 옆, 아래
+  const handleLoad = async () => {
+    setLoadError('')
+    setIsLoading(true)
+    try {
+      const job = await adminApi.getLatestImport()
+      if (job?.finishedAt) setLastRefreshedAt(job.finishedAt)
+      if (job?.jobStatus === 'DONE' && !hasBaseVersion(job)) {
+        onDone(null, false)
+        setLoadHint(LOAD_HINT)
+        setLoadError(NO_BASE_VERSION_TEXT)
+      } else if (job?.jobStatus === 'DONE') {
+        onDone(job, true)
+        setLoadHint(`${formatDateTime(job.finishedAt)} 갱신 · 바뀐 상품 ${formatNumber(job.items?.length ?? 0)}건을 아래 ②에 보여 줘요`)
+      } else if (job?.jobStatus === 'RUNNING') {
+        setJobId(job.jobId)
+        setJobStatus('running')
+        setLoadHint('갱신이 진행 중이에요. 끝나면 아래 ②에 바로 보여 줘요')
+      } else {
+        onDone(null, false)
+        setLoadHint(LOAD_HINT)
+        if (job?.jobStatus === 'EXPIRED') setLoadError(EXPIRED_TEXT)
+        else if (job?.jobStatus === 'PUBLISHED') {
+          setLoadError(`마지막 결과는 이미 반영했어요 (${formatDateTime(job.finishedAt)} 갱신). 새로 받아오려면 [최신 상품 갱신하기]를 눌러 주세요`)
+        } else setLoadError(FAILED_TEXT)
+      }
+    } catch (err) {
+      onDone(null, false)
+      setLoadHint(LOAD_HINT)
+      if (err.response?.status === 404) setLoadError(NO_JOB_TEXT)
+      else if (err.response?.status !== 401) setLoadError(err.response?.data?.message ?? LOAD_FAILED_TEXT)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   const handleToggleSource = (value, checked) => {
     setSources((prev) => (checked ? [...prev, value] : prev.filter((item) => item !== value)))
   }
@@ -283,6 +329,8 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   // [최신 상품 갱신하기]: 이걸 눌렀을 때만 외부 API 전체 수집. 시작하면 옛 결과는 서버에서 지워지므로 ②도 비움
   const handleRefresh = async () => {
     setError('')
+    setLoadError('')
+    setLoadHint(LOAD_HINT)
     setSeconds(0)
     setJobStatus('running')
     try {
@@ -361,14 +409,22 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         <SecHead>
           <No aria-hidden="true">1</No>
           <div>
-            <h2 id="import-panel-title">출처에서 최신 상품 갱신</h2>
+            <h2 id="import-panel-title">최신 상품 불러오기, 갱신</h2>
             <p>
-              [최신 상품 갱신하기]를 누르면 출처에서 상품을 새로 받아, 지금 사이트와 달라진 상품을 아래 ②에 보여 줘요.
+              [최신 상품 불러오기]는 갱신해 둔 결과를 몇 초 만에 아래 ②에 보여 줘요. 새로 받아오려면 [최신 상품 갱신하기]를 눌러요 (2분 안팎).
               <br />
               이 단계에서는 사이트가 바뀌지 않아요. 갱신한 결과는 24시간 동안 반영할 수 있어요.
             </p>
           </div>
         </SecHead>
+        <ActionRow>
+          <Button onClick={handleLoad} disabled={isLoading || isRunning}>
+            <Icon name="search" />
+            최신 상품 불러오기
+          </Button>
+          <Hint role="status">{isLoading ? '갱신 결과를 읽는 중이에요…' : loadHint}</Hint>
+        </ActionRow>
+        <InlineError>{loadError}</InlineError>
         <Sources>
           {IMPORT_SOURCE_OPTIONS.map((option) => {
             const isOn = sources.includes(option.value)
@@ -392,7 +448,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
           })}
         </Sources>
         <ActionRow>
-          <Button onClick={handleRefresh} disabled={sources.length === 0 || isRunning}>
+          <Button $variant="outline" onClick={handleRefresh} disabled={sources.length === 0 || isRunning}>
             <Icon name="refresh" />
             최신 상품 갱신하기
           </Button>

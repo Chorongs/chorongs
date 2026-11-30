@@ -468,7 +468,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
   if (!job) {
     body = (
       <EmptyBox>
-        <Icon name="refresh" size={24} />① [최신 상품 갱신하기]를 누르면 지금 사이트와 달라진 상품이 여기에 나와요
+        <Icon name="refresh" size={24} />① [최신 상품 불러오기]나 [최신 상품 갱신하기]를 누르면 지금 사이트와 달라진 상품이 여기에 나와요
       </EmptyBox>
     )
   } else if (!hasBaseVersion) {
