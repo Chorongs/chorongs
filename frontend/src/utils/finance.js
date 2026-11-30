@@ -504,8 +504,8 @@ export function getReverseErrors(form) {
     errors.monthly = `매달 갚을 돈은 ${formatMoney(amountMin, '원')} 이상 ${formatMoney(amountMax, '원')} 이하로 입력해 주세요`
   }
 
-  if (isEmptyValue(form.rate)) errors.rate = '연 이자율을 입력해 주세요'
-  else if (!isInRange(form.rate, 0, rateMax)) errors.rate = `연 이자율은 0% 이상 ${rateMax}% 이하로 입력해 주세요`
+  if (isEmptyValue(form.rate)) errors.rate = '연 금리를 입력해 주세요'
+  else if (!isInRange(form.rate, 0, rateMax)) errors.rate = `연 금리는 0% 이상 ${rateMax}% 이하로 입력해 주세요`
 
   if (isEmptyValue(form.months)) errors.months = '대출 기간을 입력해 주세요'
   else if (!Number.isInteger(form.months) || !isInRange(form.months, monthsMin, monthsMax)) {
