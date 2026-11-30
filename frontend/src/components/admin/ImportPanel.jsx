@@ -10,7 +10,7 @@ import LoadingText from '../ui/LoadingText'
 // AD-04 최신 상품 불러오기, 갱신 (①): 현황 4칸 (API-31) / [최신 상품 불러오기] + 안내 / 출처 카드 2개 / [최신 상품 갱신하기] + 진행 문구
 // [최신 상품 불러오기] → API-33 latest (갱신해 둔 결과를 서버 DB에서 읽기만, 외부 API 안 부름, 몇 초): 갱신을 눌러 놓고 2분을 기다리지 않거나
 //   다른 관리자가 갱신한 결과를 바로 보려고 씀. DONE이면 ②에 넘기고 ②로 스크롤 / RUNNING → 진행 확인을 이어서 (끝나면 ②에 바로)
-//   404 → '아직 갱신한 결과가 없어요' / EXPIRED → 24시간 지남 / PUBLISHED → 이미 반영한 결과 / DONE인데 baseVersion 없음 → 다시 갱신 안내
+//   404 → '아직 갱신한 결과가 없어요. 지금 사이트 상품(vN)은 그대로예요…' / EXPIRED → 24시간 지남 / PUBLISHED → 이미 반영한 결과 / DONE인데 baseVersion 없음 → 다시 갱신 안내
 // [최신 상품 갱신하기] → API-32 (jobId, 이걸 눌렀을 때만 외부 API 전체 수집, 2분 안팎, 서버 뒤에서) → 1초마다 진행 확인 (API-33, 최대 횟수 안에서)
 //   → DONE이면 그 작업을 바로 ②(ImportDiff)에 넘김 (목록, 선택, ②로 스크롤). 갱신을 시작하면 ②의 옛 목록은 비움
 // 열 때 최근 작업 (API-33 latest): 현황에 '마지막 갱신 finishedAt', RUNNING이면 진행 확인을 이어서, DONE(반영 전 결과)이면 ②에 바로 보여 줌 (스크롤은 안 함)
@@ -23,7 +23,11 @@ const POLL_MS = 1000
 const MAX_POLL = 900 // 15분 (금감원 공시 API를 쪽마다 받아 2분 안팎 걸림. 외부 API가 느린 날을 생각해 넉넉히)
 const FAILED_TEXT = '갱신에 실패했어요. 다시 갱신해 주세요'
 const EXPIRED_TEXT = '갱신한 지 24시간이 지났어요. 다시 갱신해 주세요'
-const NO_JOB_TEXT = '아직 갱신한 결과가 없어요. [최신 상품 갱신하기]를 눌러 주세요'
+// 불러올 갱신 결과가 없을 때: 사이트에 이미 게시한 버전(현황 currentVersion)과 헷갈리지 않게 둘을 나눠 알림
+const noJobText = (version) =>
+  version != null
+    ? `아직 갱신한 결과가 없어요. 지금 사이트 상품(v${version})은 그대로예요. 출처와 비교하려면 [최신 상품 갱신하기]를 눌러 주세요`
+    : '아직 갱신한 결과가 없어요. 출처와 비교하려면 [최신 상품 갱신하기]를 눌러 주세요'
 const LOAD_FAILED_TEXT = '갱신 결과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요'
 const LOAD_HINT = '갱신해 둔 결과를 바로 불러와요. 몇 초면 끝나요'
 const NO_BASE_VERSION_TEXT =
@@ -31,8 +35,8 @@ const NO_BASE_VERSION_TEXT =
 
 // 출처 카드 설명
 const SOURCE_DESC = {
-  KINFA: { desc: '대출상품한눈에 · 공공데이터포털', kind: '정책·서민금융' },
-  FSS: { desc: '금융상품통합비교공시 오픈 API', kind: '은행·인터넷은행·2금융권' },
+  KINFA: { desc: '대출상품한눈에, 공공데이터포털', kind: '정책, 서민금융' },
+  FSS: { desc: '금융상품통합비교공시 오픈 API', kind: '은행, 인터넷은행, 2금융권' },
 }
 
 const Wrap = styled.div`
@@ -299,7 +303,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         setLoadError(NO_BASE_VERSION_TEXT)
       } else if (job?.jobStatus === 'DONE') {
         onDone(job, true)
-        setLoadHint(`${formatDateTime(job.finishedAt)} 갱신 · 바뀐 상품 ${formatNumber(job.items?.length ?? 0)}건을 아래 ②에 보여 줘요`)
+        setLoadHint(`${formatDateTime(job.finishedAt)}에 갱신한 결과예요. 바뀐 상품 ${formatNumber(job.items?.length ?? 0)}건을 아래 ②에 보여 줘요`)
       } else if (job?.jobStatus === 'RUNNING') {
         setJobId(job.jobId)
         setJobStatus('running')
@@ -315,7 +319,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     } catch (err) {
       onDone(null, false)
       setLoadHint(LOAD_HINT)
-      if (err.response?.status === 404) setLoadError(NO_JOB_TEXT)
+      if (err.response?.status === 404) setLoadError(noJobText(catalog?.currentVersion))
       else if (err.response?.status !== 401) setLoadError(err.response?.data?.message ?? LOAD_FAILED_TEXT)
     } finally {
       setIsLoading(false)
@@ -371,7 +375,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
               {formatNumber(getSourceCount(catalog, option.value))}
               <small>개</small>
             </b>
-            <em>{SOURCE_DESC[option.value].kind} · 게시 중</em>
+            <em>{SOURCE_DESC[option.value].kind}, 게시 중</em>
           </Tile>
         ))}
         {/* 마지막 반영 시각을 크게, 버전 번호(반영 이력에서 찾을 때 씀)와 마지막 갱신은 작게 */}
@@ -380,7 +384,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
           <TileTime>{catalog?.lastUpdatedAt ? formatDateTime(catalog.lastUpdatedAt) : '반영 기록 없음'}</TileTime>
           <em>
             {catalog?.currentVersion != null && `버전 v${catalog.currentVersion}`}
-            {catalog?.currentVersion != null && lastRefreshedAt && ' · '}
+            {catalog?.currentVersion != null && lastRefreshedAt && ', '}
             {lastRefreshedAt && `마지막 갱신 ${formatDateTime(lastRefreshedAt)}`}
           </em>
         </Tile>
@@ -440,7 +444,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
                   <b>{option.label}</b>
                   <span>{SOURCE_DESC[option.value].desc}</span>
                   <small>
-                    {SOURCE_DESC[option.value].kind} · 게시 중 {formatNumber(getSourceCount(catalog, option.value))}개
+                    {SOURCE_DESC[option.value].kind}, 게시 중 {formatNumber(getSourceCount(catalog, option.value))}개
                   </small>
                 </span>
               </SourceCard>

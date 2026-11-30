@@ -20,7 +20,7 @@ import { isComparing } from '../../store/useCompareStore'
 //   '찜한 대출' 옆에 찜 개수 (상단 찜 하트와 같은 딱지 CountBadge, 0이면 안 보임)
 // 모바일(900px 미만)은 작은 메뉴 대신 /my 이동 / 바깥 클릭, Esc(Popover), 화면 이동(key=주소) 시 메뉴 닫기
 // 관리자로 로그인 중 (useAdminStore authed): '관리자 {이름}님' 버튼 → 같은 모양의 작은 메뉴
-//   윗줄 '관리자 {이름}님', '{역할} · {끝나는 시각}까지' + [로그아웃] / 아래 관리자 메뉴 링크 (관리자 왼쪽 메뉴와 같은 ADMIN_MENU_GROUPS, 승인권자 전용은 승인권자만)
+//   윗줄 '관리자 {이름}님', '{역할}, {끝나는 시각}까지' + [로그아웃] / 아래 관리자 메뉴 링크 (관리자 왼쪽 메뉴와 같은 ADMIN_MENU_GROUPS, 승인권자 전용은 승인권자만)
 //   모바일은 /admin 이동 / [로그아웃] → AdminLogoutDialog
 // 로그아웃: 메뉴는 창 열기(openLogout)만. 창은 아래 LogoutDialog를 Layout이 한 번만 그림
 //   (상단바(z-index 50) 안에서 그리면 하단 탭바(55), 비교함 띠(58) 아래에 깔려서. UI-15 'createPortal 안 쓰고 Layout에서 그림')
@@ -231,7 +231,7 @@ function AdminAccountMenu() {
             <div>
               <b>관리자 {name}님</b>
               <small>
-                {ADMIN_ROLE_LABEL[admin?.adminRole] ?? '관리자'} · {formatTime(expiresAt)}까지
+                {ADMIN_ROLE_LABEL[admin?.adminRole] ?? '관리자'}, {formatTime(expiresAt)}까지
               </small>
             </div>
             <Button

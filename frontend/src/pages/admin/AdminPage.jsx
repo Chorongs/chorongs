@@ -65,7 +65,7 @@ const Desc = styled.p`
   font-size: var(--fs-lg);
 `
 
-// 누가 로그인했는지: 동그란 아바타 + 이름, 역할 딱지 + 이메일 · 끝나는 시각
+// 누가 로그인했는지: 동그란 아바타 + 이름, 역할 딱지 + 이메일, 끝나는 시각
 const Who = styled.div`
   display: flex;
   align-items: center;
@@ -267,7 +267,7 @@ function AdminPage() {
               <Tag $variant={isApprover ? 'acc' : 'default'}>{ADMIN_ROLE_LABEL[admin?.adminRole] ?? admin?.adminRole ?? '-'}</Tag>
             </b>
             <small>
-              {admin?.adminEmail ?? '-'} · <b>{formatTime(expiresAt)}까지</b> (2시간 고정)
+              {admin?.adminEmail ?? '-'}, <b>{formatTime(expiresAt)}까지</b> (2시간 고정)
             </small>
           </WhoText>
           <Button $size="sm" $variant="outline" onClick={openAdminLogout}>

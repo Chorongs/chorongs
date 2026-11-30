@@ -18,7 +18,7 @@ import PreviewFields from './PreviewFields'
 // job: ①이 넘긴 반영 전 작업 (ImportStatusResponseDTO, jobStatus DONE. 없으면 안내만). AdminPage가 key={jobId}로 그려 작업마다 새로 시작
 // shouldScroll: 갱신이 끝나 넘겼을 때만 ②로 스크롤 (화면을 열 때 이어서 보여 줄 때는 안 함)
 //   → 처음 선택 = '확인 필요'(CHECK) 뺀 항목 모두
-// 보이는 것: 출처별 결과 한 줄 / 구분 칩 (전체 + 구분별 개수) / 선택 바 (전체 선택) / 줄 (MY 줄 모양: 체크 / 맨 위 구분, 숨김 중 딱지 줄 / 위 상품명 / 아래 기관 · 출처 + 바뀐 내용) / 반영 바 (선택 n건 + 구분별 수) / 확인 창 / 완료 상자
+// 보이는 것: 출처별 결과 한 줄 / 구분 칩 (전체 + 구분별 개수) / 선택 바 (전체 선택) / 줄 (MY 줄 모양: 체크 / 맨 위 구분, 숨김 중 딱지 줄 / 위 상품명 / 아래 기관, 출처 + 바뀐 내용) / 반영 바 (선택 n건 + 구분별 수) / 확인 창 / 완료 상자
 // '확인 필요'는 사유(checkReasons) 표시 + 선택 불가 / '바뀐 내용'은 바뀐 칸 이름(changedFields → 한글 이름, 쉼표로 이음) / 숨긴 상품(hiddenYn Y)은 '숨김 중'
 // 목록은 20건씩 쪽 넘김 (받은 목록을 화면에서 나눔) / 줄(카드)이나 상품명을 누르면 → API-60 → 칸 | 지금 | 새 값 창 (바뀐 칸 강조, 신고 상품 관리와 같은 방식)
 // [사이트에 반영] → 확인 창 → API-34 { itemIds, baseVersion (작업의 baseVersion 그대로) } → API-33으로 작업을 다시 받아 onPublished(작업) (현황 다시 불러옴. 이력은 그 메뉴를 열 때 새로 불러옴)
@@ -294,9 +294,9 @@ function deadlineText(finishedAt) {
   return formatDateTime(text)
 }
 
-// 구분별 수 글: '신규 a · 변경 b · 다시 게시 c · 판매 종료 d'
+// 구분별 수 글: '신규 a, 변경 b, 다시 게시 c, 판매 종료 d'
 function countText(items) {
-  return COUNT_TYPES.map((type) => `${IMPORT_CHANGE_TYPE_LABEL[type]} ${items.filter((item) => item.diffType === type).length}`).join(' · ')
+  return COUNT_TYPES.map((type) => `${IMPORT_CHANGE_TYPE_LABEL[type]} ${items.filter((item) => item.diffType === type).length}`).join(', ')
 }
 
 // 바뀐 내용 칸: 구분마다 설명 줄 + 바뀐 칸 이름 + 숨김 안내 + 확인 필요 사유
@@ -305,7 +305,7 @@ function ChangeLines({ item }) {
   const lines = []
   if (item.diffType === 'NEW') lines.push(['새 상품', '반영하면 사이트에 바로 보여요'])
   if (item.diffType === 'REMOVE') {
-    lines.push([null, '출처 목록에서 빠졌어요. 반영하면 판매 종료로 바뀌고, 찜 · 최근 본 · 비교 내역에는 ‘판매 종료’ 딱지로 남아요'])
+    lines.push([null, '출처 목록에서 빠졌어요. 반영하면 판매 종료로 바뀌고, 찜, 최근 본, 비교 내역에는 ‘판매 종료’ 딱지로 남아요'])
   }
   if (fields.length > 0 && item.diffType !== 'NEW') {
     lines.push(['바뀐 칸', fields.map((field) => PRODUCT_FIELD_LABEL[field] ?? field).join(', ')])
@@ -448,7 +448,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
         <b>v{published.version}로 반영했어요</b>
         <p>
           {published.count}건이 사용자 화면에 바로 반영됐어요 ({published.text})
-          {published.rest > 0 && ` · 남은 바뀐 상품 ${published.rest}건은 아래에서 이어서 검토해 반영할 수 있어요`}
+          {published.rest > 0 && `. 남은 바뀐 상품 ${published.rest}건은 아래에서 이어서 검토해 반영할 수 있어요`}
         </p>
         <DoneLinks>
           <Button as={Link} to="/ranking" $variant="outline" $size="sm">
@@ -479,7 +479,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
     body = (
       <>
         <Meta>
-          {okResults.map((result) => `${IMPORT_SOURCE_LABEL[result.source] ?? result.source} ${result.count ?? 0}개`).join(' · ')}를 받아 왔어요
+          {okResults.map((result) => `${IMPORT_SOURCE_LABEL[result.source] ?? result.source} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요
         </Meta>
         <EmptyBox>
           <Icon name="check" size={24} />
@@ -492,7 +492,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
       <>
         {doneBox}
         <Meta>
-          {okResults.map((result) => `${IMPORT_SOURCE_LABEL[result.source] ?? result.source} ${result.count ?? 0}개`).join(' · ')}를 받아 왔어요. 바뀐 상품{' '}
+          {okResults.map((result) => `${IMPORT_SOURCE_LABEL[result.source] ?? result.source} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요. 바뀐 상품{' '}
           <b>{items.length}개</b>
           {deadline && (
             <>
@@ -539,7 +539,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
                   }
                   sub={
                     <>
-                      {item.companyName || '(기관 없음)'} · {IMPORT_SOURCE_LABEL[item.source] ?? item.source}
+                      {item.companyName || '(기관 없음)'}, {IMPORT_SOURCE_LABEL[item.source] ?? item.source}
                       <ChangeLines item={item} />
                     </>
                   }
@@ -578,7 +578,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
         {preview !== null && (
           <>
             <DialogTitle>
-              {preview.item.productName || '(상품명 없음)'} · {preview.item.companyName || '(기관 없음)'}{' '}
+              {preview.item.productName || '(상품명 없음)'}, {preview.item.companyName || '(기관 없음)'}{' '}
               <Tag $variant={CHANGE_TYPE_VARIANT[preview.item.diffType]}>
                 {IMPORT_CHANGE_TYPE_LABEL[preview.item.diffType] ?? preview.item.diffType}
               </Tag>
@@ -625,9 +625,9 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
           ))}
         </Nums>
         <Mine>
-          반영하면 상품 찾기 · 대출 랭킹 · 추천 결과에 바로 나타나요.
+          반영하면 상품 찾기, 대출 랭킹, 추천 결과에 바로 나타나요.
           <br />
-          판매 종료 상품은 사이트에서 빠지고, 찜 · 최근 본 · 비교 내역에는 ‘판매 종료’ 딱지로 남아요.
+          판매 종료 상품은 사이트에서 빠지고, 찜, 최근 본, 비교 내역에는 ‘판매 종료’ 딱지로 남아요.
           <br />
           숨긴 상품은 값만 바뀌고 숨김을 유지해요.
           <br />

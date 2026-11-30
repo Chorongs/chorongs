@@ -11,7 +11,7 @@ import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
 import LoadingText from '../ui/LoadingText'
 
-// AD-10 내 계정: 이름, 이메일, 역할, 로그인 끝나는 시각, 승인 일시 · 승인한 사람, 마지막 로그인 (API-47 GET) / [관리자 탈퇴]
+// AD-10 내 계정: 이름, 이메일, 역할, 로그인 끝나는 시각, 승인 일시, 승인한 사람, 마지막 로그인 (API-47 GET) / [관리자 탈퇴]
 // [관리자 탈퇴] → 확인 창 (되돌릴 수 없음, 내 이메일 다시 입력. 다르면 버튼 잠금) → API-47 DELETE → 스토어 guest → /admin/login
 // 마지막 승인권자 → 열 때 정상 승인권자 수를 세어 (API-46 GET) 요청 전에 [관리자 탈퇴] 잠금 + 문구
 //   목록을 못 읽으면 열어 둠, 서버 409 '다른 승인권자를 먼저 지정해 주세요'는 두 번째 방어 / 연타 방지 (E5)
@@ -219,7 +219,7 @@ function AdminMyAccount() {
             <b>{formatTime(expiresAt)}</b>까지 (2시간 고정, 활동해도 늘어나지 않아요)
           </dd>
           <dt>승인</dt>
-          <dd>{me.approvedAt ? `${formatDateTime(me.approvedAt)} · ${approvedByText(me)}` : '-'}</dd>
+          <dd>{me.approvedAt ? `${formatDateTime(me.approvedAt)}, ${approvedByText(me)}` : '-'}</dd>
           <dt>마지막 로그인</dt>
           <dd>{formatDateTime(me.lastLoginAt)}</dd>
         </Info>

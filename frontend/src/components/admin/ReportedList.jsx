@@ -28,7 +28,7 @@ import { AdminItem, AdminList } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-07 신고 상품 관리: '상품 찾아 숨기기' / 칩 3개 (처리 대기 (기본, 우선 확인 먼저 → 미처리 많은 순, 정렬은 서버) / 처리 완료 / 숨김 중) / 상품별 줄 / 20건씩 쪽 넘김
-// 줄 (MY 줄 모양): 맨 위 상태, 우선 확인, 유예 딱지 줄 / 위 상품명 / 아래 기관 · 신고 수 · 사유별 건수 · 마지막 신고 · 이전 처리 / 오른쪽 [처리하기] [다시 보이기]
+// 줄 (MY 줄 모양): 맨 위 상태, 우선 확인, 유예 딱지 줄 / 위 상품명 / 아래 기관, 신고 수, 사유별 건수, 마지막 신고, 이전 처리 / 오른쪽 [처리하기] [다시 보이기]
 // 줄(상품명)을 누르면 → API-61 → 상품 전체 값 창 (상품 갱신 미리 보기와 같은 표, 숨김 상품도 다 보임)
 // [처리하기] (미처리 1건 이상인 줄만) → 상품 열기 (API-39 GET 상품) → 처리 창 (상품 현재 값 + 미처리 신고 목록 + 결과 + 메모 + 숨김 유지)
 //   → API-39 PATCH { result, memo, keepHidden (정보 오류만), lastReportId (창에 보인 마지막 신고 번호) }
@@ -181,13 +181,13 @@ const DialogActions = styled.div`
 // 이전 처리 날짜: 'yyyy-MM-dd HH:mm' → 'MM-dd' (예: '이전 처리: 문제 없음 11-10')
 const monthDay = (value) => (typeof value === 'string' ? value.slice(5, 10) : '')
 
-// 사유별 건수 글: '금리 오류 3 · 한도 오류 1' (사유 목록 순서대로)
+// 사유별 건수 글: '금리 오류 3, 한도 오류 1' (사유 목록 순서대로)
 function typeCountsText(typeCounts) {
   const counts = typeCounts ?? {}
   return Object.keys(REPORT_TYPE_LABEL)
     .filter((type) => counts[type] > 0)
     .map((type) => `${REPORT_TYPE_LABEL[type]} ${counts[type]}`)
-    .join(' · ')
+    .join(', ')
 }
 
 // 메모: 앞뒤 공백을 지우고 비면 null
@@ -269,7 +269,7 @@ function ProductValuesDialog({ item, onClose }) {
   return (
     <Modal isOpen onClose={onClose} label="신고 상품 전체 값" width={720} showClose={false}>
       <DialogTitle>
-        {item.productName} · {item.companyName} <StatusTag status={item.productStatus} />
+        {item.productName}, {item.companyName} <StatusTag status={item.productStatus} />
       </DialogTitle>
       <DialogBody>
         {status === 'loading' && <LoadingText />}
@@ -348,7 +348,7 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
               <li key={report.reportId}>
                 <b>{REPORT_TYPE_LABEL[report.reportType] ?? report.reportType}</b>{' '}
                 <small>
-                  {formatDateTime(report.createdAt)} · {report.memberId != null ? `회원 ${report.memberId}` : '탈퇴한 회원'}
+                  {formatDateTime(report.createdAt)}, {report.memberId != null ? `회원 ${report.memberId}` : '탈퇴한 회원'}
                 </small>
                 {report.content && <p>{report.content}</p>}
               </li>
@@ -694,7 +694,7 @@ function ReportedList({ onChanged }) {
                   )}
                 </>
               }
-              sub={sub.filter(Boolean).join(' · ')}
+              sub={sub.filter(Boolean).join(', ')}
               action={
                 <RowActions>
                   {item.receivedCount > 0 && (

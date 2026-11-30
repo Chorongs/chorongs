@@ -14,7 +14,7 @@ import Pager from '../ui/Pager'
 import { AdminItem, AdminList } from './AdminList'
 
 // 관리자 활동 기록 (승인권자만, /admin/activities): 종류 칩 (전체 + 7종) / 최신순 20건씩 (Pager) / [CSV 내려받기] (지금 칩 기준)
-// 줄 (MY 줄 모양): 위 무엇 (종류마다 대상과 결과) / 아래 언제 · 누가 ('탈퇴한 관리자' 포함) · 메모 / 오른쪽 종류 딱지. API-64 (기록 4곳을 모은 것: 반영 이력, 신고 처리, 자동 판매 종료 확인, 가입 승인)
+// 줄 (MY 줄 모양): 위 무엇 (종류마다 대상과 결과) / 아래 언제, 누가 ('탈퇴한 관리자' 포함), 메모 / 오른쪽 종류 딱지. API-64 (기록 4곳을 모은 것: 반영 이력, 신고 처리, 자동 판매 종료 확인, 가입 승인)
 // 로그인, 거절, 역할 바꾸기, 잠금 풀기는 따로 남는 기록이 없어 보이지 않음
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈). 처음 열 때만 '불러오는 중' 글
 // 401은 공통 처리(E4), 403(승인권자 아님)은 AdminPage가 메뉴에서 막음
@@ -45,13 +45,13 @@ const resultText = (item) => ADMIN_ACTIVITY_RESULT_LABEL[item.resultCode] ?? ite
 function whatText(item) {
   switch (item.activityType) {
     case 'REPORT':
-      return `${item.productName ?? '(상품명 없음)'} · 신고 ${item.itemCount ?? 0}건 · ${resultText(item)}`
+      return `${item.productName ?? '(상품명 없음)'}, 신고 ${item.itemCount ?? 0}건, ${resultText(item)}`
     case 'AUTO_CLOSE_CHECK':
-      return `상품 ${item.itemCount ?? 0}개 · ${resultText(item)}`
+      return `상품 ${item.itemCount ?? 0}개, ${resultText(item)}`
     case 'APPROVE':
       return `${item.targetAdminName ?? REMOVED_ADMIN} 님을 ${resultText(item)}(으)로 승인`
     default:
-      return `v${item.historyId ?? '-'} · 상품 ${item.itemCount ?? 0}개`
+      return `v${item.historyId ?? '-'}, 상품 ${item.itemCount ?? 0}개`
   }
 }
 
@@ -133,7 +133,7 @@ function AdminActivityLog() {
           <AdminItem
             key={`${item.activityType}-${item.actedAt}-${item.historyId ?? item.productId ?? item.targetAdminId ?? index}`}
             main={whatText(item)}
-            sub={[formatDateTime(item.actedAt), item.adminName ?? REMOVED_ADMIN, item.memo && `메모: ${item.memo}`].filter(Boolean).join(' · ')}
+            sub={[formatDateTime(item.actedAt), item.adminName ?? REMOVED_ADMIN, item.memo && `메모: ${item.memo}`].filter(Boolean).join(', ')}
             action={<Tag $variant={TYPE_VARIANT[item.activityType]}>{ADMIN_ACTIVITY_TYPE_LABEL[item.activityType] ?? item.activityType}</Tag>}
           />
         ))}

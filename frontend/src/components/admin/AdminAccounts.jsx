@@ -15,7 +15,7 @@ import LoadingText from '../ui/LoadingText'
 import SelectField from '../ui/SelectField'
 import { AdminItem, AdminList } from './AdminList'
 
-// AD-09 관리자 계정 (승인권자만): 칩 (승인 대기 / 정상) / 줄 (MY 줄 모양): 맨 위 상태, 역할 딱지 줄 / 위 이름(+나) / 아래 이메일 · 신청 시각 또는 마지막 로그인 · 승인한 사람 / 오른쪽 처리 버튼
+// AD-09 관리자 계정 (승인권자만): 칩 (승인 대기 / 정상) / 줄 (MY 줄 모양): 맨 위 상태, 역할 딱지 줄 / 위 이름(+나) / 아래 이메일, 신청 시각 또는 마지막 로그인, 승인한 사람 / 오른쪽 처리 버튼
 // [승인] → 역할 고르기 (기본 관리자) → API-46 approve / [거절] → 확인 창 → API-46 reject / [해제] → 확인 창 → API-46 DELETE
 // [역할 바꾸기] → 역할 고르기 → PATCH / [잠금 풀기] → POST unlock (lockedUntil이 있을 때만 보임 = 지금 잠겨 있음)
 // 끝나면 목록 다시 불러옴 + 알림 + onChanged() (메뉴 승인 대기 개수) / 내 줄은 버튼 대신 [내 계정]
@@ -26,8 +26,8 @@ const ROLE_OPTIONS = Object.entries(ADMIN_ROLE_LABEL).map(([value, label]) => ({
 
 // 역할 설명
 const ROLE_DESC = {
-  MANAGER: '상품 관리 (갱신 · 반영 · 자동 판매 종료 확인 · 되돌리기 · 신고 처리)',
-  APPROVER: '상품 관리 + 가입 승인 · 역할 바꾸기 · 잠금 풀기 · 해제 · 활동 기록',
+  MANAGER: '상품 관리 (갱신, 반영, 자동 판매 종료 확인, 되돌리기, 신고 처리)',
+  APPROVER: '상품 관리 + 가입 승인, 역할 바꾸기, 잠금 풀기, 해제, 활동 기록',
 }
 
 const CHIP_OPTIONS = Object.entries(ADMIN_STATUS_LABEL).map(([value, label]) => ({ value, label }))
@@ -36,7 +36,7 @@ const CHIP_OPTIONS = Object.entries(ADMIN_STATUS_LABEL).map(([value, label]) => 
 const DIALOG_TEXT = {
   approve: { title: '님의 가입을 승인할까요?', body: '승인하면 로그인 안내를 메일로 보내요.', button: '승인하기' },
   role: { title: '님의 역할을 바꿀까요?', button: '바꾸기' },
-  reject: { title: '님의 신청을 거절할까요?', body: '신청 정보(이메일 · 이름)를 바로 지워요. 메일은 보내지 않아요.', button: '거절하기' },
+  reject: { title: '님의 신청을 거절할까요?', body: '신청 정보(이메일, 이름)를 바로 지워요. 메일은 보내지 않아요.', button: '거절하기' },
   remove: {
     title: '님을 관리자에서 해제할까요?',
     body: '되돌릴 수 없어요. 이메일과 이름을 지우고, 이 사람이 남긴 기록은 ‘탈퇴한 관리자’로 보여요. 접속 중이면 다음 요청에서 끊겨요.',
@@ -232,8 +232,8 @@ function AdminAccounts({ onChanged }) {
               }
               sub={
                 isPendingAdmin
-                  ? `${item.adminEmail} · 신청 ${formatDateTime(item.requestedAt)}`
-                  : `${item.adminEmail} · 마지막 로그인 ${formatDateTime(item.lastLoginAt)} · 승인 ${approvedByText(item)}`
+                  ? `${item.adminEmail}, 신청 ${formatDateTime(item.requestedAt)}`
+                  : `${item.adminEmail}, 마지막 로그인 ${formatDateTime(item.lastLoginAt)}, 승인 ${approvedByText(item)}`
               }
               action={
                 <Actions>
@@ -281,7 +281,7 @@ function AdminAccounts({ onChanged }) {
     <Wrap>
       <SectionHeader
         title="관리자 계정"
-        description="승인권자만 볼 수 있어요. 가입 신청을 승인하거나 거절하고, 역할 바꾸기 · 잠금 풀기 · 해제를 할 수 있어요."
+        description="승인권자만 볼 수 있어요. 가입 신청을 승인하거나 거절하고, 역할 바꾸기, 잠금 풀기, 해제를 할 수 있어요."
         size="md"
       />
       <ChipGroup options={CHIP_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="계정 상태" />
@@ -305,7 +305,7 @@ function AdminAccounts({ onChanged }) {
           <DialogBody>
             <Hint>
               {dialog.item.adminEmail}
-              {dialog.type === 'approve' && ` · 신청 ${formatDateTime(dialog.item.requestedAt)}`}
+              {dialog.type === 'approve' && `, 신청 ${formatDateTime(dialog.item.requestedAt)}`}
             </Hint>
             {hasRoleSelect && (
               <>

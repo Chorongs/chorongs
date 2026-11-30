@@ -14,7 +14,7 @@ import LoadingText from '../ui/LoadingText'
 import Pager from '../ui/Pager'
 import { AdminItem, AdminList, SelectBar } from './AdminList'
 
-// AD-11 자동 판매 종료 확인: 칩 (확인 전 (기본) / 확인함 / 다시 게시함) / 선택 바 (전체 선택, n개 선택, [확인 · 판매 종료 유지] [다시 게시]) / 줄 (MY 줄 모양: 체크 / 위 상품명 / 아래 기관 · 종료일 · 판매 종료한 날 / 오른쪽 상태)
+// AD-11 자동 판매 종료 확인: 칩 (확인 전 (기본) / 확인함 / 다시 게시함) / 선택 바 (전체 선택, n개 선택, [확인, 판매 종료 유지] [다시 게시]) / 줄 (MY 줄 모양: 체크 / 위 상품명 / 아래 기관, 종료일, 판매 종료한 날 / 오른쪽 상태)
 // 확인 전 줄은 줄을 눌러도 체크
 // 체크는 '확인 전'(checkResult null) 줄에만 (이미 처리한 줄은 서버가 409)
 // [확인] → 고른 상품 여러 개 한 번에 → API-48 PATCH { productIds, action: KEEP }
@@ -186,7 +186,7 @@ function AutoClosedList({ onChanged }) {
           >
             <Button $size="sm" $variant="outline" onClick={() => handleAction('KEEP')} disabled={!hasSelection || isPending}>
               <Icon name="check" size={16} />
-              확인 · 판매 종료 유지
+              확인, 판매 종료 유지
             </Button>
             <Button $size="sm" onClick={() => setIsConfirmOpen(true)} disabled={!hasSelection || isPending}>
               다시 게시
@@ -208,7 +208,7 @@ function AutoClosedList({ onChanged }) {
                 isDisabled={isPending}
                 onClick={isSelectable && !isPending ? () => handleToggle(item.productId, !isSelected) : undefined}
                 main={item.productName}
-                sub={`${item.companyName} · 종료일 ${formatDate(item.discloseEnd)} · 판매 종료한 날 ${formatDateTime(item.closedAt)}`}
+                sub={`${item.companyName}, 종료일 ${formatDate(item.discloseEnd)}, 판매 종료한 날 ${formatDateTime(item.closedAt)}`}
                 action={<Tag $variant={STATUS_VARIANT[status]}>{AUTO_CLOSED_STATUS_LABEL[status] ?? status}</Tag>}
               />
             )

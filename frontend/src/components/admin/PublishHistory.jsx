@@ -17,7 +17,7 @@ import { AdminItem, AdminList } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-06 반영 이력: 종류 칩 (전체 + 6종) / 최신순 12건씩 쪽 넘김 (Pager, E7, PageInfo) / v번호, 언제, 종류, 무엇, 누가 ('자동', '탈퇴한 관리자' 포함) / '이 시점으로'
-// 줄 (MY 줄 모양): 맨 위 종류 딱지 줄 / 위 'v번호 · 무엇' / 아래 언제 · 누가 · 메모 / 오른쪽 [이 시점으로] (맨 위 최신이면 '지금 상태'). 줄을 누르면 바뀐 상품 창
+// 줄 (MY 줄 모양): 맨 위 종류 딱지 줄 / 위 'v번호, 무엇' / 아래 언제, 누가, 메모 / 오른쪽 [이 시점으로] (맨 위 최신이면 '지금 상태'). 줄을 누르면 바뀐 상품 창
 // 줄을 누르면 → API-62 → 그 기록에서 바뀐 상품 창 (20개씩) → 상품을 누르면 API-63 + API-61 → 바뀌기 전 | 지금 표 (상품 갱신 미리 보기 표)
 //   숨기기, 다시 보이기, 자동 판매 종료처럼 상태만 바뀐 기록은 '상품 상태: 바뀌기 전 → 지금' 한 줄만
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈)
@@ -120,12 +120,12 @@ function actorText(item) {
 }
 
 // 무엇: 종류별 수 글
-// 출처 글: 'KINFA,FSS'처럼 여러 개면 나눠서 이름으로 ('서민금융진흥원 · 금융감독원')
+// 출처 글: 'KINFA,FSS'처럼 여러 개면 나눠서 이름으로 ('서민금융진흥원, 금융감독원')
 const sourceText = (source) =>
   source
     .split(',')
     .map((code) => IMPORT_SOURCE_LABEL[code] ?? code)
-    .join(' · ')
+    .join(', ')
 
 function whatText(item) {
   const added = item.addedCount ?? 0
@@ -135,7 +135,7 @@ function whatText(item) {
     case 'INIT':
       return `상품 ${added}개`
     case 'PUBLISH':
-      return `신규 ${added} · 변경 ${changed} · 판매 종료 ${removed}${item.source ? ` · ${sourceText(item.source)}` : ''}`
+      return `신규 ${added}, 변경 ${changed}, 판매 종료 ${removed}${item.source ? `, ${sourceText(item.source)}` : ''}`
     case 'AUTO_CLOSE':
       return `상품 ${removed}개 판매 종료 (공시 종료일 지남)`
     case 'HIDE':
@@ -143,7 +143,7 @@ function whatText(item) {
     case 'SHOW':
       return `상품 ${changed}개 다시 보임`
     case 'ROLLBACK':
-      return `v${item.targetHistoryId ?? '-'} 시점으로 되돌림 · 상품 ${changed}개`
+      return `v${item.targetHistoryId ?? '-'} 시점으로 되돌림, 상품 ${changed}개`
     default:
       return ''
   }
@@ -325,9 +325,9 @@ function PublishHistory({ onChanged }) {
           <AdminItem
             key={item.historyId}
             onClick={() => handleOpenDetail(item)}
-            main={`v${item.historyId} · ${whatText(item)}`}
+            main={`v${item.historyId}, ${whatText(item)}`}
             tags={<Tag $variant={ACTION_VARIANT[item.actionType]}>{HISTORY_ACTION_TYPE_LABEL[item.actionType] ?? item.actionType}</Tag>}
-            sub={[formatDateTime(item.updatedAt), actorText(item), item.memo].filter(Boolean).join(' · ')}
+            sub={[formatDateTime(item.updatedAt), actorText(item), item.memo].filter(Boolean).join(', ')}
             action={
               item.canRollback ? (
                 <Button $size="sm" $variant="outline" onClick={() => handlePreview(item)} disabled={isPending}>
@@ -431,7 +431,7 @@ function PublishHistory({ onChanged }) {
     <Wrap>
       <SectionHeader
         title="반영 이력"
-        description="반영, 자동 판매 종료, 숨기기, 다시 보이기, 다시 게시, 되돌리기를 모두 여기에 남겨요. 원하는 시점을 골라 그때 상태로 되돌릴 수 있어요."
+        description="반영, 자동 판매 종료, 숨기기, 다시 보이기, 다시 게시, 되돌리기를 모두 여기에 남겨요. 원하는 시점을 골라 그때 상태로 되돌릴 수 있어요. 버전 번호(v)는 기록마다 붙는 고유 번호라 중간 번호가 비어 있을 수 있어요."
         size="md"
       >
         <Button $size="sm" $variant="outline" onClick={handleDownload} disabled={isDownloading}>
@@ -456,7 +456,7 @@ function PublishHistory({ onChanged }) {
           <>
             <DialogTitle>
               v{detail.item.historyId} {HISTORY_ACTION_TYPE_LABEL[detail.item.actionType] ?? detail.item.actionType}
-              {detail.products.length > 0 && ` · 바뀐 상품 ${detail.products.length}개`}
+              {detail.products.length > 0 && `, 바뀐 상품 ${detail.products.length}개`}
             </DialogTitle>
             <DialogBody>{detailBody}</DialogBody>
             <DialogActions>

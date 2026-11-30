@@ -122,7 +122,7 @@ function MobileMenu() {
       ) : admin ? (
         <Account to="/admin" onClick={closeMenu}>
           <b>관리자 {admin.adminName}님</b>
-          <span>관리자로 로그인 중이에요 · 관리자 페이지로</span>
+          <span>관리자로 로그인 중이에요. 누르면 관리자 페이지로 가요</span>
         </Account>
       ) : (
         <Account to="/login" onClick={closeMenu}>
