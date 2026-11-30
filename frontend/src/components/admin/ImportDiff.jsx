@@ -5,21 +5,22 @@ import * as adminApi from '../../api/adminApi'
 import { CHECK_REASON_LABEL, IMPORT_CHANGE_TYPE_LABEL, IMPORT_SOURCE_LABEL, PRODUCT_FIELD_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { formatDateTime } from '../../utils/format'
-import { Button, InlineError, Tag } from '../../styles/common'
+import { Button, EmptyBox, InlineError, Tag } from '../../styles/common'
 import ConfirmDialog from '../common/ConfirmDialog'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 import Pager from '../ui/Pager'
+import { AdminItem, AdminList, SelectBar } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-05 바뀐 상품 확인, 반영 (② 바뀐 내용 확인 후 반영)
 // job: ①이 넘긴 반영 전 작업 (ImportStatusResponseDTO, jobStatus DONE. 없으면 안내만). AdminPage가 key={jobId}로 그려 작업마다 새로 시작
 // shouldScroll: 갱신이 끝나 넘겼을 때만 ②로 스크롤 (화면을 열 때 이어서 보여 줄 때는 안 함)
 //   → 처음 선택 = '확인 필요'(CHECK) 뺀 항목 모두
-// 보이는 것: 출처별 결과 한 줄 / 구분 칩 (전체 + 구분별 개수) / 표 (전체 선택, 구분, 상품명·금융사, 바뀐 내용, 출처) / 반영 바 (선택 n건 + 구분별 수) / 확인 창 / 완료 상자
+// 보이는 것: 출처별 결과 한 줄 / 구분 칩 (전체 + 구분별 개수) / 선택 바 (전체 선택) / 줄 (MY 줄 모양: 체크 / 위 상품명 + 구분, 숨김 중 딱지 / 아래 기관 · 출처 + 바뀐 내용) / 반영 바 (선택 n건 + 구분별 수) / 확인 창 / 완료 상자
 // '확인 필요'는 사유(checkReasons) 표시 + 선택 불가 / '바뀐 내용'은 바뀐 칸 이름(changedFields → 한글 이름, 쉼표로 이음) / 숨긴 상품(hiddenYn Y)은 '숨김 중'
-// 표는 20건씩 쪽 넘김 (받은 목록을 화면에서 나눔) / 줄(카드)이나 상품명을 누르면 → API-60 → 칸 | 지금 | 새 값 창 (바뀐 칸 강조, 신고 상품 관리와 같은 방식)
+// 목록은 20건씩 쪽 넘김 (받은 목록을 화면에서 나눔) / 줄(카드)이나 상품명을 누르면 → API-60 → 칸 | 지금 | 새 값 창 (바뀐 칸 강조, 신고 상품 관리와 같은 방식)
 // [사이트에 반영] → 확인 창 → API-34 { itemIds, baseVersion (작업의 baseVersion 그대로) } → API-33으로 작업을 다시 받아 onPublished(작업) (현황 다시 불러옴. 이력은 그 메뉴를 열 때 새로 불러옴)
 //   반영한 항목은 서버 목록에서 빠지고, 남은 항목이 있으면 완료 안내 + 표를 이어서 보여 줌 (일부만 골라 반영해도 나머지는 그대로). 없으면 완료 상자만
 // 422 → '확인 필요 항목 빼고 다시' / 409 VERSION_CONFLICT → 다시 갱신해 검토한 뒤 반영 / 409 CONFLICT → 서버 문구 (24시간 지남) / 0건이면 버튼 잠금, 연타 방지 (E5)
@@ -87,144 +88,51 @@ const SourceFail = styled.p`
   font-weight: 600;
 `
 
-// 표: 위 2px 검은 선, 줄마다 1px 구분선. 900px 미만은 체크 | 상품 | 구분 → 아래로 바뀐 내용, 출처
-const List = styled.div`
-  border-top: 2px solid var(--ink);
-`
-
-const Row = styled.div`
-  display: grid;
-  grid-template-columns: 24px 82px minmax(0, 1fr) minmax(0, 1.5fr) 104px;
-  gap: 16px;
-  align-items: start;
-  padding: 16px 6px;
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-  &:hover {
-    background: var(--mist);
-  }
-  ${({ $isBad }) =>
-    $isBad &&
-    `
-    margin: 6px 0;
-    border-radius: var(--r-sm);
-    border-bottom-color: transparent;
-    background: var(--bad-soft);
-  `}
-  input {
-    width: 18px;
-    height: 18px;
-    margin: 4px 0 0;
-    accent-color: var(--brand-strong);
-  }
-  @media (max-width: 899px) {
-    grid-template-columns: 22px minmax(0, 1fr) auto;
-    gap: 6px 12px;
-    padding: 14px 4px;
-  }
-`
-
-const HeadRow = styled(Row)`
+// 위 글: 상품명 + 구분, 숨김 중 딱지
+const MainLine = styled.span`
+  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 10px 6px;
-  cursor: default;
-  &:hover {
-    background: none;
-  }
-  color: var(--cocoa);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  input {
-    margin: 0;
-  }
-  @media (max-width: 899px) {
-    grid-template-columns: 22px minmax(0, 1fr);
-    > span:nth-child(n + 3) {
-      display: none;
-    }
-  }
+  gap: 6px;
 `
 
-// 상품명: 키보드로도 미리 보기를 열 수 있게 버튼 (신고 상품 관리 상품명과 같은 모양)
-const NameButton = styled.button`
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--fs-base);
-  font-weight: 800;
-  line-height: 1.4;
-  text-align: left;
-  cursor: pointer;
-  &:hover {
-    text-decoration: underline;
-  }
-`
-
-const Type = styled.span`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  @media (max-width: 899px) {
-    grid-column: 3;
-    grid-row: 1;
-  }
-`
-
-const Name = styled.span`
-  min-width: 0;
-  small {
-    display: block;
-    margin-top: 2px;
-    color: var(--cocoa);
-    font-size: var(--fs-xs);
-  }
-  @media (max-width: 899px) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-`
-
-const Changes = styled.ul`
+// 바뀐 내용: 줄의 아래 글 자리 (RecordRow 버튼 안이라 span, 한 줄씩 block)
+const Changes = styled.span`
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin-top: 6px;
   color: var(--ink-2);
   font-size: var(--fs-md);
   /* 이름('바뀐 칸')은 왼쪽에 고정, 내용이 길면 내용 칸 안에서만 줄바꿈 (이름 아래로 내려가지 않게) */
-  li {
+  > span {
     display: flex;
     flex-wrap: nowrap;
     gap: 4px 8px;
     align-items: baseline;
     line-height: 1.5;
   }
-  li > span:first-child {
+  > span > span:first-child {
     min-width: 78px;
     color: var(--cocoa);
     font-size: var(--fs-sm);
     font-weight: 700;
   }
-  li > span:first-child:not(:last-child) {
+  > span > span:first-child:not(:last-child) {
     flex: none;
   }
-  li > span:last-child {
+  > span > span:last-child {
     min-width: 0;
     overflow-wrap: anywhere;
   }
   @media (max-width: 899px) {
-    grid-column: 2 / -1;
-    grid-row: 2;
-    li > span:first-child {
+    > span > span:first-child {
       min-width: 0;
     }
   }
 `
 
-const Reason = styled.li`
+const Reason = styled.span`
   && {
     flex-wrap: nowrap;
     align-items: flex-start;
@@ -236,18 +144,6 @@ const Reason = styled.li`
     min-width: 0;
     margin-top: 3px;
     color: var(--bad);
-  }
-`
-
-const Source = styled.span`
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  @media (max-width: 899px) {
-    grid-column: 2 / -1;
-    grid-row: 3;
-    color: var(--cocoa);
-    font-size: var(--fs-xs);
   }
 `
 
@@ -319,20 +215,6 @@ const DoneLinks = styled.div`
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
-`
-
-// 빈 상태: 점선 상자 + 아이콘
-const Empty = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 36px 20px;
-  border: 1px dashed var(--line-2);
-  border-radius: var(--r-md);
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
 `
 
 // 미리 보기 창: 불러오는 중, 실패 안내
@@ -444,10 +326,10 @@ function ChangeLines({ item }) {
   return (
     <Changes>
       {lines.map(([label, body], index) => (
-        <li key={index}>
+        <span key={index}>
           {label && <span>{label}</span>}
           {Array.isArray(body) ? body : <span>{body}</span>}
-        </li>
+        </span>
       ))}
       {(item.checkReasons ?? []).map((reason) => (
         <Reason key={reason}>
@@ -518,11 +400,6 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
   }
 
   // 줄 클릭: 체크 칸, 상품명 버튼은 제 동작만
-  const handleRowClick = (event, item) => {
-    if (event.target.closest('button, input')) return
-    handlePreview(item)
-  }
-
   // 칩을 바꾸면 1쪽부터
   const handleFilter = (value) => {
     setFilter(value)
@@ -598,12 +475,12 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
   let body
   if (!job) {
     body = (
-      <Empty>
+      <EmptyBox>
         <Icon name="refresh" size={24} />① [최신 상품 갱신하기]를 누르면 지금 사이트와 달라진 상품이 여기에 나와요
-      </Empty>
+      </EmptyBox>
     )
   } else if (!hasBaseVersion) {
-    body = <Empty>{NO_BASE_VERSION_TEXT}</Empty>
+    body = <EmptyBox>{NO_BASE_VERSION_TEXT}</EmptyBox>
   } else if (published && !published.rest) {
     body = doneBox
   } else if (items.length === 0) {
@@ -612,10 +489,10 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
         <Meta>
           {okResults.map((result) => `${IMPORT_SOURCE_LABEL[result.source] ?? result.source} ${result.count ?? 0}개`).join(' · ')}를 받아 왔어요
         </Meta>
-        <Empty>
+        <EmptyBox>
           <Icon name="check" size={24} />
           바뀐 상품이 없어요. 사이트가 최신 상태예요
-        </Empty>
+        </EmptyBox>
       </>
     )
   } else {
@@ -639,53 +516,46 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
           </SourceFail>
         ))}
         <ChipGroup options={chipOptions} value={filter} onChange={handleFilter} size="sm" label="구분별로 보기" />
-        <List role="table" aria-label="바뀐 상품">
-          <HeadRow role="row">
-            <span role="columnheader">
-              <input
-                type="checkbox"
-                aria-label={`이 구분에서 반영할 수 있는 ${visibleValidIds.length}건 모두 선택`}
-                title={`이 구분에서 반영할 수 있는 ${visibleValidIds.length}건 모두 선택 (다른 쪽 포함)`}
-                checked={isAllVisibleSelected}
-                disabled={visibleValidIds.length === 0}
-                onChange={(event) => handleToggleAll(event.target.checked)}
-              />
-            </span>
-            <span role="columnheader">구분</span>
-            <span role="columnheader">상품</span>
-            <span role="columnheader">바뀐 내용</span>
-            <span role="columnheader">출처</span>
-          </HeadRow>
-          {visibleItems.length === 0 && <Empty>해당하는 바뀐 상품이 없어요</Empty>}
-          {pageItems.map((item) => {
-            const isCheck = item.diffType === CHECK
-            return (
-              <Row key={item.itemId} role="row" $isBad={isCheck} onClick={(event) => handleRowClick(event, item)}>
-                <span role="cell">
-                  <input
-                    type="checkbox"
-                    aria-label={`${item.productName ?? '상품'} 반영`}
-                    checked={selectedIds.includes(item.itemId)}
-                    disabled={isCheck}
-                    onChange={(event) => handleToggle(item.itemId, event.target.checked)}
-                  />
-                </span>
-                <Type role="cell">
-                  <Tag $variant={CHANGE_TYPE_VARIANT[item.diffType]}>{IMPORT_CHANGE_TYPE_LABEL[item.diffType] ?? item.diffType}</Tag>
-                  {item.hiddenYn === 'Y' && <Tag $variant="warn">숨김 중</Tag>}
-                </Type>
-                <Name role="cell">
-                  <NameButton type="button" onClick={() => handlePreview(item)}>
-                    {item.productName || '(상품명 없음)'}
-                  </NameButton>
-                  <small>{item.companyName || '(기관 없음)'}</small>
-                </Name>
-                <ChangeLines item={item} />
-                <Source role="cell">{IMPORT_SOURCE_LABEL[item.source] ?? item.source}</Source>
-              </Row>
-            )
-          })}
-        </List>
+        <SelectBar
+          isAllSelected={isAllVisibleSelected}
+          onSelectAll={handleToggleAll}
+          selectedCount={0}
+          hint={`이 구분에서 반영할 수 있는 ${visibleValidIds.length}건 (다른 쪽 포함)`}
+          isDisabled={visibleValidIds.length === 0}
+        />
+        {visibleItems.length === 0 ? (
+          <EmptyBox>해당하는 바뀐 상품이 없어요</EmptyBox>
+        ) : (
+          <AdminList label="바뀐 상품">
+            {pageItems.map((item) => {
+              const isCheck = item.diffType === CHECK
+              return (
+                <AdminItem
+                  key={item.itemId}
+                  isSelectable
+                  isSelected={selectedIds.includes(item.itemId)}
+                  onSelect={(checked) => handleToggle(item.itemId, checked)}
+                  selectLabel={`${item.productName ?? '상품'} 반영`}
+                  isDisabled={isCheck}
+                  onClick={() => handlePreview(item)}
+                  main={
+                    <MainLine>
+                      {item.productName || '(상품명 없음)'}
+                      <Tag $variant={CHANGE_TYPE_VARIANT[item.diffType]}>{IMPORT_CHANGE_TYPE_LABEL[item.diffType] ?? item.diffType}</Tag>
+                      {item.hiddenYn === 'Y' && <Tag $variant="warn">숨김 중</Tag>}
+                    </MainLine>
+                  }
+                  sub={
+                    <>
+                      {item.companyName || '(기관 없음)'} · {IMPORT_SOURCE_LABEL[item.source] ?? item.source}
+                      <ChangeLines item={item} />
+                    </>
+                  }
+                />
+              )
+            })}
+          </AdminList>
+        )}
         <Pager page={page} pageCount={Math.ceil(visibleItems.length / PAGE_SIZE)} onChange={setPage} label="바뀐 상품 쪽" />
         <Bar>
           <InlineError>{error}</InlineError>

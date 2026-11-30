@@ -3,19 +3,22 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL, PRODUCT_STATUS_LABEL, SNAPSHOT_CHANGE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, InlineError, Tag, busyStyle } from '../../styles/common'
+import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { formatDateTime } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
+import SectionHeader from '../common/SectionHeader'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Modal from '../ui/Modal'
 import Pager from '../ui/Pager'
+import { AdminItem, AdminList } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-06 반영 이력: 종류 칩 (전체 + 6종) / 최신순 12건씩 쪽 넘김 (Pager, E7, PageInfo) / v번호, 언제, 종류, 무엇, 누가 ('자동', '탈퇴한 관리자' 포함) / '이 시점으로'
-// 줄(또는 v번호)을 누르면 → API-62 → 그 기록에서 바뀐 상품 창 (20개씩) → 상품을 누르면 API-63 + API-61 → 바뀌기 전 | 지금 표 (상품 갱신 미리 보기 표)
+// 줄 (MY 줄 모양): 위 v번호 + 종류 딱지 + 무엇 / 아래 언제 · 누가 · 메모 / 오른쪽 [이 시점으로] (맨 위 최신이면 '지금 상태'). 줄을 누르면 바뀐 상품 창
+// 줄을 누르면 → API-62 → 그 기록에서 바뀐 상품 창 (20개씩) → 상품을 누르면 API-63 + API-61 → 바뀌기 전 | 지금 표 (상품 갱신 미리 보기 표)
 //   숨기기, 다시 보이기, 자동 판매 종료처럼 상태만 바뀐 기록은 '상품 상태: 바뀌기 전 → 지금' 한 줄만
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈)
 //   표가 사라졌다 다시 그려지며 높이가 출렁이는 깜빡임이 없음. 이전 목록이 없을 때(처음)만 '불러오는 중' 글 (0.3초가 넘을 때만, LoadingText)
@@ -35,136 +38,6 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   gap: 12px;
-`
-
-const SecHead = styled.div`
-  margin-bottom: 8px;
-  h2 {
-    font-size: var(--fs-h4);
-    font-weight: 800;
-  }
-  p {
-    margin-top: 4px;
-    color: var(--cocoa);
-    font-size: var(--fs-md);
-  }
-`
-
-// 이력 줄: v번호 | 시각 | 종류 + 무엇 + 메모 | 누가 | 이 시점으로
-// 칩 + [CSV 내려받기] 한 줄
-const Tools = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-`
-
-const List = styled.ol`
-  border-top: 2px solid var(--ink);
-`
-
-// 줄 아무 곳이나 누르면 그 이력에서 바뀐 상품 창 ('이 시점으로' 버튼은 제 동작만)
-const Item = styled.li`
-  display: grid;
-  grid-template-columns: 52px 112px minmax(0, 1fr) auto auto;
-  gap: 12px;
-  align-items: center;
-  padding: 13px 6px;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink-2);
-  font-size: var(--fs-md);
-  cursor: pointer;
-  &:hover {
-    background: var(--mist);
-  }
-  @media (max-width: 899px) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 4px 12px;
-  }
-`
-
-// v번호: 키보드로도 바뀐 상품 창을 열 수 있게 버튼
-const Version = styled.button`
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-  &:hover {
-    text-decoration: underline;
-  }
-  color: var(--ink);
-  font-family: var(--f-num);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  @media (max-width: 899px) {
-    grid-row: 1 / span 3;
-    align-self: start;
-  }
-`
-
-const Time = styled.span`
-  color: var(--cocoa);
-  font-family: var(--f-num);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  @media (max-width: 899px) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-`
-
-const What = styled.span`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  small {
-    display: block;
-    width: 100%;
-    color: var(--cocoa);
-    font-size: var(--fs-xs);
-  }
-  @media (max-width: 899px) {
-    grid-column: 2;
-    grid-row: 2;
-  }
-`
-
-const By = styled.span`
-  color: var(--cocoa);
-  font-size: var(--fs-sm);
-  white-space: nowrap;
-  @media (max-width: 899px) {
-    grid-column: 2;
-    grid-row: 3;
-  }
-`
-
-const Undo = styled.span`
-  display: flex;
-  justify-content: flex-end;
-  @media (max-width: 899px) {
-    grid-column: 3;
-    grid-row: 1 / span 3;
-  }
-`
-
-// 관리자 목록 안 빈 상태, 안내: 테두리 없는 작은 글씨
-const Status = styled.p`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 36px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
 `
 
 const DialogTitle = styled.h2`
@@ -207,43 +80,19 @@ const DialogActions = styled.div`
   gap: 8px;
 `
 
+// 위 글: v번호 + 종류 딱지 + 무엇
+const MainLine = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+`
+
 // 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
 const Busy = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
   ${busyStyle}
-`
-
-// 이력별 바뀐 상품 창: 상품 줄 (구분 딱지 + 상품명 · 기관), 누르면 그 상품의 바뀌기 전 | 지금
-const ProductList = styled.ul`
-  border-top: 1px solid var(--line);
-  list-style: none;
-`
-
-const ProductRow = styled.li`
-  border-bottom: 1px solid var(--line);
-  button {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 12px 6px;
-    border: 0;
-    background: none;
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--fs-md);
-    text-align: left;
-    cursor: pointer;
-    &:hover {
-      background: var(--mist);
-    }
-  }
-  small {
-    color: var(--cocoa);
-    font-size: var(--fs-xs);
-  }
 `
 
 const StatusLine = styled.p`
@@ -392,12 +241,6 @@ function PublishHistory({ onChanged }) {
     }
   }
 
-  // 줄 클릭: '이 시점으로' 버튼, v번호 버튼은 제 동작만
-  const handleRowClick = (event, item) => {
-    if (event.target.closest('button')) return
-    handleOpenDetail(item)
-  }
-
   // 상품 1개: 바뀌기 전 값(API-63)과 지금 값(API-61)을 같이 받음
   const handleOpenProduct = async (row) => {
     const historyId = detail.item.historyId
@@ -473,42 +316,42 @@ function PublishHistory({ onChanged }) {
     body = <LoadingText />
   } else if (result.status === 'error') {
     body = (
-      <Status>
+      <EmptyBox>
         반영 이력을 불러오지 못했어요
         <Button $size="sm" $variant="outline" onClick={reload}>
           다시 시도
         </Button>
-      </Status>
+      </EmptyBox>
     )
   } else if (result.items.length === 0) {
-    body = <Status>반영 이력이 없어요</Status>
+    body = <EmptyBox>반영 이력이 없어요</EmptyBox>
   } else {
     body = (
-      <List>
+      <AdminList label="반영 이력">
         {result.items.map((item, index) => (
-          <Item key={item.historyId} onClick={(event) => handleRowClick(event, item)}>
-            <Version type="button" onClick={() => handleOpenDetail(item)} aria-label={`v${item.historyId}에서 바뀐 상품 보기`}>
-              v{item.historyId}
-            </Version>
-            <Time>{formatDateTime(item.updatedAt)}</Time>
-            <What>
-              <Tag $variant={ACTION_VARIANT[item.actionType]}>{HISTORY_ACTION_TYPE_LABEL[item.actionType] ?? item.actionType}</Tag>
-              <span>{whatText(item)}</span>
-              {item.memo && <small>{item.memo}</small>}
-            </What>
-            <By>{actorText(item)}</By>
-            <Undo>
-              {item.canRollback ? (
+          <AdminItem
+            key={item.historyId}
+            onClick={() => handleOpenDetail(item)}
+            main={
+              <MainLine>
+                v{item.historyId}
+                <Tag $variant={ACTION_VARIANT[item.actionType]}>{HISTORY_ACTION_TYPE_LABEL[item.actionType] ?? item.actionType}</Tag>
+                {whatText(item)}
+              </MainLine>
+            }
+            sub={[formatDateTime(item.updatedAt), actorText(item), item.memo].filter(Boolean).join(' · ')}
+            action={
+              item.canRollback ? (
                 <Button $size="sm" $variant="outline" onClick={() => handlePreview(item)} disabled={isPending}>
                   이 시점으로
                 </Button>
               ) : (
                 index === 0 && page === 1 && actionType === 'ALL' && <Tag $variant="good">지금 상태</Tag>
-              )}
-            </Undo>
-          </Item>
+              )
+            }
+          />
         ))}
-      </List>
+      </AdminList>
     )
   }
 
@@ -527,12 +370,12 @@ function PublishHistory({ onChanged }) {
         </p>
         {status === 'loading' && <LoadingText />}
         {status === 'error' && (
-          <Status>
+          <EmptyBox>
             상품 값을 불러오지 못했어요
             <Button $size="sm" $variant="outline" onClick={() => handleOpenProduct(row)}>
               다시 시도
             </Button>
-          </Status>
+          </EmptyBox>
         )}
         {status === 'done' && (
           <>
@@ -554,38 +397,37 @@ function PublishHistory({ onChanged }) {
     if (detail.status === 'loading') detailBody = <LoadingText />
     else if (detail.status === 'error') {
       detailBody = (
-        <Status>
+        <EmptyBox>
           바뀐 상품을 불러오지 못했어요
           <Button $size="sm" $variant="outline" onClick={() => handleOpenDetail(detail.item)}>
             다시 시도
           </Button>
-        </Status>
+        </EmptyBox>
       )
     } else if (detail.products.length === 0) {
       detailBody = (
-        <Status>
+        <EmptyBox>
           {detail.item.actionType === 'INIT'
             ? '첫 상품 게시는 상품을 한 번에 넣은 기록이라 상품별로 남긴 내용이 없어요'
             : '이 기록에는 상품별로 남긴 내용이 없어요'}
-        </Status>
+        </EmptyBox>
       )
     }
     else {
       detailBody = (
         <>
           <p>상품을 누르면 바뀌기 전 값과 지금 값을 비교해 볼 수 있어요.</p>
-          <ProductList aria-label="바뀐 상품">
+          <AdminList label="바뀐 상품">
             {pageProducts.map((row) => (
-              <ProductRow key={row.productId}>
-                <button type="button" onClick={() => handleOpenProduct(row)}>
-                  <Tag $variant={CHANGE_VARIANT[row.changeType]}>{SNAPSHOT_CHANGE_LABEL[row.changeType] ?? row.changeType}</Tag>
-                  <span>
-                    {row.productName ?? '(상품 없음)'} <small>{row.companyName}</small>
-                  </span>
-                </button>
-              </ProductRow>
+              <AdminItem
+                key={row.productId}
+                onClick={() => handleOpenProduct(row)}
+                main={row.productName ?? '(상품 없음)'}
+                sub={row.companyName}
+                action={<Tag $variant={CHANGE_VARIANT[row.changeType]}>{SNAPSHOT_CHANGE_LABEL[row.changeType] ?? row.changeType}</Tag>}
+              />
             ))}
-          </ProductList>
+          </AdminList>
           <Pager
             page={detail.page}
             pageCount={Math.ceil(detail.products.length / DETAIL_PAGE_SIZE)}
@@ -598,18 +440,18 @@ function PublishHistory({ onChanged }) {
   }
 
   return (
-    <Wrap aria-labelledby="publish-history-title">
-      <SecHead>
-        <h2 id="publish-history-title">반영 이력</h2>
-        <p>반영, 자동 판매 종료, 숨기기, 다시 보이기, 다시 게시, 되돌리기를 모두 여기에 남겨요. 원하는 시점을 골라 그때 상태로 되돌릴 수 있어요.</p>
-      </SecHead>
-      <Tools>
-        <ChipGroup options={CHIP_OPTIONS} value={actionType} onChange={handleActionType} size="sm" label="종류" />
+    <Wrap>
+      <SectionHeader
+        title="반영 이력"
+        description="반영, 자동 판매 종료, 숨기기, 다시 보이기, 다시 게시, 되돌리기를 모두 여기에 남겨요. 원하는 시점을 골라 그때 상태로 되돌릴 수 있어요."
+        size="md"
+      >
         <Button $size="sm" $variant="outline" onClick={handleDownload} disabled={isDownloading}>
           <Icon name="doc" size={14} />
           CSV 내려받기
         </Button>
-      </Tools>
+      </SectionHeader>
+      <ChipGroup options={CHIP_OPTIONS} value={actionType} onChange={handleActionType} size="sm" label="종류" />
       <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}
       </Busy>

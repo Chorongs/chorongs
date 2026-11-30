@@ -3,16 +3,18 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { ADMIN_ACTIVITY_RESULT_LABEL, ADMIN_ACTIVITY_TYPE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, Tag, busyStyle } from '../../styles/common'
+import { Button, EmptyBox, Tag, busyStyle } from '../../styles/common'
 import { formatDateTime } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
+import SectionHeader from '../common/SectionHeader'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Pager from '../ui/Pager'
+import { AdminItem, AdminList } from './AdminList'
 
 // 관리자 활동 기록 (승인권자만, /admin/activities): 종류 칩 (전체 + 7종) / 최신순 20건씩 (Pager) / [CSV 내려받기] (지금 칩 기준)
-// 줄: 언제, 누가 ('탈퇴한 관리자' 포함), 종류 딱지 + 무엇, 메모 / API-64 (기록 4곳을 모은 것: 반영 이력, 신고 처리, 자동 판매 종료 확인, 가입 승인)
+// 줄 (MY 줄 모양): 위 무엇 (종류마다 대상과 결과) / 아래 언제 · 누가 ('탈퇴한 관리자' 포함) · 메모 / 오른쪽 종류 딱지. API-64 (기록 4곳을 모은 것: 반영 이력, 신고 처리, 자동 판매 종료 확인, 가입 승인)
 // 로그인, 거절, 역할 바꾸기, 잠금 풀기는 따로 남는 기록이 없어 보이지 않음
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈). 처음 열 때만 '불러오는 중' 글
 // 401은 공통 처리(E4), 403(승인권자 아님)은 AdminPage가 메뉴에서 막음
@@ -27,88 +29,6 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   gap: 12px;
-`
-
-const SecHead = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-  h2 {
-    font-size: var(--fs-h4);
-    font-weight: 800;
-  }
-  p {
-    margin-top: 4px;
-    color: var(--cocoa);
-    font-size: var(--fs-md);
-  }
-`
-
-const List = styled.ol`
-  border-top: 2px solid var(--ink);
-  list-style: none;
-`
-
-// 줄: 언제 | 누가 | 무엇 (종류 딱지 + 글 + 메모)
-const Item = styled.li`
-  display: grid;
-  grid-template-columns: 136px 120px minmax(0, 1fr);
-  gap: 16px;
-  align-items: baseline;
-  padding: 14px 6px;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--fs-sm);
-  @media (max-width: 899px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 12px;
-  }
-`
-
-const Time = styled.span`
-  color: var(--ink-2);
-  font-family: var(--f-num);
-  font-variant-numeric: tabular-nums;
-`
-
-const By = styled.span`
-  color: var(--ink);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-`
-
-const What = styled.span`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  min-width: 0;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-  small {
-    flex-basis: 100%;
-    color: var(--cocoa);
-    font-size: var(--fs-xs);
-  }
-  @media (max-width: 899px) {
-    grid-column: 1 / -1;
-  }
-`
-
-// 관리자 목록 안 빈 상태, 안내: 테두리 없는 작은 글씨
-const Status = styled.p`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 36px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
 `
 
 // 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
@@ -197,45 +117,42 @@ function AdminActivityLog() {
     body = <LoadingText />
   } else if (result.status === 'error') {
     body = (
-      <Status>
+      <EmptyBox>
         활동 기록을 불러오지 못했어요
         <Button $size="sm" $variant="outline" onClick={reload}>
           다시 시도
         </Button>
-      </Status>
+      </EmptyBox>
     )
   } else if (result.items.length === 0) {
-    body = <Status>활동 기록이 없어요</Status>
+    body = <EmptyBox>활동 기록이 없어요</EmptyBox>
   } else {
     body = (
-      <List aria-label="관리자 활동 기록">
+      <AdminList label="관리자 활동 기록">
         {result.items.map((item, index) => (
-          <Item key={`${item.activityType}-${item.actedAt}-${item.historyId ?? item.productId ?? item.targetAdminId ?? index}`}>
-            <Time>{formatDateTime(item.actedAt)}</Time>
-            <By>{item.adminName ?? REMOVED_ADMIN}</By>
-            <What>
-              <Tag $variant={TYPE_VARIANT[item.activityType]}>{ADMIN_ACTIVITY_TYPE_LABEL[item.activityType] ?? item.activityType}</Tag>
-              {whatText(item)}
-              {item.memo && <small>메모: {item.memo}</small>}
-            </What>
-          </Item>
+          <AdminItem
+            key={`${item.activityType}-${item.actedAt}-${item.historyId ?? item.productId ?? item.targetAdminId ?? index}`}
+            main={whatText(item)}
+            sub={[formatDateTime(item.actedAt), item.adminName ?? REMOVED_ADMIN, item.memo && `메모: ${item.memo}`].filter(Boolean).join(' · ')}
+            action={<Tag $variant={TYPE_VARIANT[item.activityType]}>{ADMIN_ACTIVITY_TYPE_LABEL[item.activityType] ?? item.activityType}</Tag>}
+          />
         ))}
-      </List>
+      </AdminList>
     )
   }
 
   return (
-    <Wrap aria-labelledby="admin-activity-title">
-      <SecHead>
-        <div>
-          <h2 id="admin-activity-title">활동 기록</h2>
-          <p>관리자가 반영, 되돌리기, 숨기기, 신고 처리, 자동 판매 종료 확인, 가입 승인을 한 기록을 최신순으로 보여 줘요. 승인권자만 볼 수 있어요.</p>
-        </div>
+    <Wrap>
+      <SectionHeader
+        title="활동 기록"
+        description="관리자가 반영, 되돌리기, 숨기기, 신고 처리, 자동 판매 종료 확인, 가입 승인을 한 기록을 최신순으로 보여 줘요. 승인권자만 볼 수 있어요."
+        size="md"
+      >
         <Button $size="sm" $variant="outline" onClick={handleDownload} disabled={isDownloading}>
           <Icon name="doc" size={14} />
           CSV 내려받기
         </Button>
-      </SecHead>
+      </SectionHeader>
       <ChipGroup options={CHIP_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="활동 종류" />
       <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}

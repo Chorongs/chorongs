@@ -13,9 +13,10 @@ import {
   REPORT_TYPE_LABEL,
 } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, InlineError, Tag, busyStyle } from '../../styles/common'
+import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { formatDate, formatDateTime, formatMoney, formatRateRange } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
+import SectionHeader from '../common/SectionHeader'
 import Checkbox from '../ui/Checkbox'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
@@ -23,9 +24,11 @@ import LoadingText from '../ui/LoadingText'
 import Modal from '../ui/Modal'
 import Pager from '../ui/Pager'
 import SearchField from '../ui/SearchField'
+import { AdminItem, AdminList } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-07 신고 상품 관리: '상품 찾아 숨기기' / 칩 3개 (처리 대기 (기본, 우선 확인 먼저 → 미처리 많은 순, 정렬은 서버) / 처리 완료 / 숨김 중) / 상품별 줄 / 20건씩 쪽 넘김
+// 줄 (MY 줄 모양): 위 상품명 + 상태, 우선 확인, 유예 딱지 / 아래 기관 · 신고 수 · 사유별 건수 · 마지막 신고 · 이전 처리 / 오른쪽 [처리하기] [다시 보이기]
 // 줄(상품명)을 누르면 → API-61 → 상품 전체 값 창 (상품 갱신 미리 보기와 같은 표, 숨김 상품도 다 보임)
 // [처리하기] (미처리 1건 이상인 줄만) → 상품 열기 (API-39 GET 상품) → 처리 창 (상품 현재 값 + 미처리 신고 목록 + 결과 + 메모 + 숨김 유지)
 //   → API-39 PATCH { result, memo, keepHidden (정보 오류만), lastReportId (창에 보인 마지막 신고 번호) }
@@ -50,28 +53,6 @@ const Wrap = styled.section`
   gap: 12px;
 `
 
-const SecHead = styled.div`
-  margin-bottom: 8px;
-  h2 {
-    font-size: var(--fs-h4);
-    font-weight: 800;
-  }
-  p {
-    margin-top: 4px;
-    color: var(--cocoa);
-    font-size: var(--fs-md);
-  }
-`
-
-// 칩 + [CSV 내려받기] 한 줄
-const Tools = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-`
-
 // 찾아 숨기기 판: 안쪽 회색 칸
 const FindBox = styled.div`
   display: flex;
@@ -89,124 +70,6 @@ const FindBox = styled.div`
     color: var(--cocoa);
     font-size: var(--fs-sm);
   }
-`
-
-const FindList = styled.ul`
-  display: flex;
-  flex-direction: column;
-  list-style: none;
-`
-
-const FindRow = styled.li`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 4px;
-  border-bottom: 1px solid var(--line);
-  &:last-child {
-    border-bottom: 0;
-  }
-`
-
-const List = styled.ul`
-  border-top: 2px solid var(--ink);
-  list-style: none;
-`
-
-// 줄 아무 곳이나 누르면 상품 전체 값 창 (버튼은 제 동작만)
-const Row = styled.li`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 16px 6px;
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-  &:hover {
-    background: var(--mist);
-  }
-`
-
-// 상품명: 키보드로도 상품 전체 값 창을 열 수 있게 버튼
-const NameButton = styled.button`
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--fs-base);
-  font-weight: 800;
-  line-height: 1.4;
-  text-align: left;
-  cursor: pointer;
-  &:hover {
-    text-decoration: underline;
-  }
-`
-
-const Name = styled.div`
-  flex: 1;
-  min-width: 200px;
-  b {
-    display: block;
-    font-size: var(--fs-base);
-    font-weight: 800;
-    line-height: 1.4;
-  }
-  small {
-    display: block;
-    margin-top: 2px;
-    color: var(--cocoa);
-    font-size: var(--fs-xs);
-  }
-`
-
-const Tags = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-`
-
-// 신고 수 (처리한 것 포함), 사유별 건수 (합 = 신고 수), 마지막 신고, 이전 처리
-const Meta = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 180px;
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  b {
-    color: var(--ink);
-    font-family: var(--f-num);
-    font-weight: 800;
-  }
-  small {
-    color: var(--cocoa);
-    font-size: var(--fs-xs);
-  }
-`
-
-const RowActions = styled.div`
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-`
-
-// 관리자 목록 안 빈 상태, 안내: 테두리 없는 작은 글씨
-const Status = styled.p`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 36px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
 `
 
 const DialogTitle = styled.h2`
@@ -333,6 +196,21 @@ const toMemo = (text) => {
   return trimmed === '' ? null : trimmed
 }
 
+// 위 글: 상품명 + 딱지
+const MainLine = styled.span`
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+`
+
+// 오른쪽 버튼
+const RowActions = styled.span`
+  display: flex;
+  flex: none;
+  gap: 6px;
+`
+
 // 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
 const Busy = styled.div`
   display: flex;
@@ -356,12 +234,12 @@ function MemoField({ id, label, value, onChange }) {
 // 불러오기 실패 안내 + [다시 시도]
 function RetryStatus({ text, onRetry }) {
   return (
-    <Status>
+    <EmptyBox>
       {text}
       <Button $size="sm" $variant="outline" onClick={onRetry}>
         다시 시도
       </Button>
-    </Status>
+    </EmptyBox>
   )
 }
 
@@ -456,7 +334,7 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
       <DialogTitle>{item.productName} 신고 처리</DialogTitle>
       {status === 'loading' && <LoadingText />}
       {status === 'error' && <RetryStatus text="신고 내용을 불러오지 못했어요" onRetry={retry} />}
-      {status === 'done' && reports.length === 0 && <Status>처리할 미처리 신고가 없어요</Status>}
+      {status === 'done' && reports.length === 0 && <EmptyBox>처리할 미처리 신고가 없어요</EmptyBox>}
       {canSubmit && (
         <DialogBody>
           <Kv>
@@ -637,26 +515,27 @@ function HideFinder({ onDone, onConflict }) {
           (found.length === 0 ? (
             <p>찾는 상품이 없어요</p>
           ) : (
-            <FindList aria-label="찾은 상품">
+            <AdminList label="찾은 상품">
               {found.map((product) => (
-                <FindRow key={product.productId}>
-                  <Name>
-                    <b>{product.productName}</b>
-                    <small>{product.companyName}</small>
-                  </Name>
-                  <Button
-                    $size="sm"
-                    $variant="outline"
-                    onClick={() => {
-                      setError('')
-                      setTarget({ product, memo: '' })
-                    }}
-                  >
-                    숨기기
-                  </Button>
-                </FindRow>
+                <AdminItem
+                  key={product.productId}
+                  main={product.productName}
+                  sub={product.companyName}
+                  action={
+                    <Button
+                      $size="sm"
+                      $variant="outline"
+                      onClick={() => {
+                        setError('')
+                        setTarget({ product, memo: '' })
+                      }}
+                    >
+                      숨기기
+                    </Button>
+                  }
+                />
               ))}
-            </FindList>
+            </AdminList>
           ))}
       </FindBox>
 
@@ -775,12 +654,6 @@ function ReportedList({ onChanged }) {
     },
   })
 
-  // 줄 클릭: 줄 안 버튼(상품명, 처리하기, 다시 보이기)은 제 동작만
-  const handleRowClick = (event, item) => {
-    if (event.target.closest('button')) return
-    setViewItem(item)
-  }
-
   // 지금 칩의 목록 전체를 CSV로 (API-65)
   const handleDownload = async () => {
     setIsDownloading(true)
@@ -802,74 +675,71 @@ function ReportedList({ onChanged }) {
   } else if (result.status === 'error') {
     body = <RetryStatus text="신고 상품 목록을 불러오지 못했어요" onRetry={reload} />
   } else if (result.items.length === 0) {
-    body = <Status>이 칩에 해당하는 상품이 없어요</Status>
+    body = <EmptyBox>이 칩에 해당하는 상품이 없어요</EmptyBox>
   } else {
     body = (
-      <List aria-label="신고 상품">
+      <AdminList label="신고 상품">
         {result.items.map((item) => {
           const isOver = item.receivedCount >= REPORT_AUTO_HIDE_COUNT
+          const sub = [
+            item.companyName,
+            `신고 수 ${item.totalCount}건`,
+            item.totalCount > 0 && typeCountsText(item.typeCounts),
+            item.lastReportedAt && `마지막 신고 ${formatDateTime(item.lastReportedAt)}`,
+            item.lastResult && `이전 처리: ${REPORT_RESULT_LABEL[item.lastResult]} ${monthDay(item.lastHandledAt)}`,
+          ]
           return (
-            <Row key={item.productId} onClick={(event) => handleRowClick(event, item)}>
-              <Name>
-                <NameButton type="button" onClick={() => setViewItem(item)}>
+            <AdminItem
+              key={item.productId}
+              onClick={() => setViewItem(item)}
+              main={
+                <MainLine>
                   {item.productName}
-                </NameButton>
-                <small>{item.companyName}</small>
-                <Tags>
                   <StatusTag status={item.productStatus} />
                   {item.priority && <Tag $variant="bad">우선 확인</Tag>}
                   {item.graceDaysLeft != null && (
                     <Tag $variant="warn">{isOver ? `유예 중, 신고 ${REPORT_AUTO_HIDE_COUNT}건 이상` : `유예 중 ${item.graceDaysLeft}일 남음`}</Tag>
                   )}
-                </Tags>
-              </Name>
-              <Meta>
-                <span>
-                  신고 수 <b>{item.totalCount}</b>건
-                </span>
-                {item.totalCount > 0 && <small>{typeCountsText(item.typeCounts)}</small>}
-                {item.lastReportedAt && <small>마지막 신고 {formatDateTime(item.lastReportedAt)}</small>}
-                {item.lastResult && (
-                  <small>
-                    이전 처리: {REPORT_RESULT_LABEL[item.lastResult]} {monthDay(item.lastHandledAt)}
-                  </small>
-                )}
-              </Meta>
-              <RowActions>
-                {item.receivedCount > 0 && (
-                  <Button $size="sm" onClick={() => setHandleItem(item)}>
-                    처리하기
-                  </Button>
-                )}
-                {filter === 'HIDDEN' && item.productStatus === 'HIDDEN' && (
-                  <Button $size="sm" $variant="outline" onClick={() => setShowItem(item)}>
-                    다시 보이기
-                  </Button>
-                )}
-              </RowActions>
-            </Row>
+                </MainLine>
+              }
+              sub={sub.filter(Boolean).join(' · ')}
+              action={
+                <RowActions>
+                  {item.receivedCount > 0 && (
+                    <Button $size="sm" onClick={() => setHandleItem(item)}>
+                      처리하기
+                    </Button>
+                  )}
+                  {filter === 'HIDDEN' && item.productStatus === 'HIDDEN' && (
+                    <Button $size="sm" $variant="outline" onClick={() => setShowItem(item)}>
+                      다시 보이기
+                    </Button>
+                  )}
+                </RowActions>
+              }
+            />
           )
         })}
-      </List>
+      </AdminList>
     )
   }
 
   return (
-    <Wrap aria-labelledby="reported-title">
-      <SecHead>
-        <h2 id="reported-title">신고 상품 관리</h2>
-        <p>회원이 신고한 상품을 확인하고 처리해요. 신고가 {REPORT_AUTO_HIDE_COUNT}건 이상 쌓이면 상품이 자동으로 숨겨지고, 숨길지 다시 보일지는 '처리 대기'에서 정해요. (처리한 신고는 다시 세지 않아요)</p>
-      </SecHead>
-
-      <HideFinder onDone={finish} onConflict={handleConflict} />
-
-      <Tools>
-        <ChipGroup options={REPORT_FILTER_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="신고 상품 칩" />
+    <Wrap>
+      <SectionHeader
+        title="신고 상품 관리"
+        description={`회원이 신고한 상품을 확인하고 처리해요. 신고가 ${REPORT_AUTO_HIDE_COUNT}건 이상 쌓이면 상품이 자동으로 숨겨지고, 숨길지 다시 보일지는 '처리 대기'에서 정해요. (처리한 신고는 다시 세지 않아요)`}
+        size="md"
+      >
         <Button $size="sm" $variant="outline" onClick={handleDownload} disabled={isDownloading}>
           <Icon name="doc" size={14} />
           CSV 내려받기
         </Button>
-      </Tools>
+      </SectionHeader>
+
+      <HideFinder onDone={finish} onConflict={handleConflict} />
+
+      <ChipGroup options={REPORT_FILTER_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="신고 상품 칩" />
       <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}
       </Busy>

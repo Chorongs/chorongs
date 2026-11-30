@@ -5,15 +5,17 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL, ADMIN_STATUS_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, InlineError, Tag, busyStyle } from '../../styles/common'
+import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { approvedByText, formatDateTime } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
+import SectionHeader from '../common/SectionHeader'
 import ChipGroup from '../ui/ChipGroup'
 import LoadingText from '../ui/LoadingText'
 import SelectField from '../ui/SelectField'
+import { AdminItem, AdminList } from './AdminList'
 
-// AD-09 관리자 계정 (승인권자만): 칩 (승인 대기 / 정상) / 줄: 이름(+나), 이메일 / 상태, 역할 딱지 / 신청 시각 또는 마지막 로그인 · 승인한 사람 / 처리 버튼
+// AD-09 관리자 계정 (승인권자만): 칩 (승인 대기 / 정상) / 줄 (MY 줄 모양): 위 이름(+나) + 상태, 역할 딱지 / 아래 이메일 · 신청 시각 또는 마지막 로그인 · 승인한 사람 / 오른쪽 처리 버튼
 // [승인] → 역할 고르기 (기본 관리자) → API-46 approve / [거절] → 확인 창 → API-46 reject / [해제] → 확인 창 → API-46 DELETE
 // [역할 바꾸기] → 역할 고르기 → PATCH / [잠금 풀기] → POST unlock (lockedUntil이 있을 때만 보임 = 지금 잠겨 있음)
 // 끝나면 목록 다시 불러옴 + 알림 + onChanged() (메뉴 승인 대기 개수) / 내 줄은 버튼 대신 [내 계정]
@@ -48,81 +50,21 @@ const Wrap = styled.section`
   gap: 12px;
 `
 
-const SecHead = styled.div`
-  margin-bottom: 8px;
-  h2 {
-    font-size: var(--fs-h4);
-    font-weight: 800;
-  }
-  p {
-    margin-top: 4px;
-    color: var(--cocoa);
-    font-size: var(--fs-md);
-  }
-`
-
-// 줄: 이름·이메일 | 딱지 | 보조 글 | 버튼
-const List = styled.div`
-  border-top: 2px solid var(--ink);
-`
-
-const Row = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1.2fr) 232px;
-  gap: 16px;
-  align-items: center;
-  padding: 16px 6px;
-  border-bottom: 1px solid var(--line);
-  @media (max-width: 899px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 12px;
-    padding: 14px 4px;
-  }
-`
-
-const Name = styled.span`
-  min-width: 0;
-  b {
-    display: block;
-    font-size: var(--fs-base);
-    font-weight: 800;
-    line-height: 1.4;
-  }
-  small {
-    display: block;
-    margin-top: 2px;
-    color: var(--cocoa);
-    font-size: var(--fs-xs);
-    overflow-wrap: anywhere;
-  }
-`
-
-const Tags = styled.span`
-  display: flex;
+// 위 글: 이름 + 상태, 역할 딱지
+const NameLine = styled.span`
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  @media (max-width: 899px) {
-    justify-content: flex-end;
-  }
+  align-items: center;
+  gap: 6px;
 `
 
-const Sub = styled.span`
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  @media (max-width: 899px) {
-    grid-column: 1 / -1;
-  }
-`
-
+// 오른쪽 처리 버튼
 const Actions = styled.span`
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
-  @media (max-width: 899px) {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-  }
 `
 
 const Note = styled.p`
@@ -132,19 +74,6 @@ const Note = styled.p`
 `
 
 // 관리자 목록 안 빈 상태, 안내: 테두리 없는 작은 글씨
-const Status = styled.p`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 36px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
-`
-
 const DialogBody = styled.div`
   display: flex;
   flex-direction: column;
@@ -279,78 +208,78 @@ function AdminAccounts({ onChanged }) {
     body = <LoadingText />
   } else if (result.status === 'error') {
     body = (
-      <Status>
+      <EmptyBox>
         관리자 목록을 불러오지 못했어요
         <Button $size="sm" $variant="outline" onClick={reload}>
           다시 시도
         </Button>
-      </Status>
+      </EmptyBox>
     )
   } else if (result.items.length === 0) {
-    body = <Status>{filter === 'PENDING' ? '승인 대기 중인 신청이 없어요' : '정상 관리자가 없어요'}</Status>
+    body = <EmptyBox>{filter === 'PENDING' ? '승인 대기 중인 신청이 없어요' : '정상 관리자가 없어요'}</EmptyBox>
   } else {
     body = (
-      <List>
+      <AdminList label="관리자 계정">
         {result.items.map((item) => {
           const isMe = me?.adminId !== undefined && item.adminId === me.adminId
           const isPendingAdmin = item.adminStatus === 'PENDING'
           const isLocked = Boolean(item.lockedUntil)
           return (
-            <Row key={item.adminId}>
-              <Name>
-                <b>
+            <AdminItem
+              key={item.adminId}
+              main={
+                <NameLine>
                   {item.adminName}
                   {isMe ? ' (나)' : ''}
-                </b>
-                <small>{item.adminEmail}</small>
-              </Name>
-              <Tags>
-                {isLocked ? (
-                  <Tag $variant="bad">잠김</Tag>
-                ) : (
-                  <Tag $variant={isPendingAdmin ? 'warn' : 'good'}>{ADMIN_STATUS_LABEL[item.adminStatus] ?? item.adminStatus}</Tag>
-                )}
-                {item.adminRole && <Tag $variant={item.adminRole === 'APPROVER' ? 'acc' : 'default'}>{ADMIN_ROLE_LABEL[item.adminRole]}</Tag>}
-              </Tags>
-              <Sub>
-                {isPendingAdmin
-                  ? `신청 ${formatDateTime(item.requestedAt)}`
-                  : `마지막 로그인 ${formatDateTime(item.lastLoginAt)} · 승인 ${approvedByText(item)}`}
-              </Sub>
-              <Actions>
-                {isMe ? (
-                  <Button as={Link} to="/admin/me" $size="sm" $variant="outline">
-                    내 계정
-                  </Button>
-                ) : isPendingAdmin ? (
-                  <>
-                    <Button $size="sm" $variant="outline" onClick={() => openDialog('approve', item)} disabled={isPending}>
-                      승인
+                  {isLocked ? (
+                    <Tag $variant="bad">잠김</Tag>
+                  ) : (
+                    <Tag $variant={isPendingAdmin ? 'warn' : 'good'}>{ADMIN_STATUS_LABEL[item.adminStatus] ?? item.adminStatus}</Tag>
+                  )}
+                  {item.adminRole && <Tag $variant={item.adminRole === 'APPROVER' ? 'acc' : 'default'}>{ADMIN_ROLE_LABEL[item.adminRole]}</Tag>}
+                </NameLine>
+              }
+              sub={
+                isPendingAdmin
+                  ? `${item.adminEmail} · 신청 ${formatDateTime(item.requestedAt)}`
+                  : `${item.adminEmail} · 마지막 로그인 ${formatDateTime(item.lastLoginAt)} · 승인 ${approvedByText(item)}`
+              }
+              action={
+                <Actions>
+                  {isMe ? (
+                    <Button as={Link} to="/admin/me" $size="sm" $variant="outline">
+                      내 계정
                     </Button>
-                    <Button $size="sm" $variant="outline" onClick={() => openDialog('reject', item)} disabled={isPending}>
-                      거절
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button $size="sm" $variant="outline" onClick={() => openDialog('role', item)} disabled={isPending}>
-                      역할 바꾸기
-                    </Button>
-                    {isLocked && (
-                      <Button $size="sm" $variant="outline" onClick={() => handleUnlock(item)} disabled={isPending}>
-                        잠금 풀기
+                  ) : isPendingAdmin ? (
+                    <>
+                      <Button $size="sm" $variant="outline" onClick={() => openDialog('approve', item)} disabled={isPending}>
+                        승인
                       </Button>
-                    )}
-                    <Button $size="sm" $variant="outline" onClick={() => openDialog('remove', item)} disabled={isPending}>
-                      해제
-                    </Button>
-                  </>
-                )}
-              </Actions>
-            </Row>
+                      <Button $size="sm" $variant="outline" onClick={() => openDialog('reject', item)} disabled={isPending}>
+                        거절
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button $size="sm" $variant="outline" onClick={() => openDialog('role', item)} disabled={isPending}>
+                        역할 바꾸기
+                      </Button>
+                      {isLocked && (
+                        <Button $size="sm" $variant="outline" onClick={() => handleUnlock(item)} disabled={isPending}>
+                          잠금 풀기
+                        </Button>
+                      )}
+                      <Button $size="sm" $variant="outline" onClick={() => openDialog('remove', item)} disabled={isPending}>
+                        해제
+                      </Button>
+                    </>
+                  )}
+                </Actions>
+              }
+            />
           )
         })}
-      </List>
+      </AdminList>
     )
   }
 
@@ -358,11 +287,12 @@ function AdminAccounts({ onChanged }) {
   const hasRoleSelect = dialog?.type === 'approve' || dialog?.type === 'role'
 
   return (
-    <Wrap aria-labelledby="admin-accounts-title">
-      <SecHead>
-        <h2 id="admin-accounts-title">관리자 계정</h2>
-        <p>승인권자만 볼 수 있어요. 가입 신청을 승인하거나 거절하고, 역할 바꾸기 · 잠금 풀기 · 해제를 할 수 있어요.</p>
-      </SecHead>
+    <Wrap>
+      <SectionHeader
+        title="관리자 계정"
+        description="승인권자만 볼 수 있어요. 가입 신청을 승인하거나 거절하고, 역할 바꾸기 · 잠금 풀기 · 해제를 할 수 있어요."
+        size="md"
+      />
       <ChipGroup options={CHIP_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="계정 상태" />
       <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}

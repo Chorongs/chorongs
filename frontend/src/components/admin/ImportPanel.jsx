@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { IMPORT_SOURCE_OPTIONS } from '../../constants/options'
-import { Button, InlineError } from '../../styles/common'
+import { Button, EmptyBox, InlineError } from '../../styles/common'
 import { formatDateTime, formatNumber } from '../../utils/format'
 import Icon from '../ui/Icon'
+import LoadingText from '../ui/LoadingText'
 
 // AD-04 최신 상품 갱신 (① 출처에서 최신 상품 갱신): 현황 4칸 (API-31) / 출처 카드 2개 / [최신 상품 갱신하기] + 진행 문구
 // [최신 상품 갱신하기] → API-32 (jobId, 이걸 눌렀을 때만 외부 API 전체 수집, 2분 안팎, 서버 뒤에서) → 1초마다 진행 확인 (API-33, 최대 횟수 안에서)
@@ -186,20 +187,6 @@ const SourceCard = styled.label`
   }
 `
 
-// 관리자 목록 안 빈 상태, 안내: 테두리 없는 작은 글씨
-const Status = styled.p`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 36px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
-`
-
 function getSourceCount(catalog, source) {
   return catalog?.sourceCounts?.find((item) => item.source === source)?.count
 }
@@ -316,15 +303,15 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
 
   let tiles
   if (catalogStatus === 'loading') {
-    tiles = <Status role="status">현황을 불러오는 중이에요</Status>
+    tiles = <LoadingText />
   } else if (catalogStatus === 'error') {
     tiles = (
-      <Status>
+      <EmptyBox>
         현황을 불러오지 못했어요
         <Button $size="sm" $variant="outline" onClick={onReloadCatalog}>
           다시 시도
         </Button>
-      </Status>
+      </EmptyBox>
     )
   } else {
     tiles = (

@@ -12,7 +12,7 @@ import ProductDetailSheet from '../common/ProductDetailSheet'
 import RecommendDialog from '../recommend/RecommendDialog'
 import Modal from '../ui/Modal'
 import Toast from '../ui/Toast'
-import { LogoutDialog } from './AccountMenu'
+import { AdminLogoutDialog, LogoutDialog } from './AccountMenu'
 import Footer from './Footer'
 import Header from './Header'
 import MobileMenu from './MobileMenu'
@@ -290,6 +290,7 @@ function Layout() {
       <ProductDetailSheet />
       <LoginRequiredDialog />
       <LogoutDialog />
+      <AdminLogoutDialog />
       <CompareLeaveDialog />
       <RecommendDialog />
       <Toast />

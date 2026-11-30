@@ -5,9 +5,11 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, InlineError } from '../../styles/common'
+import { Button, EmptyBox, InlineError } from '../../styles/common'
 import { approvedByText, formatDateTime, formatTime } from '../../utils/format'
 import ConfirmDialog from '../common/ConfirmDialog'
+import SectionHeader from '../common/SectionHeader'
+import LoadingText from '../ui/LoadingText'
 
 // AD-10 내 계정: 이름, 이메일, 역할, 로그인 끝나는 시각, 승인 일시 · 승인한 사람, 마지막 로그인 (API-47 GET) / [관리자 탈퇴]
 // [관리자 탈퇴] → 확인 창 (되돌릴 수 없음, 내 이메일 다시 입력. 다르면 버튼 잠금) → API-47 DELETE → 스토어 guest → /admin/login
@@ -18,18 +20,6 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   gap: 20px;
-`
-
-const SecHead = styled.div`
-  h2 {
-    font-size: var(--fs-h4);
-    font-weight: 800;
-  }
-  p {
-    margin-top: 4px;
-    color: var(--cocoa);
-    font-size: var(--fs-md);
-  }
 `
 
 // 내 정보: 연한 바탕 안 이름-값 두 칸
@@ -77,20 +67,6 @@ const Out = styled.div`
   @media (max-width: 899px) {
     flex-direction: column;
   }
-`
-
-// 관리자 목록 안 빈 상태, 안내: 테두리 없는 작은 글씨
-const Status = styled.p`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 36px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
 `
 
 // 마지막 승인권자라 탈퇴를 잠갔을 때 설명 아래 안내 (주의 색)
@@ -218,15 +194,15 @@ function AdminMyAccount() {
 
   let body
   if (result.status === 'loading') {
-    body = <Status role="status">불러오는 중이에요</Status>
+    body = <LoadingText />
   } else if (result.status === 'error' || !me) {
     body = (
-      <Status>
+      <EmptyBox>
         내 계정 정보를 불러오지 못했어요
         <Button $size="sm" $variant="outline" onClick={reload}>
           다시 시도
         </Button>
-      </Status>
+      </EmptyBox>
     )
   } else {
     body = (
@@ -262,11 +238,8 @@ function AdminMyAccount() {
   }
 
   return (
-    <Wrap aria-labelledby="admin-me-title">
-      <SecHead>
-        <h2 id="admin-me-title">내 계정</h2>
-        <p>내 관리자 정보와 로그인 시간을 확인해요.</p>
-      </SecHead>
+    <Wrap>
+      <SectionHeader title="내 계정" description="내 관리자 정보와 로그인 시간을 확인해요." size="md" />
       {body}
 
       <ConfirmDialog

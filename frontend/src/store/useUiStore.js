@@ -46,6 +46,11 @@ const useUiStore = create(
       openLogout: () => set({ logoutOpen: true }),
       closeLogout: () => set({ logoutOpen: false }),
 
+      // 관리자 로그아웃 창 (LY-08 계정 메뉴의 관리자 메뉴, AD-03 [로그아웃]이 같이 씀): '관리자에서 로그아웃할까요?' 확인부터. Layout이 한 번만 그림
+      adminLogoutOpen: false,
+      openAdminLogout: () => set({ adminLogoutOpen: true }),
+      closeAdminLogout: () => set({ adminLogoutOpen: false }),
+
       // 대출 비교를 벗어나기 전 확인 창: 가려던 주소 (null이면 닫힘), 그 화면에 넘길 값, 눌렀던 링크나 버튼. Layout이 그림 (CHORONG-82, 명세서 ST-05에 없는 값)
       compareLeaveTo: null,
       compareLeaveState: null,
