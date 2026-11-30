@@ -5,7 +5,7 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, InlineError } from '../../styles/common'
+import { Button, DialogNote, EmptyBox, InlineError } from '../../styles/common'
 import { approvedByText, formatDateTime, formatTime, labelOf } from '../../utils/format'
 import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
@@ -85,13 +85,6 @@ const DialogBody = styled.div`
   margin-bottom: 20px;
   color: var(--ink-2);
   font-size: var(--fs-md);
-`
-
-const Mine = styled.p`
-  padding: 16px 18px;
-  border-radius: var(--r-sm);
-  background: var(--brand-soft);
-  line-height: 1.6;
 `
 
 const Field = styled.label`
@@ -254,7 +247,7 @@ function AdminMyAccount() {
         width={460}
       >
         <DialogBody>
-          <Mine>되돌릴 수 없어요. 확인을 위해 내 이메일을 다시 입력해 주세요.</Mine>
+          <DialogNote>되돌릴 수 없어요. 확인을 위해 내 이메일을 다시 입력해 주세요.</DialogNote>
           <Field>
             내 이메일
             <input

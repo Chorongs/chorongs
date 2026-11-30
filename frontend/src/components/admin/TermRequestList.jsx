@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { Button, DialogNote, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { formatDateTime } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import { REMOVE_FAIL_TEXT } from '../../utils/removeText'
@@ -38,16 +38,6 @@ const Count = styled.span`
   font-size: var(--fs-md);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-`
-
-const Mine = styled.p`
-  margin-bottom: 20px;
-  padding: 16px 18px;
-  border-radius: var(--r-sm);
-  background: var(--brand-soft);
-  color: var(--ink-2);
-  font-size: var(--fs-md);
-  line-height: 1.6;
 `
 
 // 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
@@ -221,7 +211,7 @@ function TermRequestList() {
         isConfirmDisabled={isPending}
         width={460}
       >
-        <Mine>목록에서만 삭제해요. 같은 단어를 이용자가 다시 요청하면 1회부터 새로 쌓여요.</Mine>
+        <DialogNote $isAlone>목록에서만 삭제해요. 같은 단어를 이용자가 다시 요청하면 1회부터 새로 쌓여요.</DialogNote>
       </ConfirmDialog>
     </Wrap>
   )

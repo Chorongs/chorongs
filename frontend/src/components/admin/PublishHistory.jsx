@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL, PRODUCT_STATUS_LABEL, SNAPSHOT_CHANGE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { Button, DialogNote, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -54,16 +54,6 @@ const DialogBody = styled.div`
   margin-bottom: 20px;
   color: var(--ink-2);
   font-size: var(--fs-md);
-`
-
-const Mine = styled.p`
-  padding: 16px 18px;
-  border-radius: var(--r-sm);
-  background: var(--brand-soft);
-  line-height: 1.6;
-  b {
-    color: var(--ink);
-  }
 `
 
 const Warn = styled.p`
@@ -488,9 +478,9 @@ function PublishHistory({ onChanged }) {
       >
         {target !== null && (
           <DialogBody>
-            <Mine>
+            <DialogNote>
               이 시점 이후 <b>{preview.cancelCount ?? 0}건</b>이 취소돼요. 상품 <b>{preview.changedProductCount ?? 0}개</b>가 바뀌어요.
-            </Mine>
+            </DialogNote>
             <p>종료일이 지난 상품은 다음 자동 판매 종료 때 다시 판매 종료돼요. 되돌리기도 새 이력으로 남아요.</p>
             {preview.unhiddenReportCount > 0 && (
               <Warn>

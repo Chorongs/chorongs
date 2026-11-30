@@ -11,7 +11,7 @@ import {
 } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { formatDateTime, formatDeadline, labelOf } from '../../utils/format'
-import { Button, EmptyBox, InlineError, Tag } from '../../styles/common'
+import { Button, DialogNote, EmptyBox, InlineError, Tag } from '../../styles/common'
 import ConfirmDialog from '../common/ConfirmDialog'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
@@ -273,16 +273,6 @@ const Nums = styled.div`
   @media (max-width: 899px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-`
-
-const Mine = styled.p`
-  margin-bottom: 20px;
-  padding: 16px 18px;
-  border-radius: var(--r-sm);
-  background: var(--brand-soft);
-  color: var(--ink-2);
-  font-size: var(--fs-md);
-  line-height: 1.6;
 `
 
 const DialogActions = styled.div`
@@ -622,7 +612,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
             </div>
           ))}
         </Nums>
-        <Mine>
+        <DialogNote $isAlone>
           반영하면 상품 찾기, 대출 랭킹, 추천 결과에 바로 나타나요.
           <br />
           판매 종료 상품은 사이트에서 빠지고, 찜, 최근 본, 비교 내역에는 ‘판매 종료’ 딱지로 남아요.
@@ -630,7 +620,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
           숨긴 상품은 값만 바뀌고 숨김을 유지해요.
           <br />
           반영한 뒤에도 ‘반영 이력’에서 되돌릴 수 있어요.
-        </Mine>
+        </DialogNote>
       </ConfirmDialog>
     </Wrap>
   )

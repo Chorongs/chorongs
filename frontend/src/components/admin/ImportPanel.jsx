@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { IMPORT_KEEP_HOURS, IMPORT_SOURCE_OPTIONS } from '../../constants/options'
-import { Button, EmptyBox, InlineError } from '../../styles/common'
+import { Button, DialogNote, EmptyBox, InlineError } from '../../styles/common'
 import { formatDateTime, formatDeadline, formatNumber } from '../../utils/format'
 import ConfirmDialog from '../common/ConfirmDialog'
 import Icon from '../ui/Icon'
@@ -141,14 +141,6 @@ const Hint = styled.p`
   color: var(--cocoa);
   font-size: var(--fs-sm);
   line-height: 1.55;
-`
-
-// 확인 창 본문: 아래 버튼 줄과 띄움
-const DialogHint = styled(Hint)`
-  margin-bottom: 20px;
-  b {
-    color: var(--ink);
-  }
 `
 
 // 현황 칸의 날짜: 숫자 칸(Tile b)보다 한 단계 작게 (&&로 Tile b보다 우선)
@@ -512,14 +504,14 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         width={460}
       >
         {reusableJob !== null && (
-          <DialogHint>
+          <DialogNote $isAlone>
             {formatDateTime(reusableJob.finishedAt)}에 갱신한 결과로, <b>{formatDeadline(reusableJob.finishedAt, IMPORT_KEEP_HOURS)}</b>까지
             반영할 수 있어요. 그 뒤로 사이트 상품은 바뀌지 않았어요. 다시 갱신하면 2분 안팎 걸려요.
             <br />
             <Button $variant="ghost" $size="sm" onClick={startRefresh}>
               그래도 다시 갱신하기
             </Button>
-          </DialogHint>
+          </DialogNote>
         )}
       </ConfirmDialog>
     </Wrap>

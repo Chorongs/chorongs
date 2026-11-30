@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { AUTO_CLOSED_STATUS_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { Button, DialogNote, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { formatDate, formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -35,16 +35,6 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   gap: 12px;
-`
-
-const Mine = styled.p`
-  margin-bottom: 20px;
-  padding: 16px 18px;
-  border-radius: var(--r-sm);
-  background: var(--brand-soft);
-  color: var(--ink-2);
-  font-size: var(--fs-md);
-  line-height: 1.6;
 `
 
 const statusOf = (item) => item.checkResult ?? 'UNCHECKED'
@@ -249,11 +239,11 @@ function AutoClosedList({ onChanged }) {
         isConfirmDisabled={isPending}
         width={460}
       >
-        <Mine>
+        <DialogNote $isAlone>
           종료일을 비우고 다시 게시해요. 출처의 종료일이 그대로여도 다음 갱신 때 판매 종료로 다시 뜨지 않아요.
           <br />
           출처에서 상품이 아예 빠지면 그때는 판매 종료 항목으로 떠요. 판매가 계속되는 걸 확인한 경우에만 눌러 주세요.
-        </Mine>
+        </DialogNote>
       </ConfirmDialog>
     </Wrap>
   )

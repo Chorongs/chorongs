@@ -57,11 +57,15 @@ function fieldText(key, value) {
   return String(value)
 }
 
-// 비교용 글: 칩, 구간 금리 같은 목록은 DB에서 정렬 없이 읽어서 순서만 다를 수 있음 → 글로 바꾼 뒤 정렬
+// 비교용 글: 코드는 화면 글이 아니라 원래 값으로 비교 (이름 표에 없는 서로 다른 두 코드가 둘 다 '기타'로 보여도 바뀜으로 잡음)
+// 칩, 구간 금리 같은 목록은 DB에서 정렬 없이 읽어서 순서만 다를 수 있음 → 글로 바꾼 뒤 정렬
 function compareText(key, value) {
-  if (!Array.isArray(value)) return fieldText(key, value)
+  if (value === null || value === undefined || value === '') return '-'
+  if (!Array.isArray(value)) return String(value)
   return value
-    .map((one) => fieldText(key, [one]))
+    .map((one) =>
+      key === 'rates' ? `${one.rate_kind} ${one.rate_key}: ${formatRateRange(one.rate_min, one.rate_max)}` : fieldText(key, [one]),
+    )
     .sort()
     .join(' / ')
 }

@@ -5,7 +5,7 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL, ADMIN_STATUS_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { Button, DialogNote, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { approvedByText, formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -78,13 +78,6 @@ const DialogBody = styled.div`
 const Hint = styled.p`
   color: var(--cocoa);
   font-size: var(--fs-sm);
-`
-
-const Mine = styled.p`
-  padding: 16px 18px;
-  border-radius: var(--r-sm);
-  background: var(--brand-soft);
-  line-height: 1.6;
 `
 
 // 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
@@ -313,7 +306,7 @@ function AdminAccounts({ onChanged }) {
                 <Hint>{ROLE_DESC[role]}</Hint>
               </>
             )}
-            {dialogText.body && <Mine>{dialogText.body}</Mine>}
+            {dialogText.body && <DialogNote>{dialogText.body}</DialogNote>}
             <InlineError>{error}</InlineError>
           </DialogBody>
         )}

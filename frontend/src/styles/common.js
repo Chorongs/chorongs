@@ -542,3 +542,18 @@ export const CountBadge = styled.span`
   line-height: 16px;
   text-align: center;
 `
+
+// 확인 창 안내 상자: 연한 주황 바탕 글 (관리자 반영, 되돌리기, 승인, 삭제 등 확인 창 본문)
+// $isAlone: 창 아래 버튼 줄 바로 위에 혼자 올 때 아래 20px 띄움 (다른 글과 묶음 안에 있으면 묶음이 간격을 줌)
+export const DialogNote = styled.p`
+  margin-bottom: ${({ $isAlone }) => ($isAlone ? '20px' : '0')};
+  padding: 16px 18px;
+  border-radius: var(--r-sm);
+  background: var(--brand-soft);
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  b {
+    color: var(--ink);
+  }
+`
