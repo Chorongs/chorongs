@@ -24,4 +24,5 @@ public class TermRequestResponseDTO {
 	private LocalDateTime createdAt;		// 처음 요청
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm")
 	private LocalDateTime lastRequestedAt;	// 마지막 요청
+	private boolean inDictionary;	// 사전 용어(help_content TERM 이름)에 같은 단어가 있음 (띄어쓰기, 대소문자 무시)
 }

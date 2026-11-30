@@ -1,7 +1,9 @@
 package chorong.admin.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -22,7 +24,10 @@ import chorong.admin.dto.TermRequestResponseDTO;
 import chorong.common.dto.PageInfo;
 import chorong.common.exception.BusinessException;
 import chorong.common.exception.ErrorCode;
+import chorong.help.entity.HelpContent;
+import chorong.help.entity.HelpType;
 import chorong.help.entity.TermRequest;
+import chorong.help.repository.HelpContentRepository;
 import chorong.help.repository.TermRequestRepository;
 
 /*
@@ -31,12 +36,15 @@ import chorong.help.repository.TermRequestRepository;
 class AdminTermRequestServiceImplTest {
 
 	private TermRequestRepository termRequestRepository;
+	private HelpContentRepository helpContentRepository;
 	private AdminTermRequestServiceImpl service;
 
 	@BeforeEach
 	void setUp() {
 		termRequestRepository = mock(TermRequestRepository.class);
-		service = new AdminTermRequestServiceImpl(termRequestRepository);
+		helpContentRepository = mock(HelpContentRepository.class);
+		when(helpContentRepository.findByHelpTypeOrderByHelpNoAsc(HelpType.TERM)).thenReturn(List.of());
+		service = new AdminTermRequestServiceImpl(termRequestRepository, helpContentRepository);
 	}
 
 	@Test
@@ -68,7 +76,24 @@ class AdminTermRequestServiceImplTest {
 		PageInfo<TermRequestResponseDTO> result = service.getTermRequests(1);
 
 		// Then
-		assertEquals(new TermRequestResponseDTO(7L, "거치기간", 3, first, last), result.getList().get(0));
+		assertEquals(new TermRequestResponseDTO(7L, "거치기간", 3, first, last, false), result.getList().get(0));
+	}
+
+	@Test
+	void 사전_용어와_띄어쓰기_대소문자만_다르면_사전에_있음() {
+		// Given: 사전 용어 'LTV 비율', 요청 단어 'ltv비율'과 '거치기간'
+		when(helpContentRepository.findByHelpTypeOrderByHelpNoAsc(HelpType.TERM))
+				.thenReturn(List.of(HelpContent.builder().helpType(HelpType.TERM).title("LTV 비율").build()));
+		TermRequest same = TermRequest.builder().requestId(1L).termWord("ltv비율").requestCount(2).build();
+		TermRequest other = TermRequest.builder().requestId(2L).termWord("거치기간").requestCount(1).build();
+		when(termRequestRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(same, other)));
+
+		// When
+		PageInfo<TermRequestResponseDTO> result = service.getTermRequests(1);
+
+		// Then
+		assertTrue(result.getList().get(0).isInDictionary());
+		assertFalse(result.getList().get(1).isInDictionary());
 	}
 
 	@Test
