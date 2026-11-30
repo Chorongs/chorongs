@@ -96,13 +96,13 @@ public class AdminReportServiceImpl implements AdminReportService {
 				.map(item -> List.<Object>of(
 						item.getProductName() == null ? "" : item.getProductName(),
 						item.getCompanyName() == null ? "" : item.getCompanyName(),
-						item.getProductStatus() == null ? "" : STATUS_LABEL.get(item.getProductStatus()),
+						item.getProductStatus() == null ? "" : STATUS_LABEL.getOrDefault(item.getProductStatus(), CsvUtil.UNKNOWN_LABEL),
 						item.getTotalCount(),
 						item.getReceivedCount(),
 						typeCountsText(item.getTypeCounts()),
 						Boolean.TRUE.equals(item.getPriority()) ? "우선 확인" : "",
 						item.getLastReportedAt() == null ? "" : item.getLastReportedAt().format(CSV_TIME),
-						item.getLastResult() == null ? "" : RESULT_LABEL.get(item.getLastResult()),
+						item.getLastResult() == null ? "" : RESULT_LABEL.getOrDefault(item.getLastResult(), CsvUtil.UNKNOWN_LABEL),
 						item.getLastHandledAt() == null ? "" : item.getLastHandledAt().format(CSV_TIME),
 						item.getGraceDaysLeft() == null ? "" : item.getGraceDaysLeft() + "일"))
 				.toList();
@@ -110,12 +110,12 @@ public class AdminReportServiceImpl implements AdminReportService {
 				"마지막 신고", "이전 처리", "이전 처리 시각", "유예 남은 날"), rows);
 	}
 
-	// 사유별 건수 글: '금리 오류 3 · 한도 오류 1' (사유 순서대로, 화면 글과 같게)
+	// 사유별 건수 글: '금리 오류 3, 한도 오류 1' (사유 순서대로, 화면 글과 같게)
 	private static String typeCountsText(Map<ReportType, Long> typeCounts) {
 		return TYPE_LABEL.entrySet().stream()
 				.filter(e -> typeCounts.getOrDefault(e.getKey(), 0L) > 0)
 				.map(e -> e.getValue() + " " + typeCounts.get(e.getKey()))
-				.collect(Collectors.joining(" · "));
+				.collect(Collectors.joining(", "));
 	}
 
 	// 칩마다 조건으로 상품 번호 한 쪽: 처리 대기 = 미처리 1건 이상 (기본) / 처리 완료 = 미처리 0건 / 숨김 중 = 숨김 상품 전체

@@ -144,7 +144,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 				.map(h -> List.<Object>of(
 						"v" + h.getHistoryId(),
 						h.getUpdatedAt() == null ? "" : h.getUpdatedAt().format(CSV_TIME),
-						ACTION_LABEL.getOrDefault(h.getActionType(), h.getActionType().name()),
+						ACTION_LABEL.getOrDefault(h.getActionType(), CsvUtil.UNKNOWN_LABEL),
 						Objects.requireNonNullElse(h.getAddedCount(), 0), Objects.requireNonNullElse(h.getChangedCount(), 0),
 						Objects.requireNonNullElse(h.getRemovedCount(), 0),
 						sourceText(h.getSource()),
@@ -160,7 +160,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 			return "";
 		}
 		return Stream.of(source.split(",")).map(String::trim)
-				.map(code -> SOURCE_LABEL.getOrDefault(code, code))
+				.map(code -> SOURCE_LABEL.getOrDefault(code, CsvUtil.UNKNOWN_LABEL))
 				.collect(Collectors.joining(", "));
 	}
 

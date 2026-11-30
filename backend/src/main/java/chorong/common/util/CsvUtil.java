@@ -22,6 +22,9 @@ public class CsvUtil {
 	private static final String BOM = "﻿";
 	private static final String LINE_END = "\r\n";
 
+	/** 코드 → 글 표에 없는 코드를 칸에 쓸 글 (영어 코드가 그대로 보이지 않게) */
+	public static final String UNKNOWN_LABEL = "기타";
+
 	/** 머리 줄 + 내용 줄들 → CSV 글 전체 (null 칸은 빈칸) */
 	public static String document(List<String> header, List<List<Object>> rows) {
 		StringBuilder csv = new StringBuilder(BOM).append(line(List.copyOf(header)));

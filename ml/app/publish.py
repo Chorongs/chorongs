@@ -4,7 +4,7 @@
     반영 publish(): 작업이 DONE이고 24시간 안 → 기준 버전 같음 (상품 내용을 바꾼 이력만 비교, 숨기기 등 상태만 바꾼 이력은 무시) → 확인 필요 없음
       → 이력 1건 (PUBLISH, admin_id, 건수) + 바뀌는 상품마다 변경 기록 (product_snapshot, 바뀌기 전 값)
       → loan_product (NEW는 INSERT, 나머지는 같은 행 UPDATE라 product_id 그대로. REMOVE는 CLOSED, REOPEN은 ON, 숨긴 상품은 HIDDEN 유지)
-      → tag (새 값만), product_tag·product_rate 교체, product_rate_month 공시월 추가 (같은 달이면 교체)
+      → tag (새 값만), product_tag, product_rate 교체, product_rate_month 공시월 추가 (같은 달이면 교체)
       → 반영한 항목은 import_item에서 지움. 반영할 항목이 남았으면 작업은 DONE 그대로 + 기준 버전을 방금 만든 버전으로,
         남은 게 없거나 확인 필요만 남았으면 작업 PUBLISHED (일부만 골라 반영해도 나머지는 이어서 검토, 반영)
     되돌리기 rollback(): 기준 버전 같음 → 대상 이력 이후의 변경 기록을 최신부터 거꾸로 적용 (before_data에 있는 칸만)
@@ -66,7 +66,7 @@ DELETE_PRODUCT_TAGS = text("DELETE FROM product_tag WHERE product_id = :product_
 DELETE_RATES = text("DELETE FROM product_rate WHERE product_id = :product_id")
 DELETE_RATE_MONTH = text("DELETE FROM product_rate_month WHERE product_id = :product_id AND dcls_month = :dcls_month")
 
-# 상품 칸 전부 + 상태를 한 번에 (반영 CHANGE·REOPEN, 되돌리기 전체 기록). 칸 묶음이 다른 UPDATE는 update_sql로 만듦
+# 상품 칸 전부 + 상태를 한 번에 (반영 CHANGE, REOPEN, 되돌리기 전체 기록). 칸 묶음이 다른 UPDATE는 update_sql로 만듦
 UPDATE_PRODUCT_ALL = text(
     f"UPDATE loan_product SET {', '.join(f'{c} = :{c}' for c in PRODUCT_COLS)}, {STATUS_COL} = :{STATUS_COL} "
     "WHERE product_id = :product_id"
@@ -264,7 +264,7 @@ def publish(engine, job_id, item_ids, base_version, admin_id):
         current = {p["product_id"]: p for p in read_products(conn)}
         tag_ids, _ = ensure_tags(conn, [data for _, data in items_with_data if data is not None])
 
-        # 상품별로 돌지 않고 모아서 한 번에 (상품 1,600개도 SQL 수십 번): 변경 기록, 상품 UPDATE, 칩·금리 교체
+        # 상품별로 돌지 않고 모아서 한 번에 (상품 1,600개도 SQL 수십 번): 변경 기록, 상품 UPDATE, 칩, 금리 교체
         snapshots, updates, changed_products, new_products = [], [], {}, []
         for item, (diff_type, data) in zip(items, items_with_data):
             if diff_type == "NEW":

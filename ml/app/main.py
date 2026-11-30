@@ -2,7 +2,7 @@
     캐링 데이터 처리 FastAPI 앱 (EXT-05)
 
     - GET  /health                    : 인증 없음
-    - POST /imports                   : 갱신 시작 ([최신 상품 갱신하기], 외부 API는 이때만) → 작업 번호 바로 응답, 수집·정제·비교는 응답 뒤 이어서 (ADMIN-04, EXT-01, 02)
+    - POST /imports                   : 갱신 시작 ([최신 상품 갱신하기], 외부 API는 이때만) → 작업 번호 바로 응답, 수집, 정제, 비교는 응답 뒤 이어서 (ADMIN-04, EXT-01, 02)
     - GET  /imports/latest            : 가장 최근 작업의 진행 상태 (화면을 다시 열었을 때 이어서 보기, 없으면 404)
     - GET  /imports/{job_id}          : 진행 상태, 기준 버전, 출처별 결과, 바뀐 상품 목록
     - GET  /imports/{job_id}/items/{item_id} : 바뀐 상품 1개 미리 보기 (지금 값, 반영할 값)

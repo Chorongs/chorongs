@@ -70,9 +70,9 @@ public class AdminActivityServiceImpl implements AdminActivityService {
 				.map(a -> List.<Object>of(
 						a.getActedAt() == null ? "" : a.getActedAt().format(CSV_TIME),
 						a.getAdminName() == null ? REMOVED_ADMIN : a.getAdminName(),
-						a.getActivityType() == null ? "" : TYPE_LABEL.getOrDefault(a.getActivityType(), a.getActivityType()),
+						a.getActivityType() == null ? "" : TYPE_LABEL.getOrDefault(a.getActivityType(), CsvUtil.UNKNOWN_LABEL),
 						targetText(a),
-						a.getResultCode() == null ? "" : RESULT_LABEL.getOrDefault(a.getResultCode(), a.getResultCode()),
+						a.getResultCode() == null ? "" : RESULT_LABEL.getOrDefault(a.getResultCode(), CsvUtil.UNKNOWN_LABEL),
 						a.getItemCount() == null ? "" : a.getItemCount(),
 						a.getMemo() == null ? "" : a.getMemo()))
 				.toList();
