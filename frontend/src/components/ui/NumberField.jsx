@@ -37,6 +37,29 @@ const Box = styled.div`
   }
 `
 
+// isInline일 때 칸 안 왼쪽에 두는 이름 (시안 .inp .lab). label에 <small>을 넣으면 이름 아래 작은 글
+const InlineLabel = styled.label`
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 96px;
+  padding: 0 14px;
+  border-right: 1px solid var(--line);
+  background: var(--mist);
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  & > small {
+    color: var(--muted);
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+  }
+`
+
 const Input = styled.input`
   flex: 1;
   width: 100%;
@@ -112,6 +135,8 @@ function NumberField({
   isRequired = false,
   placeholder,
   error,
+  isInline = false,
+  trailing,
 }) {
   const inputId = useId()
   const errorId = useId()
@@ -157,8 +182,9 @@ function NumberField({
 
   return (
     <Wrap>
-      {label && <Label htmlFor={inputId}>{label}</Label>}
+      {label && !isInline && <Label htmlFor={inputId}>{label}</Label>}
       <Box $hasError={Boolean(message)}>
+        {label && isInline && <InlineLabel htmlFor={inputId}>{label}</InlineLabel>}
         <Input
           id={inputId}
           type="text"
@@ -175,6 +201,7 @@ function NumberField({
           }}
         />
         {unit && <Unit>{unit}</Unit>}
+        {trailing}
       </Box>
       {quickValues.length > 0 && (
         <Quick>
