@@ -18,7 +18,7 @@ import PreviewFields from './PreviewFields'
 // job: ①이 넘긴 반영 전 작업 (ImportStatusResponseDTO, jobStatus DONE. 없으면 안내만). AdminPage가 key={jobId}로 그려 작업마다 새로 시작
 // shouldScroll: 갱신이 끝나 넘겼을 때만 ②로 스크롤 (화면을 열 때 이어서 보여 줄 때는 안 함)
 //   → 처음 선택 = '확인 필요'(CHECK) 뺀 항목 모두
-// 보이는 것: 출처별 결과 한 줄 / 구분 칩 (전체 + 구분별 개수) / 선택 바 (전체 선택) / 줄 (MY 줄 모양: 체크 / 위 상품명 + 구분, 숨김 중 딱지 / 아래 기관 · 출처 + 바뀐 내용) / 반영 바 (선택 n건 + 구분별 수) / 확인 창 / 완료 상자
+// 보이는 것: 출처별 결과 한 줄 / 구분 칩 (전체 + 구분별 개수) / 선택 바 (전체 선택) / 줄 (MY 줄 모양: 체크 / 맨 위 구분, 숨김 중 딱지 줄 / 위 상품명 / 아래 기관 · 출처 + 바뀐 내용) / 반영 바 (선택 n건 + 구분별 수) / 확인 창 / 완료 상자
 // '확인 필요'는 사유(checkReasons) 표시 + 선택 불가 / '바뀐 내용'은 바뀐 칸 이름(changedFields → 한글 이름, 쉼표로 이음) / 숨긴 상품(hiddenYn Y)은 '숨김 중'
 // 목록은 20건씩 쪽 넘김 (받은 목록을 화면에서 나눔) / 줄(카드)이나 상품명을 누르면 → API-60 → 칸 | 지금 | 새 값 창 (바뀐 칸 강조, 신고 상품 관리와 같은 방식)
 // [사이트에 반영] → 확인 창 → API-34 { itemIds, baseVersion (작업의 baseVersion 그대로) } → API-33으로 작업을 다시 받아 onPublished(작업) (현황 다시 불러옴. 이력은 그 메뉴를 열 때 새로 불러옴)
@@ -86,14 +86,6 @@ const SourceFail = styled.p`
   color: var(--bad);
   font-size: var(--fs-sm);
   font-weight: 600;
-`
-
-// 위 글: 상품명 + 구분, 숨김 중 딱지
-const MainLine = styled.span`
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
 `
 
 // 바뀐 내용: 줄의 아래 글 자리 (RecordRow 버튼 안이라 span, 한 줄씩 block)
@@ -538,12 +530,12 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
                   selectLabel={`${item.productName ?? '상품'} 반영`}
                   isDisabled={isCheck}
                   onClick={() => handlePreview(item)}
-                  main={
-                    <MainLine>
-                      {item.productName || '(상품명 없음)'}
+                  main={item.productName || '(상품명 없음)'}
+                  tags={
+                    <>
                       <Tag $variant={CHANGE_TYPE_VARIANT[item.diffType]}>{IMPORT_CHANGE_TYPE_LABEL[item.diffType] ?? item.diffType}</Tag>
                       {item.hiddenYn === 'Y' && <Tag $variant="warn">숨김 중</Tag>}
-                    </MainLine>
+                    </>
                   }
                   sub={
                     <>

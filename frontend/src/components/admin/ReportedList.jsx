@@ -28,7 +28,7 @@ import { AdminItem, AdminList } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-07 신고 상품 관리: '상품 찾아 숨기기' / 칩 3개 (처리 대기 (기본, 우선 확인 먼저 → 미처리 많은 순, 정렬은 서버) / 처리 완료 / 숨김 중) / 상품별 줄 / 20건씩 쪽 넘김
-// 줄 (MY 줄 모양): 위 상품명 + 상태, 우선 확인, 유예 딱지 / 아래 기관 · 신고 수 · 사유별 건수 · 마지막 신고 · 이전 처리 / 오른쪽 [처리하기] [다시 보이기]
+// 줄 (MY 줄 모양): 맨 위 상태, 우선 확인, 유예 딱지 줄 / 위 상품명 / 아래 기관 · 신고 수 · 사유별 건수 · 마지막 신고 · 이전 처리 / 오른쪽 [처리하기] [다시 보이기]
 // 줄(상품명)을 누르면 → API-61 → 상품 전체 값 창 (상품 갱신 미리 보기와 같은 표, 숨김 상품도 다 보임)
 // [처리하기] (미처리 1건 이상인 줄만) → 상품 열기 (API-39 GET 상품) → 처리 창 (상품 현재 값 + 미처리 신고 목록 + 결과 + 메모 + 숨김 유지)
 //   → API-39 PATCH { result, memo, keepHidden (정보 오류만), lastReportId (창에 보인 마지막 신고 번호) }
@@ -195,14 +195,6 @@ const toMemo = (text) => {
   const trimmed = text.trim()
   return trimmed === '' ? null : trimmed
 }
-
-// 위 글: 상품명 + 딱지
-const MainLine = styled.span`
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-`
 
 // 오른쪽 버튼
 const RowActions = styled.span`
@@ -692,15 +684,15 @@ function ReportedList({ onChanged }) {
             <AdminItem
               key={item.productId}
               onClick={() => setViewItem(item)}
-              main={
-                <MainLine>
-                  {item.productName}
+              main={item.productName}
+              tags={
+                <>
                   <StatusTag status={item.productStatus} />
                   {item.priority && <Tag $variant="bad">우선 확인</Tag>}
                   {item.graceDaysLeft != null && (
                     <Tag $variant="warn">{isOver ? `유예 중, 신고 ${REPORT_AUTO_HIDE_COUNT}건 이상` : `유예 중 ${item.graceDaysLeft}일 남음`}</Tag>
                   )}
-                </MainLine>
+                </>
               }
               sub={sub.filter(Boolean).join(' · ')}
               action={

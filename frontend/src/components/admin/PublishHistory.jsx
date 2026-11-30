@@ -17,7 +17,7 @@ import { AdminItem, AdminList } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-06 반영 이력: 종류 칩 (전체 + 6종) / 최신순 12건씩 쪽 넘김 (Pager, E7, PageInfo) / v번호, 언제, 종류, 무엇, 누가 ('자동', '탈퇴한 관리자' 포함) / '이 시점으로'
-// 줄 (MY 줄 모양): 위 v번호 + 종류 딱지 + 무엇 / 아래 언제 · 누가 · 메모 / 오른쪽 [이 시점으로] (맨 위 최신이면 '지금 상태'). 줄을 누르면 바뀐 상품 창
+// 줄 (MY 줄 모양): 맨 위 종류 딱지 줄 / 위 'v번호 · 무엇' / 아래 언제 · 누가 · 메모 / 오른쪽 [이 시점으로] (맨 위 최신이면 '지금 상태'). 줄을 누르면 바뀐 상품 창
 // 줄을 누르면 → API-62 → 그 기록에서 바뀐 상품 창 (20개씩) → 상품을 누르면 API-63 + API-61 → 바뀌기 전 | 지금 표 (상품 갱신 미리 보기 표)
 //   숨기기, 다시 보이기, 자동 판매 종료처럼 상태만 바뀐 기록은 '상품 상태: 바뀌기 전 → 지금' 한 줄만
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈)
@@ -77,13 +77,6 @@ const Warn = styled.p`
 const DialogActions = styled.div`
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-`
-
-// 위 글: v번호 + 종류 딱지 + 무엇
-const MainLine = styled.span`
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
 `
 
@@ -332,13 +325,8 @@ function PublishHistory({ onChanged }) {
           <AdminItem
             key={item.historyId}
             onClick={() => handleOpenDetail(item)}
-            main={
-              <MainLine>
-                v{item.historyId}
-                <Tag $variant={ACTION_VARIANT[item.actionType]}>{HISTORY_ACTION_TYPE_LABEL[item.actionType] ?? item.actionType}</Tag>
-                {whatText(item)}
-              </MainLine>
-            }
+            main={`v${item.historyId} · ${whatText(item)}`}
+            tags={<Tag $variant={ACTION_VARIANT[item.actionType]}>{HISTORY_ACTION_TYPE_LABEL[item.actionType] ?? item.actionType}</Tag>}
             sub={[formatDateTime(item.updatedAt), actorText(item), item.memo].filter(Boolean).join(' · ')}
             action={
               item.canRollback ? (

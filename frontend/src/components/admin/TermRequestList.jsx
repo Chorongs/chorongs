@@ -13,7 +13,7 @@ import Pager from '../ui/Pager'
 import { AdminItem, AdminList } from './AdminList'
 
 // AD-14 용어 추가 요청: 이용자가 용어 사전에 없는 단어를 요청한 기록 (HELP-07) / 요청 많은 순 20건씩 (API-66 GET, PageInfo, Pager E7)
-// 줄 (MY 줄 모양): 위 단어 + '사전에 있음' 딱지 (그사이 사전에 넣은 단어, inDictionary) / 아래 처음 요청 · 마지막 요청 / 오른쪽 요청 횟수
+// 줄 (MY 줄 모양): 맨 위 '사전에 있음' 딱지 줄 (그사이 사전에 넣은 단어, inDictionary) / 위 단어 / 아래 처음 요청 · 마지막 요청 / 오른쪽 요청 횟수
 // 지우기는 MY 구역과 같은 고르기: 제목 줄 [선택 삭제] → 줄마다 체크칸 (줄을 눌러도 체크) → [N개 삭제] → 확인 창 → API-66 DELETE → 알림 + 목록 다시 / [취소] → 고르기 끝
 // 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert) / 처음 열 때만 '불러오는 중' 글 (0.3초가 넘을 때만, LoadingText)
 // 사전에 단어를 넣는 일은 이 화면 밖 (도움말 적재)
@@ -29,13 +29,6 @@ const HeadActions = styled.div`
   display: flex;
   gap: 4px;
   ${busyStyle}
-`
-
-// 위 글: 단어 + 딱지
-const WordLine = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 `
 
 const Count = styled.span`
@@ -167,12 +160,8 @@ function TermRequestList() {
             selectLabel={`${item.termWord} 선택`}
             isDisabled={isPending}
             onClick={isSelecting ? () => toggleSelect(item.requestId) : undefined}
-            main={
-              <WordLine>
-                {item.termWord}
-                {item.inDictionary && <Tag $variant="good">사전에 있음</Tag>}
-              </WordLine>
-            }
+            main={item.termWord}
+            tags={item.inDictionary && <Tag $variant="good">사전에 있음</Tag>}
             sub={`처음 요청 ${formatDateTime(item.createdAt)} · 마지막 요청 ${formatDateTime(item.lastRequestedAt)}`}
             action={<Count>{item.requestCount}회</Count>}
           />

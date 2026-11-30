@@ -15,7 +15,7 @@ import LoadingText from '../ui/LoadingText'
 import SelectField from '../ui/SelectField'
 import { AdminItem, AdminList } from './AdminList'
 
-// AD-09 관리자 계정 (승인권자만): 칩 (승인 대기 / 정상) / 줄 (MY 줄 모양): 위 이름(+나) + 상태, 역할 딱지 / 아래 이메일 · 신청 시각 또는 마지막 로그인 · 승인한 사람 / 오른쪽 처리 버튼
+// AD-09 관리자 계정 (승인권자만): 칩 (승인 대기 / 정상) / 줄 (MY 줄 모양): 맨 위 상태, 역할 딱지 줄 / 위 이름(+나) / 아래 이메일 · 신청 시각 또는 마지막 로그인 · 승인한 사람 / 오른쪽 처리 버튼
 // [승인] → 역할 고르기 (기본 관리자) → API-46 approve / [거절] → 확인 창 → API-46 reject / [해제] → 확인 창 → API-46 DELETE
 // [역할 바꾸기] → 역할 고르기 → PATCH / [잠금 풀기] → POST unlock (lockedUntil이 있을 때만 보임 = 지금 잠겨 있음)
 // 끝나면 목록 다시 불러옴 + 알림 + onChanged() (메뉴 승인 대기 개수) / 내 줄은 버튼 대신 [내 계정]
@@ -48,14 +48,6 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   gap: 12px;
-`
-
-// 위 글: 이름 + 상태, 역할 딱지
-const NameLine = styled.span`
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
 `
 
 // 오른쪽 처리 버튼
@@ -227,17 +219,16 @@ function AdminAccounts({ onChanged }) {
           return (
             <AdminItem
               key={item.adminId}
-              main={
-                <NameLine>
-                  {item.adminName}
-                  {isMe ? ' (나)' : ''}
+              main={`${item.adminName}${isMe ? ' (나)' : ''}`}
+              tags={
+                <>
                   {isLocked ? (
                     <Tag $variant="bad">잠김</Tag>
                   ) : (
                     <Tag $variant={isPendingAdmin ? 'warn' : 'good'}>{ADMIN_STATUS_LABEL[item.adminStatus] ?? item.adminStatus}</Tag>
                   )}
                   {item.adminRole && <Tag $variant={item.adminRole === 'APPROVER' ? 'acc' : 'default'}>{ADMIN_ROLE_LABEL[item.adminRole]}</Tag>}
-                </NameLine>
+                </>
               }
               sub={
                 isPendingAdmin
