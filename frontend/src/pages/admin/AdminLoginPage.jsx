@@ -5,7 +5,7 @@ import AuthLayout from '../../components/layout/AuthLayout'
 import Modal from '../../components/ui/Modal'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, InlineError } from '../../styles/common'
+import { Button, DialogActions, DialogTitle, InlineError } from '../../styles/common'
 import { formatTime } from '../../utils/format'
 import { isBlank } from '../../utils/validate'
 
@@ -121,23 +121,12 @@ const JoinLink = styled.p`
   }
 `
 
-// 자동 로그아웃 알림창
-const DialogTitle = styled.h2`
-  margin-bottom: 12px;
-  font-size: var(--fs-h3);
-  font-weight: 800;
-`
-
+// 자동 로그아웃 알림창: 제목, 버튼 줄은 공통 DialogTitle, DialogActions (확인 버튼 하나뿐이라 ConfirmDialog 대신 Modal)
 const DialogText = styled.p`
   margin-bottom: 20px;
   color: var(--ink-2);
   font-size: var(--fs-md);
   line-height: 1.6;
-`
-
-const DialogActions = styled.div`
-  display: flex;
-  justify-content: flex-end;
 `
 
 function AdminLoginPage() {

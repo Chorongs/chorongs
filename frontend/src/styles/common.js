@@ -543,6 +543,20 @@ export const CountBadge = styled.span`
   text-align: center;
 `
 
+// 창 제목: 창 맨 위 큰 제목 (확인 창 ConfirmDialog 큰 제목, 미리 보기, 처리, 신고 창 등이 같이 씀)
+export const DialogTitle = styled.h2`
+  margin-bottom: 16px;
+  font-size: var(--fs-h3);
+  font-weight: 800;
+`
+
+// 창 버튼 줄: 오른쪽 끝에 버튼 ([취소] [동작], 확인 버튼 하나뿐인 창은 [닫기]나 [확인] 하나)
+export const DialogActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+`
+
 // 확인 창 안내 상자: 연한 주황 바탕 글 (관리자 반영, 되돌리기, 승인, 삭제 등 확인 창 본문)
 // $isAlone: 창 아래 버튼 줄 바로 위에 혼자 올 때 아래 20px 띄움 (다른 글과 묶음 안에 있으면 묶음이 간격을 줌)
 export const DialogNote = styled.p`

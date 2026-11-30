@@ -12,7 +12,7 @@ import {
 } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { formatDateTime, formatDeadline, labelOf } from '../../utils/format'
-import { Button, DialogNote, EmptyBox, InlineError, Tag } from '../../styles/common'
+import { Button, DialogActions, DialogNote, DialogTitle, EmptyBox, InlineError, Tag } from '../../styles/common'
 import ConfirmDialog from '../common/ConfirmDialog'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
@@ -233,12 +233,6 @@ const PreviewStatus = styled.p`
   text-align: center;
 `
 
-const DialogTitle = styled.h2`
-  margin-bottom: 16px;
-  font-size: var(--fs-h3);
-  font-weight: 800;
-`
-
 // 확인 창 숫자 4칸
 const Nums = styled.div`
   display: grid;
@@ -276,12 +270,6 @@ const Nums = styled.div`
   @media (max-width: 899px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-`
-
-const DialogActions = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 `
 
 // 구분별 수 글: '신규 a, 변경 b, 다시 게시 c, 판매 종료 d'

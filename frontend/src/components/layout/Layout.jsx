@@ -4,7 +4,7 @@ import styled from 'styled-components'
 import { getCompareProducts } from '../../api/productApi'
 import useCompareStore, { getComparePage, isComparing } from '../../store/useCompareStore'
 import useUiStore from '../../store/useUiStore'
-import { Button } from '../../styles/common'
+import { Button, DialogActions } from '../../styles/common'
 import { reopenRememberedProduct } from '../../utils/requireLogin'
 import { lockScroll, unlockScroll } from '../../utils/scrollLock'
 import LoginRequiredDialog from '../common/LoginRequiredDialog'
@@ -105,12 +105,6 @@ const DialogNote = styled.p`
   color: var(--cocoa);
   font-size: var(--fs-lg);
   word-break: keep-all;
-`
-
-const DialogActions = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 `
 
 // 화면을 옮겨도 비교 화면 상품을 남기는 경우: 비교 화면으로 감 / 고르러 나간 중 상품 찾기(상세 검색, 간편 검색) 안

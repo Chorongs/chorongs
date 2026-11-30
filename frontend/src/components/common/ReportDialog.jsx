@@ -4,7 +4,7 @@ import styled from 'styled-components'
 import * as productApi from '../../api/productApi'
 import { REPORT_CONTENT_MAX, REPORT_TYPE_OPTIONS } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, ChipGrid, FormField, FormLabel, InlineError } from '../../styles/common'
+import { Button, ChipGrid, DialogActions, DialogTitle, FormField, FormLabel, InlineError } from '../../styles/common'
 import ChipGroup from '../ui/ChipGroup'
 import Modal from '../ui/Modal'
 
@@ -13,12 +13,7 @@ import Modal from '../ui/Modal'
 // 성공 → 창 닫기 + 알림 + 상세 창 머리 버튼이 회색 [신고함]으로 (onReported)
 // 409 ALREADY_REPORTED → 알림 + 창 닫기 + [신고함] / 409 NOT_REPORTABLE → 알림 + 창 닫기
 // 401은 공통 처리(E4)가 로그인 안내 창을 띄우고, 이 창과 적던 내용은 그대로 둠
-const Title = styled.h2`
-  margin-bottom: 20px;
-  font-size: var(--fs-h3);
-  font-weight: 800;
-`
-
+// 제목, 버튼 줄은 공통 DialogTitle, DialogActions
 const Fields = styled.div`
   display: flex;
   flex-direction: column;
@@ -70,12 +65,6 @@ const Hint = styled.p`
   margin: 0;
   color: var(--muted);
   font-size: var(--fs-xs);
-`
-
-const Actions = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 `
 
 function ReportDialog({ productId, onClose, onReported }) {
@@ -131,7 +120,7 @@ function ReportDialog({ productId, onClose, onReported }) {
 
   return (
     <Modal isOpen onClose={onClose} label="상품 신고" width={460} isTop showClose={false}>
-      <Title>어떤 점이 이상한가요?</Title>
+      <DialogTitle>어떤 점이 이상한가요?</DialogTitle>
       <Fields>
         <ChipGrid>
           <ChipGroup options={REPORT_TYPE_OPTIONS} value={reportType} onChange={handleType} label="신고 사유" />
@@ -172,14 +161,14 @@ function ReportDialog({ productId, onClose, onReported }) {
         <InlineError>{error}</InlineError>
       </Fields>
 
-      <Actions>
+      <DialogActions>
         <Button onClick={handleSubmit} disabled={isPending}>
           신고하기
         </Button>
         <Button $variant="outline" onClick={onClose}>
           닫기
         </Button>
-      </Actions>
+      </DialogActions>
     </Modal>
   )
 }

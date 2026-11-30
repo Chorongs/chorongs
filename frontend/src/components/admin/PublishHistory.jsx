@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL, PRODUCT_STATUS_LABEL, SNAPSHOT_CHANGE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, DialogNote, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { Button, DialogActions, DialogNote, DialogTitle, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -41,12 +41,6 @@ const Wrap = styled.section`
   gap: 12px;
 `
 
-const DialogTitle = styled.h2`
-  margin-bottom: 16px;
-  font-size: var(--fs-h3);
-  font-weight: 800;
-`
-
 const DialogBody = styled.div`
   display: flex;
   flex-direction: column;
@@ -63,12 +57,6 @@ const Warn = styled.p`
   color: var(--warn);
   font-weight: 600;
   line-height: 1.6;
-`
-
-const DialogActions = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 `
 
 // 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)

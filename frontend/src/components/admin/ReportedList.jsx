@@ -13,7 +13,7 @@ import {
   REPORT_TYPE_LABEL,
 } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { Button, DialogActions, DialogTitle, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { formatDate, formatDateTime, formatMoney, formatRateRange, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import SectionHeader from '../common/SectionHeader'
@@ -70,12 +70,6 @@ const FindBox = styled.div`
     color: var(--cocoa);
     font-size: var(--fs-sm);
   }
-`
-
-const DialogTitle = styled.h2`
-  margin-bottom: 16px;
-  font-size: var(--fs-h3);
-  font-weight: 800;
 `
 
 const DialogBody = styled.div`
@@ -170,12 +164,6 @@ const Field = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
-`
-
-const DialogActions = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 `
 
 // 이전 처리 날짜: 'yyyy-MM-dd HH:mm' → 'MM-dd' (예: '이전 처리: 문제 없음 11-10')
