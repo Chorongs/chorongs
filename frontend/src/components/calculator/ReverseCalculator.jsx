@@ -25,7 +25,7 @@ import NumberField from '../ui/NumberField'
 import Segmented from '../ui/Segmented'
 
 // CA-10 상환능력 기반 대출 계산기 (SCR-23, /calc/reverse): 매달 갚을 수 있는 돈으로 최대 대출 금액 역산. 계산은 프론트에서 (utils/finance.js)
-// 왼쪽 입력: 상환 방식 2개 (원리금균등, 원금균등, 만기일시는 뺌 2026-11-26 사용자 결정) → 매달 갚을 돈, 연 이자율, 대출 기간(칩 없이 1-600개월 직접 입력) → [계산하기] [결과 저장]
+// 왼쪽 입력: 상환 방식 2개 (원리금균등, 원금균등, 만기일시는 뺌 2026-11-26 사용자 결정) → 매달 갚을 돈, 연 금리, 대출 기간(칩 없이 1-600개월 직접 입력) → [계산하기] [결과 저장]
 // 오른쪽 결과: 요약 3칸 (최대 대출 금액, 총 이자, 총 갚는 돈) → 기간별 빌릴 수 있는 금액 → [대출 이자 계산기로 이동] → 고지 (좁은 화면은 입력 아래)
 // 계산 시점은 CA-02와 같다: 입력칸 값(form)과 결과에 쓰는 값(applied)을 나눠 들고, [계산하기]를 눌렀을 때만 form을 applied로 옮긴다.
 //   입력을 바꾸고 안 눌렀으면 결과 위에 안내를 띄우고 [결과 저장], [대출 이자 계산기로 이동]은 막음 (화면에 보이는 결과와 저장, 넘기는 값이 다르지 않게)
@@ -217,7 +217,7 @@ function ReverseCalculator() {
   if (!isCalculated) {
     resultView = <EmptyBox>값을 넣고 [계산하기]를 누르면 결과가 보여요.</EmptyBox>
   } else if (!result) {
-    resultView = <EmptyBox>이 조건으로는 계산할 수 없어요. 이자율과 기간을 확인해 주세요.</EmptyBox>
+    resultView = <EmptyBox>이 조건으로는 계산할 수 없어요. 금리와 기간을 확인해 주세요.</EmptyBox>
   } else {
     const summaryItems = [
       {
@@ -235,7 +235,7 @@ function ReverseCalculator() {
       <>
         <SummaryCards items={summaryItems} />
         <section>
-          <SectionHeader title="기간별 빌릴 수 있는 금액" description="같은 상환 방식, 이자율로 기간만 바꿔 봤어요." />
+          <SectionHeader title="기간별 빌릴 수 있는 금액" description="같은 상환 방식, 금리로 기간만 바꿔 봤어요." />
           <Bars>
             {result.byTerm.map((term) => (
               <HBar
@@ -295,7 +295,7 @@ function ReverseCalculator() {
           />
           <NumberField
             isLabelInside
-            label="연 이자율"
+            label="연 금리"
             unit="%"
             decimals={2}
             value={form.rate}

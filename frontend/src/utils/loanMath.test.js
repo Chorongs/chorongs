@@ -1265,6 +1265,74 @@ describe('getMethodInterests', () => {
     const bullet = result.find((item) => item.code === 'BULLET').totalInterest
     expect(result.every((item) => item.totalInterest <= bullet)).toBe(true)
   })
+
+  it('증가율 칸이 비어 있으면 체증식을 연 증가율 5%로 계산한다', () => {
+    // Given
+    const params = { ...scheduleBase, growth: '' }
+    // When
+    const result = getMethodInterests(params)
+    // Then
+    const graduated = result.find((item) => item.code === 'GRADUATED')
+    expect(graduated).toMatchObject({
+      growth: 5,
+      totalInterest: getSchedule({ ...scheduleBase, method: 'GRADUATED', growth: 5 }).totalInterest,
+    })
+  })
+
+  it('체증식을 고르고 넣은 증가율이 맞으면 체증식을 그 증가율로 계산한다', () => {
+    // Given
+    const params = { ...scheduleBase, method: 'GRADUATED', growth: 3 }
+    // When
+    const result = getMethodInterests(params)
+    // Then
+    const graduated = result.find((item) => item.code === 'GRADUATED')
+    expect(graduated).toMatchObject({
+      growth: 3,
+      totalInterest: getSchedule({ ...scheduleBase, method: 'GRADUATED', growth: 3 }).totalInterest,
+    })
+  })
+
+  it('다른 방식을 골랐으면 증가율 칸에 남은 값이 있어도 체증식을 5%로 계산한다', () => {
+    // Given 원리금균등, 숨겨진 증가율 칸에 3
+    const params = { ...scheduleBase, growth: 3 }
+    // When
+    const result = getMethodInterests(params)
+    // Then
+    const graduated = result.find((item) => item.code === 'GRADUATED')
+    expect(graduated.growth).toBe(5)
+  })
+
+  // 1억 원, 360개월, 연 4.5%: 증가율 5%는 원금이 늘어나 계산이 안 되고 2.5%까지 됨 (2.6%부터 안 됨)
+  const longLoan = { method: 'EQUAL_PI', principal: 100000000, rate: 4.5, months: 360, growth: '' }
+
+  it('5%로 계산이 안 되면 체증식을 계산할 수 있는 가장 큰 증가율로 낮춘다', () => {
+    // Given
+    const params = longLoan
+    // When
+    const result = getMethodInterests(params)
+    // Then
+    const graduated = result.find((item) => item.code === 'GRADUATED')
+    expect([graduated.wantedGrowth, graduated.growth]).toEqual([5, 2.5])
+  })
+
+  it('낮춘 증가율로 계산한 총이자를 돌려준다', () => {
+    // Given
+    const params = longLoan
+    // When
+    const result = getMethodInterests(params)
+    // Then
+    const graduated = result.find((item) => item.code === 'GRADUATED').totalInterest
+    expect(graduated).toBe(getSchedule({ ...longLoan, method: 'GRADUATED', growth: 2.5 }).totalInterest)
+  })
+
+  it('낮춘 증가율보다 0.1% 크면 계산이 안 된다', () => {
+    // Given
+    const params = { ...longLoan, method: 'GRADUATED', growth: 2.6 }
+    // When
+    const result = getSchedule(params)
+    // Then
+    expect(result).toBeNull()
+  })
 })
 
 describe('getPrepayModeResults', () => {
@@ -1826,7 +1894,7 @@ describe('getCalcErrors', () => {
     expect(errors.amount).toContain('1만원 이상')
   })
 
-  it('이자율이 20%를 넘으면 이자율 오류가 난다', () => {
+  it('금리가 20%를 넘으면 금리 오류가 난다', () => {
     // Given
     const form = { ...filledForm(), rate: 21 }
     // When
@@ -1835,7 +1903,7 @@ describe('getCalcErrors', () => {
     expect(errors.rate).toContain('20%')
   })
 
-  it('이자율 0%는 오류가 아니다', () => {
+  it('금리 0%는 오류가 아니다', () => {
     // Given
     const form = { ...filledForm(), rate: 0 }
     // When
