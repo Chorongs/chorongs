@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import AuthLayout from '../../components/layout/AuthLayout'
+import Modal from '../../components/ui/Modal'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, InlineError } from '../../styles/common'
@@ -10,6 +11,7 @@ import { isBlank } from '../../utils/validate'
 
 // AD-01 관리자 로그인 (/admin/login, SCR-21): 관리자 이메일 → [토큰 받기] (API-29 ①) → 메일로 받은 토큰 → [로그인] (API-29 ②) → /admin
 // 열 때 세션 확인 (API-30) → 이미 인증이면 /admin
+// 저절로 로그아웃돼 왔으면 (useAdminStore logoutNotice) 이유를 알림창으로, [확인]까지 남음
 // 토큰 칸은 204일 때만 열림 (status tokenSent), 그때 이메일 칸은 잠기고 버튼 하나가 [로그인]으로 바뀜
 //   '다른 이메일로' → 처음 단계로 / '토큰 다시 받기' → 60초 안이면 남은 초 안내
 // [토큰 받기] 60초 잠금은 204, 429 응답 뒤에만 (404, 403, 423은 메일을 안 보냈으므로 잠그지 않음)
@@ -119,11 +121,33 @@ const JoinLink = styled.p`
   }
 `
 
+// 자동 로그아웃 알림창
+const DialogTitle = styled.h2`
+  margin-bottom: 12px;
+  font-size: var(--fs-h3);
+  font-weight: 800;
+`
+
+const DialogText = styled.p`
+  margin-bottom: 20px;
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+`
+
+const DialogActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+`
+
 function AdminLoginPage() {
   const status = useAdminStore((state) => state.status)
   const check = useAdminStore((state) => state.check)
   const requestToken = useAdminStore((state) => state.requestToken)
   const signIn = useAdminStore((state) => state.signIn)
+  // 저절로 로그아웃된 이유 (2시간 지남, 권한 없어짐): [확인]을 누를 때까지 알림창
+  const logoutNotice = useAdminStore((state) => state.logoutNotice)
+  const clearLogoutNotice = useAdminStore((state) => state.clearLogoutNotice)
   const showToast = useUiStore((state) => state.showToast)
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -288,6 +312,13 @@ function AdminLoginPage() {
         <br />
         <Link to="/admin/join">관리자 가입 신청</Link>
       </JoinLink>
+      <Modal isOpen={Boolean(logoutNotice)} onClose={clearLogoutNotice} label="자동 로그아웃 안내" width={420} showClose={false}>
+        <DialogTitle>로그아웃됐어요</DialogTitle>
+        <DialogText>{logoutNotice}</DialogText>
+        <DialogActions>
+          <Button onClick={clearLogoutNotice}>확인</Button>
+        </DialogActions>
+      </Modal>
     </AuthLayout>
   )
 }

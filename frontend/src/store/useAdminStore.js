@@ -6,6 +6,7 @@ import useAuthStore from './useAuthStore'
 // admin: AdminResponseDTO 그대로 (adminId, adminName, adminEmail, adminRole APPROVER 승인권자 / MANAGER 관리자)
 // status: checking 확인 중 / guest 인증 안 됨 / tokenSent 토큰 메일 보냄 (로그인 화면) / authed 인증됨
 // expiresAt: 만료 시각 'yyyy-MM-dd HH:mm' (로그인 + 2시간 고정, 서버가 준 값 그대로)
+// logoutNotice: 저절로 로그아웃된 이유 (2시간 지남, 권한 없어짐). 관리자 로그인 화면이 [확인]을 누를 때까지 알림창으로 보여 주고 비움
 // 역할은 메뉴 숨김용, 권한 확인은 서버 (AdminInterceptor)
 // 앱 시작 때 main.jsx가 check()를 1회 불러 회원 쪽 화면도 관리자 로그인 중인지 앎 → 회원 로그인 진입을 막고 아래 문구로 알림 (SCR-16 비고)
 export const ADMIN_LOGGED_IN_TEXT = '관리자로 로그인 중이라 회원 로그인은 할 수 없어요. 관리자에서 로그아웃한 뒤 이용해 주세요'
@@ -14,6 +15,12 @@ const useAdminStore = create((set) => ({
   admin: null,
   status: 'checking',
   expiresAt: null,
+  logoutNotice: null,
+
+  // 저절로 로그아웃: guest로 바꾸고 이유를 남김 (2시간 지남은 AdminPage, 서버 401은 axiosInstance)
+  expire: (notice) => set({ admin: null, status: 'guest', expiresAt: null, logoutNotice: notice }),
+
+  clearLogoutNotice: () => set({ logoutNotice: null }),
 
   // API-30 세션 확인: 성공 → authed / 실패(401 등) → guest
   check: async () => {

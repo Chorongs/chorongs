@@ -12,6 +12,7 @@ import ReasonList from '../recommend/ReasonList'
 import { Button, CompareButton, EmptyBox, IconButton, Tag } from '../../styles/common'
 import { formatMoney, formatRate } from '../../utils/format'
 import { FALLBACK_AMOUNT_MAN } from '../../utils/loanMath'
+import requireLogin from '../../utils/requireLogin'
 import { lockScroll, unlockScroll } from '../../utils/scrollLock'
 import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
@@ -21,6 +22,7 @@ import LikeButton from './LikeButton'
 import EligibilityNotice from './EligibilityNotice'
 import MoneyText from './MoneyText'
 import RateText from './RateText'
+import ReportDialog from './ReportDialog'
 
 // CM-07 상품 상세 창: 주소가 안 바뀌는 팝업 (Layout에서 한 번만 그림). 열림은 useUiStore(sheetProductId)
 // 열리면 상품 상세(API-02)를 받고 조회 기록(API-05)을 보낸다. 조회 기록 실패는 화면에 안 보인다.
@@ -31,9 +33,14 @@ import RateText from './RateText'
 // [+ 비교]: 이 상품을 비교 화면에 넣고 바로 이동 (startCompare가 true면 창 닫고 이동, false면 알림만). 맞춤 추천, 상품 찾기, 찜한 대출 화면에서만 보이고, sheetFrom이 'ranking'이면 숨김 (랭킹에서는 비교 안 함)
 // 회원이면 최근 본 대출 기록 myApi.postRecentView (API-21, 실패는 안내 안 함)
 // TODO(MEM-08, CHORONG-42): 최근 본 서버 API가 아직 develop에 없음 (2026-11-17 기준 42번은 로그인, 가입만 합쳐짐: 최근 본 MEM-08, 찜 MEM-04, 비교 내역 MEM-10 없음). 서버가 올라오면 위 기록을 연결한다.
-// TODO(CM-16, CHORONG-52 Tong-B): 버튼 줄 아래 '상품 정보가 이상하면 신고해 주세요' 링크 (게시 상품만). 이미 신고했으면(reported) 신고 완료 문구
+// 머리 닫기 X 왼쪽 [사이렌 신고] (게시 상품만): 회원이면 신고 창 ReportDialog (CM-16), 비회원이면 로그인 안내 창 (requireLogin)
+// 상품명이 길면 상품명 칸만 줄이 늘고 버튼은 그대로 / 아이콘만 두면 상품 경고로 읽힐 수 있어 '신고' 글자를 같이 둠
+// 이미 신고한 상품(reported), 방금 신고한 상품은 회색 [신고함], 누르면 신고 완료 알림
+// 신고 창은 상세 창 Modal 바깥 바로 뒤에 그림 (안에 두면 Esc, Tab이 상세 창까지 같이 움직임)
 // 내 조건 안내 EligibilityNotice (CM-08), 추천 이유 ReasonList (RC-09), [이자 계산] 금액(추천 입력 lastInput.need와 한도 중 작은 값)은 CHORONG-45에서 연결됨
 const SOURCE_LABEL = { KINFA: '서민금융진흥원', FSS: '금융감독원' }
+const REPORT_LOGIN_TEXT = '상품 신고는 회원 전용이에요.' // 로그인 안내 창 상황 글 (CM-17)
+const REPORTED_TEXT = '이 상품을 신고했어요. 상품마다 한 번만 신고할 수 있어요' // 신고 완료 문구 (CM-07)
 
 const Body = styled.div`
   display: flex;
@@ -179,6 +186,35 @@ const Actions = styled.div`
   gap: 8px;
 `
 
+// 머리 오른쪽 버튼 묶음 ([신고] [X]): 줄어들지 않음
+const HeadActions = styled.div`
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+`
+
+// [사이렌 신고]: 눈에 띄게 빨간 글자, 높이는 닫기 버튼과 같은 36 / 신고했으면 회색 [신고함]
+const ReportButton = styled.button.attrs({ type: 'button' })`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: ${({ $isDone }) => ($isDone ? 'var(--muted)' : 'var(--bad)')};
+  font-size: var(--fs-md);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--t-fast);
+  &:hover {
+    background: ${({ $isDone }) => ($isDone ? 'var(--mist)' : 'var(--bad-soft)')};
+  }
+`
+
 const Status = styled.p`
   padding: 36px 0;
   color: var(--cocoa);
@@ -304,7 +340,7 @@ function CloseButton({ onClose }) {
   )
 }
 
-function ProductDetail({ product, onClose }) {
+function ProductDetail({ product, onClose, onReport }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const sheetFrom = useUiStore((state) => state.sheetFrom)
@@ -319,6 +355,7 @@ function ProductDetail({ product, onClose }) {
   const lastNeed = useRecommendStore((state) => state.lastInput?.need)
   const needMan = lastNeed > 0 ? lastNeed : FALLBACK_AMOUNT_MAN
   const sector = getTagValues(product, 'SECTOR')[0]
+  const showToast = useUiStore((state) => state.showToast)
 
   const head = (
     <Head>
@@ -329,7 +366,21 @@ function ProductDetail({ product, onClose }) {
           {product.productStatus === 'CLOSED' && <Tag $variant="warn">판매 종료</Tag>}
         </Name>
       </HeadInfo>
-      <CloseButton onClose={onClose} />
+      <HeadActions>
+        {product.productStatus === 'ON' &&
+          (product.reported ? (
+            <ReportButton $isDone onClick={() => showToast(REPORTED_TEXT)}>
+              <Icon name="siren" size={16} />
+              신고함
+            </ReportButton>
+          ) : (
+            <ReportButton aria-label="이 상품 신고하기" onClick={onReport}>
+              <Icon name="siren" size={16} />
+              신고
+            </ReportButton>
+          ))}
+        <CloseButton onClose={onClose} />
+      </HeadActions>
     </Head>
   )
 
@@ -484,6 +535,9 @@ function ProductDetailSheet() {
   // 받은 결과에 어느 상품, 몇 번째 시도였는지 같이 적어 두면 '불러오는 중'을 따로 저장하지 않고 알 수 있다.
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState({ id: null, attempt: 0, product: null, errorStatus: null })
+  // 신고 창이 열린 상품 번호 (null이면 닫힘). 상세 창이 닫히거나 다른 상품으로 바뀌면 그리는 중에 바로 닫음
+  const [reportFor, setReportFor] = useState(null)
+  if (reportFor !== null && reportFor !== productId) setReportFor(null)
 
   // 상품 상세 받기 (E3: 실패하면 문구 + [다시 시도])
   useEffect(() => {
@@ -533,7 +587,8 @@ function ProductDetailSheet() {
       </Body>
     )
   } else if (result.product) {
-    body = <ProductDetail product={result.product} onClose={closeProduct} />
+    const handleReport = () => requireLogin(() => setReportFor(productId), REPORT_LOGIN_TEXT)
+    body = <ProductDetail product={result.product} onClose={closeProduct} onReport={handleReport} />
   } else {
     body = (
       <Body>
@@ -554,10 +609,21 @@ function ProductDetailSheet() {
     )
   }
 
+  // 신고했거나 이미 신고한 상품(409)이면 창을 닫고 머리의 신고 버튼을 회색 [신고함]으로
+  const handleReported = () => {
+    setReportFor(null)
+    setResult((prev) => ({ ...prev, product: { ...prev.product, reported: true } }))
+  }
+
   return (
-    <Modal isOpen onClose={closeProduct} label="상품 상세" isTop showClose={false} isTallOnMobile>
-      {body}
-    </Modal>
+    <>
+      <Modal isOpen onClose={closeProduct} label="상품 상세" isTop showClose={false} isTallOnMobile>
+        {body}
+      </Modal>
+      {reportFor === productId && result.product && (
+        <ReportDialog productId={productId} onClose={() => setReportFor(null)} onReported={handleReported} />
+      )}
+    </>
   )
 }
 

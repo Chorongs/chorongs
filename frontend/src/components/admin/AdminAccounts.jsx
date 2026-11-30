@@ -5,10 +5,12 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL, ADMIN_STATUS_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, InlineError, Tag } from '../../styles/common'
+import { Button, InlineError, Tag, busyStyle } from '../../styles/common'
 import { approvedByText, formatDateTime } from '../../utils/format'
+import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
 import ChipGroup from '../ui/ChipGroup'
+import LoadingText from '../ui/LoadingText'
 import SelectField from '../ui/SelectField'
 
 // AD-09 관리자 계정 (승인권자만): 칩 (승인 대기 / 정상) / 줄: 이름(+나), 이메일 / 상태, 역할 딱지 / 신청 시각 또는 마지막 로그인 · 승인한 사람 / 처리 버튼
@@ -22,8 +24,8 @@ const ROLE_OPTIONS = Object.entries(ADMIN_ROLE_LABEL).map(([value, label]) => ({
 
 // 역할 설명
 const ROLE_DESC = {
-  MANAGER: '상품 관리 (불러오기 · 반영 · 자동 내림 확인 · 되돌리기 · 신고 처리)',
-  APPROVER: '상품 관리 + 가입 승인 · 역할 바꾸기 · 잠금 풀기 · 해제',
+  MANAGER: '상품 관리 (갱신 · 반영 · 자동 판매 종료 확인 · 되돌리기 · 신고 처리)',
+  APPROVER: '상품 관리 + 가입 승인 · 역할 바꾸기 · 잠금 풀기 · 해제 · 활동 기록',
 }
 
 const CHIP_OPTIONS = Object.entries(ADMIN_STATUS_LABEL).map(([value, label]) => ({ value, label }))
@@ -164,6 +166,14 @@ const Mine = styled.p`
   line-height: 1.6;
 `
 
+// 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
+const Busy = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  ${busyStyle}
+`
+
 // 승인한 사람: 이름 / 승인한 번호는 있는데 이름이 없으면 탈퇴한 관리자 / 번호도 없으면 첫 관리자
 function AdminAccounts({ onChanged }) {
   const me = useAdminStore((state) => state.admin)
@@ -192,6 +202,7 @@ function AdminAccounts({ onChanged }) {
           navigate('/admin', { replace: true })
           return
         }
+        // 401은 공통 처리(E4)가 관리자 상태를 guest로 바꿔 RequireAdmin이 /admin/login으로 보내므로 여기서 오류 화면을 그리지 않음
         if (err.response?.status !== 401) setResult({ status: 'error', items: [] })
       })
     return () => {
@@ -199,9 +210,18 @@ function AdminAccounts({ onChanged }) {
     }
   }, [filter, attempt, navigate, showToast])
 
+  // 받는 동안 이전 줄은 남겨 흐리게 + 누를 수 없게 (표가 사라졌다 다시 그려지는 깜빡임 없음)
   const reload = () => {
-    setResult({ status: 'loading', items: [] })
+    setResult(toLoading)
     setAttempt((count) => count + 1)
+  }
+
+  // 칩을 바꾸는 순간 '불러오는 중' 상태 (새 목록을 받기 전에 이전 칩의 줄과 버튼이 눌리지 않게)
+  // 같은 칩을 다시 누르면 다시 받지 않으므로 그대로 둠 (로딩으로 바꾸면 멈춤)
+  const handleFilter = (value) => {
+    if (value === filter) return
+    setResult(toLoading)
+    setFilter(value)
   }
 
   const openDialog = (type, item) => {
@@ -251,9 +271,12 @@ function AdminAccounts({ onChanged }) {
 
   const handleUnlock = (item) => run(() => adminApi.postAdminUnlock(item.adminId), `${item.adminName} 잠금을 풀었어요`)
 
+  // 이전 결과(빈 목록 포함)를 보여 주고 있었으면 받는 동안 그대로 흐리게 (처음 열 때만 불러오는 중 글)
+  const isBusy = result.status === 'loading' && Boolean(result.hasShown)
+
   let body
-  if (result.status === 'loading') {
-    body = <Status role="status">불러오는 중이에요</Status>
+  if (result.status === 'loading' && !isBusy) {
+    body = <LoadingText />
   } else if (result.status === 'error') {
     body = (
       <Status>
@@ -340,8 +363,10 @@ function AdminAccounts({ onChanged }) {
         <h2 id="admin-accounts-title">관리자 계정</h2>
         <p>승인권자만 볼 수 있어요. 가입 신청을 승인하거나 거절하고, 역할 바꾸기 · 잠금 풀기 · 해제를 할 수 있어요.</p>
       </SecHead>
-      <ChipGroup options={CHIP_OPTIONS} value={filter} onChange={setFilter} size="sm" label="계정 상태" />
-      {body}
+      <ChipGroup options={CHIP_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="계정 상태" />
+      <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
+        {body}
+      </Busy>
       <Note>탈퇴하거나 해제한 관리자는 목록에 나오지 않아요. 그 사람이 남긴 기록은 ‘탈퇴한 관리자’로 보여요. 처리하지 않은 가입 신청은 14일 뒤 자동으로 지워져요.</Note>
 
       <ConfirmDialog

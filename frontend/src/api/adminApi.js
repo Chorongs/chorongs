@@ -1,7 +1,7 @@
 import api from './axiosInstance'
 
-// 관리자 API (API-29~36, 45~48, 54). 본문 { success, data }의 data만 꺼내 돌려준다. 204는 본문 없음
-// TODO(API-39, 49, CHORONG-52 Tong B / API-41 AD-08 2차, CHORONG-55 Tong B): 신고 상품 관리, 질문 남기기 관리 API 함수는 그 작업에서 여기에 추가한다
+// 관리자 API (API-29~36, 39, 45~49, 54, 60~65). 본문 { success, data }의 data만 꺼내 돌려준다. 204는 본문 없음
+// TODO(API-41 AD-08 2차, CHORONG-55 Tong B): 질문 남기기 관리 API 함수는 그 작업에서 여기에 추가한다
 // 목록 응답은 PageInfo { list, total, page, size } (page는 1부터, 더 보기 = page * size < total)
 
 // API-29 ① 관리자 토큰 요청 (204, 토큰 메일 발송)
@@ -50,6 +50,12 @@ export async function getLatestImport() {
   return response.data.data
 }
 
+// API-60 바뀐 상품 1개 미리 보기 → ImportItemResponseDTO (itemId, diffType, productId, changedFields, before, after. before, after 키는 DB 칼럼 이름)
+export async function getImportItem(jobId, itemId) {
+  const response = await api.get(`/api/admin/imports/${jobId}/items/${itemId}`)
+  return response.data.data
+}
+
 // API-34 사이트에 반영: { itemIds, baseVersion (API-33 응답 값 그대로) } → PublishResponseDTO (version)
 export async function postPublish(jobId, body) {
   const response = await api.post(`/api/admin/imports/${jobId}/publish`, body)
@@ -59,6 +65,18 @@ export async function postPublish(jobId, body) {
 // API-35 반영 이력: { actionType (없으면 전체), page (1부터) } → PageInfo<HistoryResponseDTO> (한 쪽 12건)
 export async function getVersions(params) {
   const response = await api.get('/api/admin/catalog/versions', { params })
+  return response.data.data
+}
+
+// API-62 이력 1건에서 바뀐 상품 목록 → HistoryProductResponseDTO[] (productId, productName, companyName, productStatus (지금), changeType, beforeData null)
+export async function getVersionProducts(historyId) {
+  const response = await api.get(`/api/admin/catalog/versions/${historyId}/products`)
+  return response.data.data
+}
+
+// API-63 이력 1건에서 상품 1개 → HistoryProductResponseDTO (beforeData = 바뀌기 전 값 JSON 글, 신규는 null)
+export async function getVersionProduct(historyId, productId) {
+  const response = await api.get(`/api/admin/catalog/versions/${historyId}/products/${productId}`)
   return response.data.data
 }
 
@@ -127,13 +145,76 @@ export async function deleteAdminMe(email) {
   await api.delete('/api/admin/me', { data: { email } })
 }
 
-// API-48 자동 내림 목록: { filter (UNCHECKED, KEEP, REOPEN), page (1부터) } → PageInfo<AutoClosedResponseDTO> (한 쪽 20건)
+// API-48 자동 판매 종료 목록: { filter (UNCHECKED, KEEP, REOPEN), page (1부터) } → PageInfo<AutoClosedResponseDTO> (한 쪽 20건)
 export async function getAutoClosed(params) {
   const response = await api.get('/api/admin/auto-closed', { params })
   return response.data.data
 }
 
-// API-48 자동 내림 처리: { productIds (최대 100개), action (KEEP 확인, REOPEN 다시 게시) } (204)
+// API-48 자동 판매 종료 처리: { productIds (최대 100개), action (KEEP 확인, REOPEN 다시 게시) } (204)
 export async function patchAutoClosed(body) {
   await api.patch('/api/admin/auto-closed', body)
+}
+
+// API-39 신고 상품 목록: { filter (OPEN 처리 대기, DONE, HIDDEN), page (1부터) } → AdminReportListResponseDTO
+// { products [productId, productName, companyName, productStatus, totalCount (전체 신고 수), receivedCount, typeCounts (사유별, 처리한 것 포함), lastReportedAt, priority, lastResult, lastHandledAt, graceDaysLeft], total, page, size (20) }
+export async function getReports(params) {
+  const response = await api.get('/api/admin/reports', { params })
+  return response.data.data
+}
+
+// API-39 신고 상품 열기 → AdminReportDetailResponseDTO
+// { productId, productName, companyName, productStatus, rateMin, rateMax, limitAmount, termMax, discloseEnd, source, reports [reportId, reportType, content, createdAt, memberId (탈퇴 회원 null)] }
+export async function getReport(productId) {
+  const response = await api.get(`/api/admin/reports/${productId}`)
+  return response.data.data
+}
+
+// API-39 신고 상품 처리: { result (OK, FIX, CLOSE), memo, keepHidden (FIX만), lastReportId } (204)
+export async function patchReport(productId, body) {
+  await api.patch(`/api/admin/reports/${productId}`, body)
+}
+
+// API-49 상품 숨기기, 다시 보이기: { status (HIDDEN, ON), memo (신고 없는 상품을 숨길 때 필수) } (204)
+export async function patchProductStatus(productId, body) {
+  await api.patch(`/api/admin/products/${productId}/status`, body)
+}
+
+// API-61 상품 1개 전체 값 (신고 상품 확인, 숨김 상품 포함) → { 칼럼 이름: 값, tags, rates, dcls_month } (API-60 before와 같은 모양)
+export async function getAdminProduct(productId) {
+  const response = await api.get(`/api/admin/products/${productId}`)
+  return response.data.data
+}
+
+// API-64 관리자 활동 기록 (승인권자만): { type (없으면 전체), page (1부터) } → PageInfo (20건)
+// list [actedAt, adminId, adminName (null 탈퇴한 관리자), activityType, historyId, productId, productName, resultCode, itemCount, targetAdminId, targetAdminName, memo]
+export async function getAdminActivities(params) {
+  const response = await api.get('/api/admin/admins/activities', { params })
+  return response.data.data
+}
+
+// API-65 CSV 내려받기: 서버가 만든 CSV 파일을 받아 브라우저에 '이름_오늘날짜.csv'로 저장 (엑셀에서 바로 열림)
+async function downloadCsv(path, params, name) {
+  const response = await api.get(path, { params, responseType: 'blob' })
+  const url = URL.createObjectURL(response.data)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${name}_${new Date().toLocaleDateString('sv-SE')}.csv` // sv-SE = 'yyyy-MM-dd'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+// API-65 신고 상품 목록 CSV: filter (지금 칩)
+export function downloadReportsCsv(filter) {
+  return downloadCsv('/api/admin/reports/export', { filter }, '신고_상품_목록')
+}
+
+// API-65 반영 이력 CSV: actionType (지금 칩, 전체면 없음)
+export function downloadVersionsCsv(actionType) {
+  return downloadCsv('/api/admin/catalog/versions/export', { actionType }, '반영_이력')
+}
+
+// API-65 관리자 활동 기록 CSV (승인권자만): type (지금 칩, 전체면 없음)
+export function downloadActivitiesCsv(type) {
+  return downloadCsv('/api/admin/admins/activities/export', { type }, '관리자_활동_기록')
 }

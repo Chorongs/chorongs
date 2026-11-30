@@ -34,13 +34,12 @@ api.interceptors.response.use(
       const url = error.config?.url ?? ''
 
       if (url.startsWith('/api/admin/')) {
-        // 관리자 (AD-02, ST-06): 화면 상태 guest로 → RequireAdmin이 /admin/login으로 보냄 + 서버 문구 안내 (알림)
+        // 관리자 (AD-02, ST-06): 화면 상태 guest로 → RequireAdmin이 /admin/login으로 보냄 + 서버 문구를 로그인 화면 알림창으로 (expire)
         //   (서버 문구: '2시간이 지나 자동으로 로그아웃했어요' / '관리자 권한이 없어졌어요' / 세션 없음 '로그인이 필요합니다.')
         // 로그인, 가입 흐름(/api/admin/auth*, /api/admin/join*)의 401은 아직 로그인 전이거나 토큰이 틀린 것이므로 부르는 쪽이 처리
         const isAuthFlow = /^\/api\/admin\/(auth|join)(\/|$)/.test(url)
         if (!isAuthFlow) {
-          useAdminStore.setState({ admin: null, status: 'guest', expiresAt: null })
-          useUiStore.getState().showToast(error.response.data?.message ?? '로그인이 풀렸어요. 다시 로그인해 주세요')
+          useAdminStore.getState().expire(error.response.data?.message ?? '로그인이 풀렸어요. 다시 로그인해 주세요')
         }
       } else if (url !== '/api/auth/me') {
         // 회원 기능: 화면 상태 guest로, 찜 번호 비움 (회원 관리 기획서 3-5) + 로그인 안내 창 (입력 중인 값은 지우지 않음)
