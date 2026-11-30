@@ -238,7 +238,7 @@ export const CALC_METHODS = [
   { code: 'GRADUATED', label: '체증식' },
 ]
 
-// 바로 열었을 때 처음 값 (금액 원, 기간 개월, 연 이자율 %)
+// 바로 열었을 때 처음 값 (금액 원, 기간 개월, 연 금리 %)
 // 숫자 칸은 빈칸으로 열고 [계산하기]를 눌러야 결과가 나옴 (2026-11-26 사용자 결정, 상환 방식은 원리금균등 그대로)
 export const CALC_DEFAULTS = { amount: '', months: '', rate: '', method: 'EQUAL_PI' }
 
@@ -521,13 +521,45 @@ export function getSchedule({
   }
 }
 
+// 방식별 총이자에서 체증식을 안 골랐을 때 체증식 비교에 쓰는 기본 연 증가율 %
+const COMPARE_GROWTH = 5
+
+// 체증식을 계산할 수 있는(원금이 늘어나는 달이 없는) 가장 큰 연 증가율 % (0.1% 단위, wanted 이하). 0%로도 안 되면 null
+// 증가율이 클수록 첫 납입액이 작아져 계산이 안 되므로, 되는 값과 안 되는 값 사이를 반씩 좁혀 찾음
+function findMaxGrowth(params, wanted) {
+  const isPossible = (tenths) => getSchedule({ ...params, method: 'GRADUATED', growth: tenths / 10 }) !== null
+  if (!isPossible(0)) return null
+  let low = 0
+  let high = Math.floor(wanted * 10 + 1e-9)
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    if (isPossible(mid)) low = mid
+    else high = mid - 1
+  }
+  return low / 10
+}
+
 // 같은 입력으로 상환 방식 4개의 총이자 (CA-06 방식별 총이자). 계산이 안 되는 방식은 totalInterest가 null
+// 체증식만 { growth 계산에 쓴 증가율, wantedGrowth 처음 정한 증가율 }을 더 담음
+//   처음 정한 증가율 = 고른 방식이 체증식이고 넣은 증가율이 맞으면 그 값, 아니면 COMPARE_GROWTH
+//     (다른 방식을 고르면 증가율 칸이 숨겨지므로, 칸에 남은 값은 쓰지 않음)
+//   그 값으로 원금이 늘어나 계산이 안 되면 계산할 수 있는 가장 큰 증가율로 낮춰 계산 (growth < wantedGrowth)
+//     체증식을 골랐으면 결과가 나온 증가율이라 낮추는 일이 없으므로, 낮췄으면 wantedGrowth는 늘 COMPARE_GROWTH
 export function getMethodInterests(params) {
-  return CALC_METHODS.map(({ code, label }) => ({
-    code,
-    label,
-    totalInterest: getSchedule({ ...params, method: code })?.totalInterest ?? null,
-  }))
+  return CALC_METHODS.map(({ code, label }) => {
+    if (code !== 'GRADUATED') {
+      return { code, label, totalInterest: getSchedule({ ...params, method: code })?.totalInterest ?? null }
+    }
+    const isOwnGrowth = params.method === 'GRADUATED' && isInRange(params.growth, 0, CALC_LIMITS.growthMax)
+    const wantedGrowth = isOwnGrowth ? params.growth : COMPARE_GROWTH
+    let growth = wantedGrowth
+    let schedule = getSchedule({ ...params, method: code, growth })
+    if (!schedule) {
+      growth = findMaxGrowth(params, wantedGrowth) ?? wantedGrowth
+      schedule = getSchedule({ ...params, method: code, growth })
+    }
+    return { code, label, totalInterest: schedule?.totalInterest ?? null, growth, wantedGrowth }
+  })
 }
 
 // 중도상환 후 방식 2개 비교 (CA-04): 방식 코드마다 { nextPayment 다음 회차 납입액 (없으면 null), totalInterest, lastRound } 또는 null
@@ -595,9 +627,9 @@ export function getCalcErrors(form) {
   }
 
   if (isEmptyValue(form.rate)) {
-    errors.rate = '연 이자율을 입력해 주세요'
+    errors.rate = '연 금리를 입력해 주세요'
   } else if (!isInRange(form.rate, 0, rateMax)) {
-    errors.rate = `연 이자율은 0% 이상 ${rateMax}% 이하로 입력해 주세요`
+    errors.rate = `연 금리는 0% 이상 ${rateMax}% 이하로 입력해 주세요`
   }
 
   // 기간: 직접 입력 칸 하나

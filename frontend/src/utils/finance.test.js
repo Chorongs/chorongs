@@ -1518,32 +1518,32 @@ describe('getReverseErrors (상환능력 입력 검사)', () => {
     expect(errors.monthly).toBeDefined()
   })
 
-  it('이자율이 비면 입력 안내를 보인다', () => {
-    // Given 이자율 빈 칸
+  it('금리가 비면 입력 안내를 보인다', () => {
+    // Given 금리 빈 칸
     // When
     const errors = getReverseErrors(makeReverse({ rate: '' }))
     // Then
-    expect(errors.rate).toBe('연 이자율을 입력해 주세요')
+    expect(errors.rate).toBe('연 금리를 입력해 주세요')
   })
 
-  it('이자율이 20%를 넘으면 범위 안내를 보인다', () => {
-    // Given 이자율 21%
+  it('금리가 20%를 넘으면 범위 안내를 보인다', () => {
+    // Given 금리 21%
     // When
     const errors = getReverseErrors(makeReverse({ rate: 21 }))
     // Then
-    expect(errors.rate).toBe('연 이자율은 0% 이상 20% 이하로 입력해 주세요')
+    expect(errors.rate).toBe('연 금리는 0% 이상 20% 이하로 입력해 주세요')
   })
 
-  it('원금균등은 이자율 0%도 오류가 아니다', () => {
-    // Given 원금균등, 이자율 0% (만기일시를 빼면서 0% 규칙도 없앰)
+  it('원금균등은 금리 0%도 오류가 아니다', () => {
+    // Given 원금균등, 금리 0% (만기일시를 빼면서 0% 규칙도 없앰)
     // When
     const errors = getReverseErrors(makeReverse({ method: 'EQUAL_P', rate: 0 }))
     // Then
     expect(errors.rate).toBeUndefined()
   })
 
-  it('원리금균등은 이자율 0%도 오류가 아니다', () => {
-    // Given 원리금균등, 이자율 0%
+  it('원리금균등은 금리 0%도 오류가 아니다', () => {
+    // Given 원리금균등, 금리 0%
     // When
     const errors = getReverseErrors(makeReverse({ rate: 0 }))
     // Then
@@ -1608,8 +1608,8 @@ describe('getInitialReverse (넘어온 값 → 상환능력 입력칸 처음 값
     expect(form.monthly).toBe(REVERSE_DEFAULTS.monthly)
   })
 
-  it('범위 밖 이자율은 기본값이다', () => {
-    // Given 이자율 21%
+  it('범위 밖 금리는 기본값이다', () => {
+    // Given 금리 21%
     // When
     const form = getInitialReverse({ interestRate: 21 })
     // Then
