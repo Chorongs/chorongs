@@ -6,7 +6,7 @@ import {
   RATE_KEY_LABEL,
   RATE_KIND_LABEL,
 } from '../../constants/options'
-import { formatRateRange } from '../../utils/format'
+import { formatRateRange, labelOf } from '../../utils/format'
 
 // 상품 값 표: 칸 | 지금 | 새 값 (갱신 미리 보기 AD-05), 칸 | 값 (신고 상품 전체 값 AD-07), 칸 | 바뀌기 전 | 지금 (반영 이력 AD-06)
 // data: { before, after, changedFields } (값은 DB 칸 이름 키, API-60 모양) / 이름 표(PRODUCT_FIELD_LABEL)의 칸만, 그 순서대로
@@ -39,21 +39,21 @@ const PreviewRow = styled.div`
   }
 `
 
-// 구간 금리 1줄 글: '신용 구간 900 초과: 금리' (이름 표에 없는 코드는 그대로)
+// 구간 금리 1줄 글: '신용 구간 900 초과: 금리' (이름 표에 없는 코드는 '기타')
 function rateText(rate) {
-  const kind = RATE_KIND_LABEL[rate.rate_kind] ?? rate.rate_kind
-  const key = RATE_KEY_LABEL[rate.rate_kind]?.[rate.rate_key] ?? rate.rate_key
+  const kind = labelOf(RATE_KIND_LABEL, rate.rate_kind)
+  const key = labelOf(RATE_KEY_LABEL[rate.rate_kind], rate.rate_key)
   return `${kind} ${key}: ${formatRateRange(rate.rate_min, rate.rate_max)}`
 }
 
-// 값 글: 빈 값 '-', Y/N은 '예/아니요', 코드 값은 한글 이름, 칩은 값만 쉼표로, 구간 금리는 줄 글을 ' / '로 이음
+// 값 글: 빈 값 '-', Y/N은 '예/아니요', 코드 값은 한글 이름 (표에 없으면 '기타'), 칩은 값만 쉼표로, 구간 금리는 줄 글을 ' / '로 이음
 function fieldText(key, value) {
   if (value === null || value === undefined || value === '') return '-'
   if (key === 'tags') return value.length > 0 ? value.map((tag) => tag.tag_value).join(', ') : '-'
   if (key === 'rates') return value.length > 0 ? value.map(rateText).join(' / ') : '-'
-  if (key === 'source') return IMPORT_SOURCE_LABEL[value] ?? value
-  if (key.endsWith('_yn')) return YN_TEXT[value] ?? value
-  if (PRODUCT_CODE_LABEL[key]) return PRODUCT_CODE_LABEL[key][value] ?? value
+  if (key === 'source') return labelOf(IMPORT_SOURCE_LABEL, value)
+  if (key.endsWith('_yn')) return labelOf(YN_TEXT, value)
+  if (PRODUCT_CODE_LABEL[key]) return labelOf(PRODUCT_CODE_LABEL[key], value)
   return String(value)
 }
 

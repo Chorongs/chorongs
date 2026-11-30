@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import styled, { css } from 'styled-components'
-import { FEATURE_LABEL } from '../../constants/options'
+import { FEATURE_LABEL, getKnownFeatures } from '../../constants/options'
 import useCompareStore, { getComparePage, getCompareBase, getCompareBlock, getPickBaseSlot } from '../../store/useCompareStore'
 import useUiStore from '../../store/useUiStore'
 import { CompareButton, Tag } from '../../styles/common'
@@ -233,7 +233,7 @@ function ProductRow({ product, from = null, rank = null, matchRate = null, keywo
   const hasCompare = getComparePage(pathname) !== null && product.productStatus === 'ON'
   // 비교 안 하는 화면(랭킹 등)에서는 담긴 표시도 안 함
   const pickLabel = hasCompare ? slotLabel : null
-  const featureTags = (product.features ?? []).slice(0, 2)
+  const featureTags = getKnownFeatures(product.features).slice(0, 2)
   const sector = (product.tags ?? []).find((tag) => tag.tagType === 'SECTOR')?.tagValue
   const hasHits = Array.isArray(hits) && hits.length > 0
 
@@ -282,7 +282,7 @@ function ProductRow({ product, from = null, rank = null, matchRate = null, keywo
             {sector && <Tag>{sector}</Tag>}
             {featureTags.map((code) => (
               <Tag key={code} $variant={ACCENT_FEATURES.includes(code) ? 'acc' : undefined}>
-                {FEATURE_LABEL[code] ?? code}
+                {FEATURE_LABEL[code]}
               </Tag>
             ))}
           </Tags>

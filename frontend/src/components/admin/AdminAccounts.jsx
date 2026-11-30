@@ -6,7 +6,7 @@ import { ADMIN_ROLE_LABEL, ADMIN_STATUS_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
-import { approvedByText, formatDateTime } from '../../utils/format'
+import { approvedByText, formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
@@ -225,9 +225,9 @@ function AdminAccounts({ onChanged }) {
                   {isLocked ? (
                     <Tag $variant="bad">잠김</Tag>
                   ) : (
-                    <Tag $variant={isPendingAdmin ? 'warn' : 'good'}>{ADMIN_STATUS_LABEL[item.adminStatus] ?? item.adminStatus}</Tag>
+                    <Tag $variant={isPendingAdmin ? 'warn' : 'good'}>{labelOf(ADMIN_STATUS_LABEL, item.adminStatus)}</Tag>
                   )}
-                  {item.adminRole && <Tag $variant={item.adminRole === 'APPROVER' ? 'acc' : 'default'}>{ADMIN_ROLE_LABEL[item.adminRole]}</Tag>}
+                  {item.adminRole && <Tag $variant={item.adminRole === 'APPROVER' ? 'acc' : 'default'}>{labelOf(ADMIN_ROLE_LABEL, item.adminRole)}</Tag>}
                 </>
               }
               sub={

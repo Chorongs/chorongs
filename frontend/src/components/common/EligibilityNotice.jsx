@@ -3,8 +3,9 @@ import styled from 'styled-components'
 import { postEligibility } from '../../api/productApi'
 import { useRecommendStore } from '../../store/useRecommendStore'
 import { Button } from '../../styles/common'
+import { labelOf } from '../../utils/format'
 
-// 판정 코드 → 화면 글자, 색 (판정 이유 문장은 서버가 보낸 그대로 표시)
+// 판정 코드 → 화면 글자, 색 (판정 이유 문장은 서버가 보낸 그대로 표시, 표에 없는 코드는 '확인 필요')
 const RESULT_LABELS = {
   PASS: '충족',
   WARN: '주의',
@@ -157,7 +158,7 @@ function EligibilityNotice({ productId, productStatus }) {
     <Wrap aria-label="내 조건 안내" $result={result}>
       <Head>
         <Title>내 조건으로 신청할 수 있을까요?</Title>
-        <Badge $result={result}>{RESULT_LABELS[result] ?? result}</Badge>
+        <Badge $result={result}>{labelOf(RESULT_LABELS, result, '확인 필요')}</Badge>
       </Head>
       {reasons.length > 0 && (
         <ReasonList>

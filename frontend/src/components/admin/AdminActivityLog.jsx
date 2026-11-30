@@ -4,7 +4,7 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ACTIVITY_RESULT_LABEL, ADMIN_ACTIVITY_TYPE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, Tag, busyStyle } from '../../styles/common'
-import { formatDateTime } from '../../utils/format'
+import { formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import SectionHeader from '../common/SectionHeader'
 import ChipGroup from '../ui/ChipGroup'
@@ -39,7 +39,8 @@ const Busy = styled.div`
   ${busyStyle}
 `
 
-const resultText = (item) => ADMIN_ACTIVITY_RESULT_LABEL[item.resultCode] ?? item.resultCode
+// 결과 글: 이름 표에 없는 코드는 '기타', 없으면 '-' (labelOf)
+const resultText = (item) => labelOf(ADMIN_ACTIVITY_RESULT_LABEL, item.resultCode)
 
 // 무엇 글: 종류마다 대상과 결과
 function whatText(item) {
@@ -134,7 +135,7 @@ function AdminActivityLog() {
             key={`${item.activityType}-${item.actedAt}-${item.historyId ?? item.productId ?? item.targetAdminId ?? index}`}
             main={whatText(item)}
             sub={[formatDateTime(item.actedAt), item.adminName ?? REMOVED_ADMIN, item.memo && `메모: ${item.memo}`].filter(Boolean).join(', ')}
-            action={<Tag $variant={TYPE_VARIANT[item.activityType]}>{ADMIN_ACTIVITY_TYPE_LABEL[item.activityType] ?? item.activityType}</Tag>}
+            action={<Tag $variant={TYPE_VARIANT[item.activityType]}>{labelOf(ADMIN_ACTIVITY_TYPE_LABEL, item.activityType)}</Tag>}
           />
         ))}
       </AdminList>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
-import { IMPORT_SOURCE_OPTIONS } from '../../constants/options'
+import { IMPORT_KEEP_HOURS, IMPORT_SOURCE_OPTIONS } from '../../constants/options'
 import { Button, EmptyBox, InlineError } from '../../styles/common'
-import { formatDateTime, formatNumber } from '../../utils/format'
+import { formatDateTime, formatDeadline, formatNumber } from '../../utils/format'
+import ConfirmDialog from '../common/ConfirmDialog'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 
@@ -16,7 +17,10 @@ import LoadingText from '../ui/LoadingText'
 // 열 때 최근 작업 (API-33 latest): 현황에 '마지막 갱신 finishedAt', RUNNING이면 진행 확인을 이어서, DONE(반영 전 결과)이면 ②에 바로 보여 줌 (스크롤은 안 함)
 //   그 밖의 상태(404, 반영함, 24시간 지남, 실패)는 평소 화면
 //   DONE인데 baseVersion이 없음(첫 상품 게시 전에 갱신한 결과, 반영하면 400) → ②에 안 넘기고 다시 갱신 안내
+//   누를 때 최근 작업을 먼저 봄: 반영 전 결과(DONE)가 있고, 그 기준 버전이 지금 사이트 버전과 같고, 고른 출처를 모두 받아 온 결과면
+//   바로 갱신하지 않고 확인 창 ([결과 불러오기] = [최신 상품 불러오기]와 같음 / [그래도 다시 갱신하기]) (받을 게 없는데 2분을 쓰지 않게)
 // 출처 0개 → 갱신 버튼 잠금 / 409 → '이미 갱신하는 중' / FAILED → 실패 문구 + 버튼 다시 열림 / 화면 떠나면 진행 확인 멈춤 (useEffect 정리)
+// 데이터 서버가 꺼짐(503) → 관계자 안내 (adminErrorText). 진행 확인 중이면 안내를 띄운 채 계속 확인하고, 다시 응답하면 안내를 지움
 // 이 단계는 사이트 안 바뀜. 매일 자동 수집 없음 (갱신 버튼으로만)
 // 현황은 AdminPage가 불러와 props로 (catalog, catalogStatus, onReloadCatalog). 메뉴 개수와 같은 응답 (CatalogResponseDTO)
 const POLL_MS = 1000
@@ -139,6 +143,14 @@ const Hint = styled.p`
   line-height: 1.55;
 `
 
+// 확인 창 본문: 아래 버튼 줄과 띄움
+const DialogHint = styled(Hint)`
+  margin-bottom: 20px;
+  b {
+    color: var(--ink);
+  }
+`
+
 // 현황 칸의 날짜: 숫자 칸(Tile b)보다 한 단계 작게 (&&로 Tile b보다 우선)
 const TileTime = styled.b`
   && {
@@ -204,6 +216,12 @@ function getSourceCount(catalog, source) {
 // 반영할 수 있는 결과인지: 첫 상품 게시 전에 갱신한 결과는 기준 버전(baseVersion)이 없음
 const hasBaseVersion = (job) => job.baseVersion !== null && job.baseVersion !== undefined
 
+// 다시 갱신하지 않고 써도 되는 결과인지: 반영 전(DONE, 24시간 안), 기준 버전 = 지금 사이트 버전, 고른 출처를 모두 받아 옴
+function isReusable(job, currentVersion, sources) {
+  if (job?.jobStatus !== 'DONE' || !hasBaseVersion(job) || job.baseVersion !== currentVersion) return false
+  return sources.every((source) => (job.sourceResults ?? []).some((result) => result.source === source && result.success))
+}
+
 // onDone(작업, 스크롤 여부): 반영 전 결과를 ②에 넘김 (null이면 ②를 비움). AdminPage에서 useCallback으로 고정
 function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const [sources, setSources] = useState(IMPORT_SOURCE_OPTIONS.map((option) => option.value))
@@ -218,6 +236,9 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const [isLoading, setIsLoading] = useState(false)
   const [loadHint, setLoadHint] = useState(LOAD_HINT)
   const [loadError, setLoadError] = useState('')
+  // [최신 상품 갱신하기]를 눌렀을 때 다시 쓸 수 있는 결과 (있으면 확인 창), 최근 작업을 읽는 중
+  const [reusableJob, setReusableJob] = useState(null)
+  const [isChecking, setIsChecking] = useState(false)
 
   const isRunning = jobStatus === 'running'
 
@@ -263,7 +284,10 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
       isWaiting = true
       try {
         const job = await adminApi.getImport(jobId)
-        if (job?.jobStatus === 'RUNNING') return
+        if (job?.jobStatus === 'RUNNING') {
+          setError('')
+          return
+        }
         clearInterval(timer)
         if (job?.finishedAt) setLastRefreshedAt(job.finishedAt)
         if (job?.jobStatus === 'DONE') {
@@ -281,8 +305,9 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
           setError(FAILED_TEXT)
         }
       } catch (err) {
-        // 401은 axiosInstance가 로그인 화면으로 보냄. 그 밖의 실패는 다음 번에 다시 확인
+        // 401은 axiosInstance가 로그인 화면으로 보냄. 그 밖의 실패는 다음 번에 다시 확인 (데이터 서버가 꺼졌으면 안내를 띄운 채)
         if (err.response?.status === 401) clearInterval(timer)
+        else if (adminApi.isServiceDown(err)) setError(adminApi.SERVICE_DOWN_TEXT)
       } finally {
         isWaiting = false
       }
@@ -320,7 +345,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
       onDone(null, false)
       setLoadHint(LOAD_HINT)
       if (err.response?.status === 404) setLoadError(noJobText(catalog?.currentVersion))
-      else if (err.response?.status !== 401) setLoadError(err.response?.data?.message ?? LOAD_FAILED_TEXT)
+      else if (err.response?.status !== 401) setLoadError(adminApi.adminErrorText(err, LOAD_FAILED_TEXT))
     } finally {
       setIsLoading(false)
     }
@@ -330,8 +355,24 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     setSources((prev) => (checked ? [...prev, value] : prev.filter((item) => item !== value)))
   }
 
-  // [최신 상품 갱신하기]: 이걸 눌렀을 때만 외부 API 전체 수집. 시작하면 옛 결과는 서버에서 지워지므로 ②도 비움
+  // [최신 상품 갱신하기]: 다시 쓸 수 있는 결과가 있으면 확인 창, 없으면(작업 없음, 읽기 실패 포함) 바로 갱신
   const handleRefresh = async () => {
+    setIsChecking(true)
+    const job = await adminApi.getLatestImport().catch(() => null)
+    setIsChecking(false)
+    if (isReusable(job, catalog?.currentVersion, sources)) setReusableJob(job)
+    else startRefresh()
+  }
+
+  // 확인 창 [결과 불러오기]: [최신 상품 불러오기]와 같음 (그사이 바뀌었을 수 있어 다시 읽음)
+  const handleLoadReusable = () => {
+    setReusableJob(null)
+    handleLoad()
+  }
+
+  // 갱신 시작: 이걸 눌렀을 때만 외부 API 전체 수집. 시작하면 옛 결과는 서버에서 지워지므로 ②도 비움
+  const startRefresh = async () => {
+    setReusableJob(null)
     setError('')
     setLoadError('')
     setLoadHint(LOAD_HINT)
@@ -349,7 +390,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     } catch (err) {
       setJobStatus('failed')
       if (err.response?.status === 409) setError(err.response.data?.message ?? '이미 갱신하는 중이에요. 끝난 뒤 확인해 주세요')
-      else if (err.response?.status !== 401) setError(err.response?.data?.message ?? FAILED_TEXT)
+      else if (err.response?.status !== 401) setError(adminApi.adminErrorText(err, FAILED_TEXT))
     }
   }
 
@@ -452,7 +493,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
           })}
         </Sources>
         <ActionRow>
-          <Button $variant="outline" onClick={handleRefresh} disabled={sources.length === 0 || isRunning}>
+          <Button $variant="outline" onClick={handleRefresh} disabled={sources.length === 0 || isRunning || isChecking}>
             <Icon name="refresh" />
             최신 상품 갱신하기
           </Button>
@@ -460,6 +501,27 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         </ActionRow>
         <InlineError>{error}</InlineError>
       </Section>
+
+      <ConfirmDialog
+        isOpen={reusableJob !== null}
+        onClose={() => setReusableJob(null)}
+        label="갱신해 둔 결과"
+        title="갱신해 둔 결과가 있어요"
+        confirmLabel="결과 불러오기"
+        onConfirm={handleLoadReusable}
+        width={460}
+      >
+        {reusableJob !== null && (
+          <DialogHint>
+            {formatDateTime(reusableJob.finishedAt)}에 갱신한 결과로, <b>{formatDeadline(reusableJob.finishedAt, IMPORT_KEEP_HOURS)}</b>까지
+            반영할 수 있어요. 그 뒤로 사이트 상품은 바뀌지 않았어요. 다시 갱신하면 2분 안팎 걸려요.
+            <br />
+            <Button $variant="ghost" $size="sm" onClick={startRefresh}>
+              그래도 다시 갱신하기
+            </Button>
+          </DialogHint>
+        )}
+      </ConfirmDialog>
     </Wrap>
   )
 }

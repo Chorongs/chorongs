@@ -14,7 +14,7 @@ import {
 } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
-import { formatDate, formatDateTime, formatMoney, formatRateRange } from '../../utils/format'
+import { formatDate, formatDateTime, formatMoney, formatRateRange, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import SectionHeader from '../common/SectionHeader'
 import Checkbox from '../ui/Checkbox'
@@ -236,7 +236,7 @@ function RetryStatus({ text, onRetry }) {
 }
 
 function StatusTag({ status }) {
-  return <Tag $variant={PRODUCT_STATUS_VARIANT[status]}>{PRODUCT_STATUS_LABEL[status] ?? status}</Tag>
+  return <Tag $variant={PRODUCT_STATUS_VARIANT[status]}>{labelOf(PRODUCT_STATUS_LABEL, status)}</Tag>
 }
 
 // 창을 열 때 한 번 받기 (load(id)) + 다시 시도: status loading / error / done. 401은 공통 처리(E4)에 맡겨 그대로 둠
@@ -250,7 +250,7 @@ function useLoad(load, id) {
         if (!isCancelled) setState({ status: 'done', data })
       })
       .catch((err) => {
-        if (!isCancelled && err.response?.status !== 401) setState({ status: 'error', data: null })
+        if (!isCancelled && err.response?.status !== 401) setState({ status: 'error', data: null, isDown: adminApi.isServiceDown(err) })
       })
     return () => {
       isCancelled = true
@@ -265,7 +265,7 @@ function useLoad(load, id) {
 
 // 상품 전체 값 창 (API-61): 숨김 상품도 모든 값
 function ProductValuesDialog({ item, onClose }) {
-  const { status, data, retry } = useLoad(adminApi.getAdminProduct, item.productId)
+  const { status, data, isDown, retry } = useLoad(adminApi.getAdminProduct, item.productId)
   return (
     <Modal isOpen onClose={onClose} label="신고 상품 전체 값" width={720} showClose={false}>
       <DialogTitle>
@@ -273,7 +273,9 @@ function ProductValuesDialog({ item, onClose }) {
       </DialogTitle>
       <DialogBody>
         {status === 'loading' && <LoadingText />}
-        {status === 'error' && <RetryStatus text="상품 값을 불러오지 못했어요" onRetry={retry} />}
+        {status === 'error' && (
+          <RetryStatus text={isDown ? `상품 값을 불러오지 못했어요. ${adminApi.SERVICE_DOWN_TEXT}` : '상품 값을 불러오지 못했어요'} onRetry={retry} />
+        )}
         {status === 'done' && <PreviewFields data={{ before: data, after: null, changedFields: [] }} />}
       </DialogBody>
       <DialogActions>
@@ -331,7 +333,7 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
         <DialogBody>
           <Kv>
             <dt>상태</dt>
-            <dd>{PRODUCT_STATUS_LABEL[detail.productStatus] ?? detail.productStatus}</dd>
+            <dd>{labelOf(PRODUCT_STATUS_LABEL, detail.productStatus)}</dd>
             <dt>금리</dt>
             <dd>{formatRateRange(detail.rateMin, detail.rateMax)}</dd>
             <dt>한도</dt>
@@ -341,12 +343,12 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
             <dt>공시 종료일</dt>
             <dd>{formatDate(detail.discloseEnd)}</dd>
             <dt>출처</dt>
-            <dd>{IMPORT_SOURCE_LABEL[detail.source] ?? detail.source}</dd>
+            <dd>{labelOf(IMPORT_SOURCE_LABEL, detail.source)}</dd>
           </Kv>
           <ReportItems aria-label={`미처리 신고 ${reports.length}건`}>
             {reports.map((report) => (
               <li key={report.reportId}>
-                <b>{REPORT_TYPE_LABEL[report.reportType] ?? report.reportType}</b>{' '}
+                <b>{labelOf(REPORT_TYPE_LABEL, report.reportType)}</b>{' '}
                 <small>
                   {formatDateTime(report.createdAt)}, {report.memberId != null ? `회원 ${report.memberId}` : '탈퇴한 회원'}
                 </small>
@@ -678,7 +680,7 @@ function ReportedList({ onChanged }) {
             `신고 수 ${item.totalCount}건`,
             item.totalCount > 0 && typeCountsText(item.typeCounts),
             item.lastReportedAt && `마지막 신고 ${formatDateTime(item.lastReportedAt)}`,
-            item.lastResult && `이전 처리: ${REPORT_RESULT_LABEL[item.lastResult]} ${monthDay(item.lastHandledAt)}`,
+            item.lastResult && `이전 처리: ${labelOf(REPORT_RESULT_LABEL, item.lastResult)} ${monthDay(item.lastHandledAt)}`,
           ]
           return (
             <AdminItem

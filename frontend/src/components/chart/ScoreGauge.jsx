@@ -1,6 +1,7 @@
 import styled from 'styled-components'
 import { Tag } from '../../styles/common'
 import { CREDIT_BAND_LABEL } from '../../constants/options'
+import { labelOf } from '../../utils/format'
 
 // CH-03 점수 반원 게이지: 반원 + 점수 + 구간 딱지 (신용 진단 결과)
 // score: 점수 (0~1000 밖 값은 잘라 냄) / band: 구간 코드 (BAND1~5, 딱지 글은 options.js 표)
@@ -79,7 +80,7 @@ function ScoreGauge({ score, band }) {
         <Score>{safeScore}</Score>
         <Max>/ {MAX_SCORE}</Max>
         {band && (
-          <Tag $variant="acc">{CREDIT_BAND_LABEL[band] ?? band}</Tag>
+          <Tag $variant="acc">{labelOf(CREDIT_BAND_LABEL, band)}</Tag>
         )}
       </Center>
     </Wrap>

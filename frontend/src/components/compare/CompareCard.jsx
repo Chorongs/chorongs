@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
-import { FEATURE_LABEL } from '../../constants/options'
+import { FEATURE_LABEL, getKnownFeatures } from '../../constants/options'
 import useCompareStore, { getPurposes } from '../../store/useCompareStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, IconButton, SlotBadge, Tag } from '../../styles/common'
@@ -228,7 +228,7 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
     typeof product.limitAmount === 'number' && formatMoney(product.limitAmount),
     typeof product.termMax === 'number' && product.termMax > 0 && `${product.termMax}개월`,
   ].filter(Boolean)
-  const features = (product.features ?? []).map((code) => FEATURE_LABEL[code] ?? code)
+  const features = getKnownFeatures(product.features).map((code) => FEATURE_LABEL[code])
   const hasAge = product.ageMin != null || product.ageMax != null
 
   // 계산기로 넘기는 상환 방식: 비교 화면에서 고른 방식 (이 상품이 지원 안 하면 그 상품의 첫 방식)

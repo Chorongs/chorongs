@@ -6,7 +6,7 @@ import { ADMIN_ROLE_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, InlineError } from '../../styles/common'
-import { approvedByText, formatDateTime, formatTime } from '../../utils/format'
+import { approvedByText, formatDateTime, formatTime, labelOf } from '../../utils/format'
 import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
 import LoadingText from '../ui/LoadingText'
@@ -213,7 +213,7 @@ function AdminMyAccount() {
           <dt>이메일</dt>
           <dd>{me.adminEmail ?? '-'}</dd>
           <dt>역할</dt>
-          <dd>{ADMIN_ROLE_LABEL[me.adminRole] ?? me.adminRole ?? '-'}</dd>
+          <dd>{labelOf(ADMIN_ROLE_LABEL, me.adminRole)}</dd>
           <dt>로그인</dt>
           <dd>
             <b>{formatTime(expiresAt)}</b>까지 (2시간 고정, 활동해도 늘어나지 않아요)

@@ -4,7 +4,7 @@ import * as adminApi from '../../api/adminApi'
 import { HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL, PRODUCT_STATUS_LABEL, SNAPSHOT_CHANGE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
-import { formatDateTime } from '../../utils/format'
+import { formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
@@ -27,6 +27,7 @@ import PreviewFields from './PreviewFields'
 // 되돌리기도 새 이력으로 남음 (이력 안 지움) / 신고 처리, 자동 판매 종료 확인 기록은 되돌리지 않음 (상품 상태만)
 // [CSV 내려받기]: 지금 칩의 이력 전체 (API-65)
 // 미리보기, 되돌리기 409 CONFLICT → 서버 문구 ('되돌릴 변경이 없어요', 지금 마지막 이력) / 409 VERSION_CONFLICT (미리보기 뒤 새 이력이 생김) → 안내 + 다시 불러오기 / 404 → 다시 불러오기
+// 데이터 서버가 꺼짐(503) → 되돌리기, 상품 값(API-61) 모두 관계자 안내 (adminErrorText) / 코드 값은 이름 표에 없으면 '기타' (labelOf)
 // HistoryResponseDTO: historyId (= 버전), adminId (null 자동), adminName (null 탈퇴한 관리자), actionType, targetHistoryId, source, addedCount, changedCount, removedCount, memo, updatedAt, canRollback
 const ACTION_VARIANT = { INIT: 'default', PUBLISH: 'acc', AUTO_CLOSE: 'warn', HIDE: 'bad', SHOW: 'good', ROLLBACK: 'default' }
 
@@ -124,7 +125,7 @@ function actorText(item) {
 const sourceText = (source) =>
   source
     .split(',')
-    .map((code) => IMPORT_SOURCE_LABEL[code] ?? code)
+    .map((code) => labelOf(IMPORT_SOURCE_LABEL, code))
     .join(', ')
 
 function whatText(item) {
@@ -248,7 +249,8 @@ function PublishHistory({ onChanged }) {
       setDetail((prev) => (isSame(prev) ? { ...prev, product: { ...prev.product, status: 'done', before, now } } : prev))
     } catch (err) {
       if (err.response?.status === 401) return
-      setDetail((prev) => (isSame(prev) ? { ...prev, product: { ...prev.product, status: 'error' } } : prev))
+      const isDown = adminApi.isServiceDown(err)
+      setDetail((prev) => (isSame(prev) ? { ...prev, product: { ...prev.product, status: 'error', isDown } } : prev))
     }
   }
 
@@ -294,7 +296,7 @@ function PublishHistory({ onChanged }) {
         showToast(err.response.data?.message ?? '되돌릴 변경이 없어요. 목록을 다시 불러와요')
         reload()
       } else if (code !== 401) {
-        setError(err.response?.data?.message ?? '되돌리지 못했어요. 다시 시도해 주세요')
+        setError(adminApi.adminErrorText(err, '되돌리지 못했어요. 다시 시도해 주세요'))
       }
     } finally {
       setIsPending(false)
@@ -326,7 +328,7 @@ function PublishHistory({ onChanged }) {
             key={item.historyId}
             onClick={() => handleOpenDetail(item)}
             main={`v${item.historyId}, ${whatText(item)}`}
-            tags={<Tag $variant={ACTION_VARIANT[item.actionType]}>{HISTORY_ACTION_TYPE_LABEL[item.actionType] ?? item.actionType}</Tag>}
+            tags={<Tag $variant={ACTION_VARIANT[item.actionType]}>{labelOf(HISTORY_ACTION_TYPE_LABEL, item.actionType)}</Tag>}
             sub={[formatDateTime(item.updatedAt), actorText(item), item.memo].filter(Boolean).join(', ')}
             action={
               item.canRollback ? (
@@ -353,13 +355,13 @@ function PublishHistory({ onChanged }) {
     detailBody = (
       <>
         <p>
-          <Tag $variant={CHANGE_VARIANT[row.changeType]}>{SNAPSHOT_CHANGE_LABEL[row.changeType] ?? row.changeType}</Tag>{' '}
+          <Tag $variant={CHANGE_VARIANT[row.changeType]}>{labelOf(SNAPSHOT_CHANGE_LABEL, row.changeType)}</Tag>{' '}
           <b>{row.productName ?? '(상품 없음)'}</b> <small>{row.companyName}</small>
         </p>
         {status === 'loading' && <LoadingText />}
         {status === 'error' && (
           <EmptyBox>
-            상품 값을 불러오지 못했어요
+            {detail.product.isDown ? `상품 값을 불러오지 못했어요. ${adminApi.SERVICE_DOWN_TEXT}` : '상품 값을 불러오지 못했어요'}
             <Button $size="sm" $variant="outline" onClick={() => handleOpenProduct(row)}>
               다시 시도
             </Button>
@@ -369,8 +371,8 @@ function PublishHistory({ onChanged }) {
           <>
             {before?.product_status && (
               <StatusLine>
-                상품 상태: 바뀌기 전 <b>{PRODUCT_STATUS_LABEL[before.product_status] ?? before.product_status}</b> → 지금{' '}
-                <b>{PRODUCT_STATUS_LABEL[row.productStatus] ?? row.productStatus ?? '-'}</b>
+                상품 상태: 바뀌기 전 <b>{labelOf(PRODUCT_STATUS_LABEL, before.product_status)}</b> → 지금{' '}
+                <b>{labelOf(PRODUCT_STATUS_LABEL, row.productStatus)}</b>
               </StatusLine>
             )}
             {before === null && <StatusLine>이 반영에서 새로 추가된 상품이에요</StatusLine>}
@@ -412,7 +414,7 @@ function PublishHistory({ onChanged }) {
                 onClick={() => handleOpenProduct(row)}
                 main={row.productName ?? '(상품 없음)'}
                 sub={row.companyName}
-                action={<Tag $variant={CHANGE_VARIANT[row.changeType]}>{SNAPSHOT_CHANGE_LABEL[row.changeType] ?? row.changeType}</Tag>}
+                action={<Tag $variant={CHANGE_VARIANT[row.changeType]}>{labelOf(SNAPSHOT_CHANGE_LABEL, row.changeType)}</Tag>}
               />
             ))}
           </AdminList>
@@ -455,7 +457,7 @@ function PublishHistory({ onChanged }) {
         {detail !== null && (
           <>
             <DialogTitle>
-              v{detail.item.historyId} {HISTORY_ACTION_TYPE_LABEL[detail.item.actionType] ?? detail.item.actionType}
+              v{detail.item.historyId} {labelOf(HISTORY_ACTION_TYPE_LABEL, detail.item.actionType)}
               {detail.products.length > 0 && `, 바뀐 상품 ${detail.products.length}개`}
             </DialogTitle>
             <DialogBody>{detailBody}</DialogBody>

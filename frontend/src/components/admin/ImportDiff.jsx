@@ -2,9 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
-import { CHECK_REASON_LABEL, IMPORT_CHANGE_TYPE_LABEL, IMPORT_SOURCE_LABEL, PRODUCT_FIELD_LABEL } from '../../constants/options'
+import {
+  CHECK_REASON_LABEL,
+  IMPORT_CHANGE_TYPE_LABEL,
+  IMPORT_KEEP_HOURS,
+  IMPORT_SOURCE_LABEL,
+  PRODUCT_FIELD_LABEL,
+} from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { formatDateTime } from '../../utils/format'
+import { formatDateTime, formatDeadline, labelOf } from '../../utils/format'
 import { Button, EmptyBox, InlineError, Tag } from '../../styles/common'
 import ConfirmDialog from '../common/ConfirmDialog'
 import ChipGroup from '../ui/ChipGroup'
@@ -24,12 +30,14 @@ import PreviewFields from './PreviewFields'
 // [사이트에 반영] → 확인 창 → API-34 { itemIds, baseVersion (작업의 baseVersion 그대로) } → API-33으로 작업을 다시 받아 onPublished(작업) (현황 다시 불러옴. 이력은 그 메뉴를 열 때 새로 불러옴)
 //   반영한 항목은 서버 목록에서 빠지고, 남은 항목이 있으면 완료 안내 + 표를 이어서 보여 줌 (일부만 골라 반영해도 나머지는 그대로). 없으면 완료 상자만
 // 422 → '확인 필요 항목 빼고 다시' / 409 VERSION_CONFLICT → 다시 갱신해 검토한 뒤 반영 / 409 CONFLICT → 서버 문구 (24시간 지남) / 0건이면 버튼 잠금, 연타 방지 (E5)
+// 데이터 서버가 꺼짐(503) → 반영, 미리 보기 모두 관계자 안내 (adminErrorText) / 코드 값은 이름 표에 없으면 '기타' (labelOf)
 // 기준 버전(baseVersion)이 없는 작업(상품 첫 적재 INIT 전에 갱신한 결과)은 ①이 걸러 넘기지 않음. 혹시 받아도 목록 대신 안내만 (서버에 보내면 400)
 const NO_BASE_VERSION_TEXT =
   '사이트에 첫 상품 게시가 되기 전에 갱신한 결과라 반영할 수 없어요. ①에서 다시 갱신해 검토한 뒤 반영해 주세요'
 const CHECK = 'CHECK'
 const PAGE_SIZE = 20 // 한 쪽에 보이는 바뀐 상품 수 (UI-28 Pager)
-const KEEP_HOURS = 24 // 갱신 결과를 반영할 수 있는 시간 (FastAPI imports.py KEEP_HOURS와 같게)
+// 확인 필요 사유 코드가 이름 표에 없을 때
+const UNKNOWN_REASON_TEXT = '확인이 필요한 값이 있어요'
 
 const CHANGE_TYPE_VARIANT = { NEW: 'good', CHANGE: 'acc', REMOVE: 'default', REOPEN: 'good', CHECK: 'bad' }
 
@@ -283,17 +291,6 @@ const DialogActions = styled.div`
   gap: 8px;
 `
 
-// 반영할 수 있는 마지막 시각 글: 갱신 시각('yyyy-MM-dd HH:mm') + KEEP_HOURS → formatDateTime 모양 (읽을 수 없으면 null)
-function deadlineText(finishedAt) {
-  if (typeof finishedAt !== 'string') return null
-  const date = new Date(finishedAt.replace(' ', 'T'))
-  if (Number.isNaN(date.getTime())) return null
-  date.setHours(date.getHours() + KEEP_HOURS)
-  const pad = (number) => String(number).padStart(2, '0')
-  const text = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
-  return formatDateTime(text)
-}
-
 // 구분별 수 글: '신규 a, 변경 b, 다시 게시 c, 판매 종료 d'
 function countText(items) {
   return COUNT_TYPES.map((type) => `${IMPORT_CHANGE_TYPE_LABEL[type]} ${items.filter((item) => item.diffType === type).length}`).join(', ')
@@ -308,7 +305,7 @@ function ChangeLines({ item }) {
     lines.push([null, '출처 목록에서 빠졌어요. 반영하면 판매 종료로 바뀌고, 찜, 최근 본, 비교 내역에는 ‘판매 종료’ 딱지로 남아요'])
   }
   if (fields.length > 0 && item.diffType !== 'NEW') {
-    lines.push(['바뀐 칸', fields.map((field) => PRODUCT_FIELD_LABEL[field] ?? field).join(', ')])
+    lines.push(['바뀐 칸', [...new Set(fields.map((field) => labelOf(PRODUCT_FIELD_LABEL, field)))].join(', ')])
   }
   if (item.diffType === 'REOPEN') lines.push([null, '판매 종료된 상품이 다시 왔어요. 반영하면 다시 게시해요'])
   if (item.hiddenYn === 'Y' && item.diffType !== 'REMOVE') {
@@ -329,7 +326,7 @@ function ChangeLines({ item }) {
             <Icon name="alert" size={14} />
           </span>
           <span>
-            {CHECK_REASON_LABEL[reason] ?? reason}. 출처 자료 문제라 이번에는 반영하지 않아요. 출처가 고쳐지면 다음 갱신 때 다시 비교해요. 계속
+            {labelOf(CHECK_REASON_LABEL, reason, UNKNOWN_REASON_TEXT)}. 출처 자료 문제라 이번에는 반영하지 않아요. 출처가 고쳐지면 다음 갱신 때 다시 비교해요. 계속
             보이면 관계자에게 알려 주세요
           </span>
         </Reason>
@@ -387,7 +384,8 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
       setPreview((prev) => (prev?.item.itemId === item.itemId ? { ...prev, status: 'done', data } : prev))
     } catch (err) {
       if (err.response?.status === 401) return
-      setPreview((prev) => (prev?.item.itemId === item.itemId ? { ...prev, status: 'error' } : prev))
+      const isDown = adminApi.isServiceDown(err)
+      setPreview((prev) => (prev?.item.itemId === item.itemId ? { ...prev, status: 'error', isDown } : prev))
     }
   }
 
@@ -429,13 +427,13 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
         setError('그사이 다른 관리자가 상품을 반영하거나 되돌렸어요. ①에서 다시 갱신해 검토한 뒤 반영해 주세요')
       }
       else if (code === 409) setError(err.response.data?.message ?? '갱신한 지 24시간이 지났어요. 다시 갱신해 주세요')
-      else if (code !== 401) setError(err.response?.data?.message ?? '반영하지 못했어요. 다시 시도해 주세요')
+      else if (code !== 401) setError(adminApi.adminErrorText(err, '반영하지 못했어요. 다시 시도해 주세요'))
     } finally {
       setIsPublishing(false)
     }
   }
 
-  const deadline = deadlineText(job?.finishedAt)
+  const deadline = job?.finishedAt ? formatDeadline(job.finishedAt, IMPORT_KEEP_HOURS) : null
   const sourceResults = job?.sourceResults ?? []
   const okResults = sourceResults.filter((result) => result.success)
   const failResults = sourceResults.filter((result) => !result.success)
@@ -479,7 +477,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
     body = (
       <>
         <Meta>
-          {okResults.map((result) => `${IMPORT_SOURCE_LABEL[result.source] ?? result.source} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요
+          {okResults.map((result) => `${labelOf(IMPORT_SOURCE_LABEL, result.source)} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요
         </Meta>
         <EmptyBox>
           <Icon name="check" size={24} />
@@ -492,7 +490,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
       <>
         {doneBox}
         <Meta>
-          {okResults.map((result) => `${IMPORT_SOURCE_LABEL[result.source] ?? result.source} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요. 바뀐 상품{' '}
+          {okResults.map((result) => `${labelOf(IMPORT_SOURCE_LABEL, result.source)} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요. 바뀐 상품{' '}
           <b>{items.length}개</b>
           {deadline && (
             <>
@@ -504,7 +502,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
         {failResults.map((result) => (
           <SourceFail key={result.source}>
             {/* 서버 오류 글(result.error)은 내부 정보라 화면에 안 보임 */}
-            {IMPORT_SOURCE_LABEL[result.source] ?? result.source}: 받아 오지 못했어요. 이 출처 상품은 이번에 바꾸지 않아요. 잠시 뒤 다시 갱신해 주세요
+            {labelOf(IMPORT_SOURCE_LABEL, result.source)}: 받아 오지 못했어요. 이 출처 상품은 이번에 바꾸지 않아요. 잠시 뒤 다시 갱신해 주세요
           </SourceFail>
         ))}
         <ChipGroup options={chipOptions} value={filter} onChange={handleFilter} size="sm" label="구분별로 보기" />
@@ -533,13 +531,13 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
                   main={item.productName || '(상품명 없음)'}
                   tags={
                     <>
-                      <Tag $variant={CHANGE_TYPE_VARIANT[item.diffType]}>{IMPORT_CHANGE_TYPE_LABEL[item.diffType] ?? item.diffType}</Tag>
+                      <Tag $variant={CHANGE_TYPE_VARIANT[item.diffType]}>{labelOf(IMPORT_CHANGE_TYPE_LABEL, item.diffType)}</Tag>
                       {item.hiddenYn === 'Y' && <Tag $variant="warn">숨김 중</Tag>}
                     </>
                   }
                   sub={
                     <>
-                      {item.companyName || '(기관 없음)'}, {IMPORT_SOURCE_LABEL[item.source] ?? item.source}
+                      {item.companyName || '(기관 없음)'}, {labelOf(IMPORT_SOURCE_LABEL, item.source)}
                       <ChangeLines item={item} />
                     </>
                   }
@@ -580,13 +578,13 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
             <DialogTitle>
               {preview.item.productName || '(상품명 없음)'}, {preview.item.companyName || '(기관 없음)'}{' '}
               <Tag $variant={CHANGE_TYPE_VARIANT[preview.item.diffType]}>
-                {IMPORT_CHANGE_TYPE_LABEL[preview.item.diffType] ?? preview.item.diffType}
+                {labelOf(IMPORT_CHANGE_TYPE_LABEL, preview.item.diffType)}
               </Tag>
             </DialogTitle>
             {preview.status === 'loading' && <PreviewStatus role="status">불러오는 중이에요</PreviewStatus>}
             {preview.status === 'error' && (
               <PreviewStatus>
-                상품 값을 불러오지 못했어요
+                {preview.isDown ? `상품 값을 불러오지 못했어요. ${adminApi.SERVICE_DOWN_TEXT}` : '상품 값을 불러오지 못했어요'}
                 <Button $size="sm" $variant="outline" onClick={() => handlePreview(preview.item)}>
                   다시 시도
                 </Button>

@@ -16,6 +16,8 @@ export const FEATURE_LABEL = {
   FIXED: '고정금리',
   VARIABLE: '변동금리',
 }
+// 화면에 보일 특징 코드만: 이름 표에 없는 코드는 영어 코드가 딱지로 보이지 않게 뺌
+export const getKnownFeatures = (features) => (features ?? []).filter((code) => Object.hasOwn(FEATURE_LABEL, code))
 
 // 상환 방식 글 → 계산기로 넘기는 코드 (그 밖은 EQUAL_PI)
 export const REPAY_METHOD_CODE = {
@@ -322,6 +324,8 @@ export const IMPORT_SOURCE_OPTIONS = [
 ]
 // 출처 코드 → 이름 (관리자 바뀐 상품 표, 반영 이력)
 export const IMPORT_SOURCE_LABEL = Object.fromEntries(IMPORT_SOURCE_OPTIONS.map((option) => [option.value, option.label]))
+// 갱신 결과를 반영할 수 있는 시간 (FastAPI imports.py KEEP_HOURS와 같게)
+export const IMPORT_KEEP_HOURS = 24
 
 // 바뀐 상품 구분 (API-33 items[].diffType, FastAPI 값 그대로)
 export const IMPORT_CHANGE_TYPE_LABEL = {

@@ -18,7 +18,7 @@ import { ADMIN_ROLE_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, Tag } from '../../styles/common'
-import { formatTime } from '../../utils/format'
+import { formatTime, labelOf } from '../../utils/format'
 
 // AD-03 관리자 화면 (/admin, /admin/:section, SCR-22, RequireAdmin 안): 관리자 배지, 이름, 역할, 끝나는 시각 ('14:32까지'), 로그아웃 / 왼쪽 메뉴 9개 (4묶음) / 고른 항목 하나
 // 항목은 MyPage(MY-01)처럼 useParams로 고른다 (Outlet 대신. 현황(API-31) 다시 불러오기 함수를 자식에 props로 넘기기 위해)
@@ -264,7 +264,7 @@ function AdminPage() {
           <WhoText>
             <b>
               {admin?.adminName ?? '-'}
-              <Tag $variant={isApprover ? 'acc' : 'default'}>{ADMIN_ROLE_LABEL[admin?.adminRole] ?? admin?.adminRole ?? '-'}</Tag>
+              <Tag $variant={isApprover ? 'acc' : 'default'}>{labelOf(ADMIN_ROLE_LABEL, admin?.adminRole)}</Tag>
             </b>
             <small>
               {admin?.adminEmail ?? '-'}, <b>{formatTime(expiresAt)}까지</b> (2시간 고정)

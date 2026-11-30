@@ -3,14 +3,14 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import * as myApi from '../../api/myApi'
 import * as productApi from '../../api/productApi'
-import { CREDIT_BAND_LABEL, FEATURE_LABEL, MONTHS_DEFAULT, REPAY_METHOD_CODE } from '../../constants/options'
+import { CREDIT_BAND_LABEL, FEATURE_LABEL, MONTHS_DEFAULT, REPAY_METHOD_CODE, getKnownFeatures } from '../../constants/options'
 import useAuthStore from '../../store/useAuthStore'
 import useCompareStore, { getComparePage, getCompareBase, getCompareBlock, getPickBaseSlot } from '../../store/useCompareStore'
 import { useRecommendStore } from '../../store/useRecommendStore'
 import useUiStore from '../../store/useUiStore'
 import ReasonList from '../recommend/ReasonList'
 import { Button, CompareButton, EmptyBox, IconButton, Tag } from '../../styles/common'
-import { formatMoney, formatRate } from '../../utils/format'
+import { formatMoney, formatRate, labelOf } from '../../utils/format'
 import { FALLBACK_AMOUNT_MAN } from '../../utils/loanMath'
 import requireLogin from '../../utils/requireLogin'
 import { lockScroll, unlockScroll } from '../../utils/scrollLock'
@@ -255,7 +255,7 @@ function buildSections(product) {
   const target = getTagValues(product, 'TARGET')
   const purpose = getTagValues(product, 'PURPOSE')
   const limitTag = getTagValues(product, 'AMOUNT')[0]
-  const features = (product.features ?? []).map((code) => FEATURE_LABEL[code] ?? code)
+  const features = getKnownFeatures(product.features).map((code) => FEATURE_LABEL[code])
   const ageText = getRangeText(product.ageMin, product.ageMax, '세', '만 ')
   const creditText = getRangeText(product.creditMin, product.creditMax, '점')
   const info = product.applyInfo
@@ -517,7 +517,7 @@ function KvRow({ label, content }) {
 function BandRow({ band }) {
   return (
     <>
-      <dt>{CREDIT_BAND_LABEL[band.creditBand] ?? band.creditBand}</dt>
+      <dt>{labelOf(CREDIT_BAND_LABEL, band.creditBand)}</dt>
       <dd>
         <BandValue>
           <RateText min={band.rateMin} max={band.rateMax} />

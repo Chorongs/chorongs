@@ -4,7 +4,7 @@ import * as adminApi from '../../api/adminApi'
 import { AUTO_CLOSED_STATUS_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
-import { formatDate, formatDateTime } from '../../utils/format'
+import { formatDate, formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
@@ -209,7 +209,7 @@ function AutoClosedList({ onChanged }) {
                 onClick={isSelectable && !isPending ? () => handleToggle(item.productId, !isSelected) : undefined}
                 main={item.productName}
                 sub={`${item.companyName}, 종료일 ${formatDate(item.discloseEnd)}, 판매 종료한 날 ${formatDateTime(item.closedAt)}`}
-                action={<Tag $variant={STATUS_VARIANT[status]}>{AUTO_CLOSED_STATUS_LABEL[status] ?? status}</Tag>}
+                action={<Tag $variant={STATUS_VARIANT[status]}>{labelOf(AUTO_CLOSED_STATUS_LABEL, status)}</Tag>}
               />
             )
           })}

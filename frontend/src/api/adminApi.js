@@ -4,6 +4,13 @@ import api from './axiosInstance'
 // TODO(API-41 AD-08 2차, CHORONG-55 Tong B): 질문 남기기 관리 API 함수는 그 작업에서 여기에 추가한다
 // 목록 응답은 PageInfo { list, total, page, size } (page는 1부터, 더 보기 = page * size < total)
 
+// 데이터 서버(FastAPI)가 꺼져 Spring이 503을 줄 때 관리자 화면 안내 (갱신, 불러오기, 미리 보기, 반영, 되돌리기, 상품 전체 값)
+export const SERVICE_DOWN_TEXT = '잠시 뒤 다시 시도해 주세요. 계속 안 되면 관계자에게 알려 주세요'
+export const isServiceDown = (error) => error?.response?.status === 503
+// 실패 문구: 503이면 SERVICE_DOWN_TEXT, 아니면 서버 문구, 없으면 fallback
+export const adminErrorText = (error, fallback) =>
+  isServiceDown(error) ? SERVICE_DOWN_TEXT : (error?.response?.data?.message ?? fallback)
+
 // API-29 ① 관리자 토큰 요청 (204, 토큰 메일 발송)
 export async function postAdminToken(email) {
   await api.post('/api/admin/auth/token', { email })
