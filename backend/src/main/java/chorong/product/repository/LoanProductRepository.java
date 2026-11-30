@@ -7,14 +7,14 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import chorong.product.entity.LoanProduct;
 import chorong.product.entity.ProductStatus;
 import chorong.product.entity.Source;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
 
 public interface LoanProductRepository extends JpaRepository<LoanProduct, Long> {
 
@@ -62,11 +62,22 @@ public interface LoanProductRepository extends JpaRepository<LoanProduct, Long> 
 	// 출처별 상품 수 (게시 상품 현황, ADMIN-04)
 	long countBySourceAndProductStatus(Source source, ProductStatus productStatus);
 
-	// 공시 종료일이 기준 시각 전인 상품 (자동 내림 = 게시 + 종료일이 어제 이전, BAT-02)
+	// 공시 종료일이 기준 시각 전인 상품 (자동 판매 종료 = 게시 + 종료일이 어제 이전, BAT-02)
 	List<LoanProduct> findByProductStatusAndDiscloseEndBefore(ProductStatus productStatus, LocalDateTime time);
 
 	@Modifying
 	@Query("update LoanProduct set viewCount = viewCount+1 where productId = :productId")
 	int increaseViewCount(@Param("productId") Long productId);
 
+	// 상품 행을 잠그고 조회 (트랜잭션이 끝날 때까지 같은 상품의 신고, 처리는 한 줄로 기다림)
+	// 쓰는 곳: SUE-01 신고 저장(동시 신고 건수 세기), SUE-02 신고 처리, ADMIN-11 숨기기, 다시 보이기
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<LoanProduct> findLockedByProductId(Long productId);
+
+	// 상태가 from인 상품만 to로 바꾸는 한 번의 UPDATE, 바뀐 줄 수를 돌려줌 (0이면 이미 다른 상태)
+	// 쓰는 곳: 숨기기, 다시 보이기, 신고 자동 숨김
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("UPDATE LoanProduct p SET p.productStatus = :to WHERE p.productId = :productId AND p.productStatus = :from")
+	int updateStatus(@Param("productId") Long productId, @Param("from") ProductStatus from,
+			@Param("to") ProductStatus to);
 }

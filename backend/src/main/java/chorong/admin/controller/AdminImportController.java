@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import chorong.admin.dto.ImportItemResponseDTO;
 import chorong.admin.dto.ImportRequestDTO;
 import chorong.admin.dto.ImportStatusResponseDTO;
 import chorong.admin.dto.PublishRequestDTO;
@@ -20,7 +21,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /*
- * /api/admin/imports/** : 갱신 시작, 최근 작업 ([최신 상품 불러오기]), 진행, 비교 결과, 반영 (ADMIN-04)
+ * /api/admin/imports/** : 갱신 시작, 최근 작업 ([최신 상품 불러오기]), 진행, 비교 결과, 항목 미리 보기, 반영 (ADMIN-04)
  */
 @RestController
 @RequestMapping("/api/admin/imports")
@@ -47,6 +48,13 @@ public class AdminImportController {
 	@GetMapping("/{id}")
 	public ResponseEntity<ApiResponse<ImportStatusResponseDTO>> getImport(@PathVariable Long id) {
 		return ResponseEntity.ok(ApiResponse.success(adminImportService.getImport(id)));
+	}
+
+	/** 바뀐 상품 1개 미리 보기 (지금 값, 반영할 값) */
+	@GetMapping("/{id}/items/{itemId}")
+	public ResponseEntity<ApiResponse<ImportItemResponseDTO>> getImportItem(@PathVariable Long id,
+			@PathVariable Long itemId) {
+		return ResponseEntity.ok(ApiResponse.success(adminImportService.getImportItem(id, itemId)));
 	}
 
 	/** 고른 항목만 사이트에 반영 → 새 버전 */

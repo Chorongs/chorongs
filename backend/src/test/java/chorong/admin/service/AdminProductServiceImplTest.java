@@ -1,0 +1,196 @@
+package chorong.admin.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import chorong.admin.dto.ProductStatusRequestDTO;
+import chorong.admin.entity.ActionType;
+import chorong.admin.entity.ChangeType;
+import chorong.admin.entity.ProductSnapshot;
+import chorong.admin.entity.ProductUpdateHistory;
+import chorong.admin.repository.ProductSnapshotRepository;
+import chorong.admin.repository.ProductUpdateHistoryRepository;
+import chorong.common.client.FastApiClient;
+import chorong.common.exception.BusinessException;
+import chorong.common.exception.ErrorCode;
+import chorong.common.util.MemoryCache;
+import chorong.product.entity.LoanProduct;
+import chorong.product.entity.ProductStatus;
+import chorong.product.repository.LoanProductRepository;
+import chorong.report.entity.ReportStatus;
+import chorong.report.repository.LoanReportRepository;
+
+/*
+ * 상품 숨기기, 다시 보이기 (ADMIN-11) + 상태 바꿈 기록 changeStatus
+ * 변경 기록 before_data는 FastAPI 되돌리기가 읽는 형식 그대로인지 확인
+ */
+class AdminProductServiceImplTest {
+
+	private static final Long ADMIN_ID = 9L;
+	private static final Long PRODUCT_ID = 1L;
+
+	private LoanProductRepository loanProductRepository;
+	private ProductUpdateHistoryRepository historyRepository;
+	private ProductSnapshotRepository snapshotRepository;
+	private LoanReportRepository loanReportRepository;
+	private AdminProductServiceImpl service;
+
+	@BeforeEach
+	void setUp() {
+		loanProductRepository = mock(LoanProductRepository.class);
+		historyRepository = mock(ProductUpdateHistoryRepository.class);
+		snapshotRepository = mock(ProductSnapshotRepository.class);
+		loanReportRepository = mock(LoanReportRepository.class);
+		service = new AdminProductServiceImpl(loanProductRepository, historyRepository, snapshotRepository,
+				loanReportRepository, new MemoryCache(), mock(FastApiClient.class));
+		when(historyRepository.save(any(ProductUpdateHistory.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(loanProductRepository.findLockedByProductId(PRODUCT_ID)).thenReturn(Optional.of(mock(LoanProduct.class)));
+	}
+
+	@Test
+	void 판매_종료로_바꾸려고_하면_400() {
+		// Given, When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
+				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.CLOSED, null)));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
+	}
+
+	@Test
+	void 미처리_신고가_남았는데_다시_보이면_409_UNHANDLED_REPORTS() {
+		// Given
+		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(2L);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
+				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.ON, null)));
+
+		// Then
+		assertEquals(ErrorCode.UNHANDLED_REPORTS, e.getErrorCode());
+	}
+
+	@Test
+	void 신고_없는_상품을_메모_없이_숨기면_400() {
+		// Given
+		when(loanReportRepository.existsByProductId(PRODUCT_ID)).thenReturn(false);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
+				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.HIDDEN, "   ")));
+
+		// Then
+		assertEquals(AdminProductServiceImpl.MSG_MEMO_REQUIRED, e.getMessage());
+	}
+
+	@Test
+	void 신고_없는_상품도_메모가_있으면_숨긴다() {
+		// Given
+		when(loanReportRepository.existsByProductId(PRODUCT_ID)).thenReturn(false);
+		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN)).thenReturn(1);
+
+		// When
+		service.updateProductStatus(ADMIN_ID, PRODUCT_ID,
+				new ProductStatusRequestDTO(ProductStatus.HIDDEN, "금리가 출처와 다름"));
+
+		// Then
+		verify(loanProductRepository).updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN);
+	}
+
+	@Test
+	void 이미_그_상태면_409_다른_작업이_먼저_됨() {
+		// Given: 조건부 UPDATE가 0줄 (이미 숨김이거나 판매 종료)
+		when(loanReportRepository.existsByProductId(PRODUCT_ID)).thenReturn(true);
+		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN)).thenReturn(0);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
+				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.HIDDEN, null)));
+
+		// Then
+		assertEquals(AdminProductService.MSG_ALREADY_DONE, e.getMessage());
+	}
+
+	@Test
+	void 상태가_안_바뀌면_이력을_남기지_않는다() {
+		// Given
+		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN)).thenReturn(0);
+
+		// When
+		service.changeStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN, ADMIN_ID, null);
+
+		// Then
+		verify(historyRepository, never()).save(any());
+	}
+
+	@Test
+	void 숨기면_이력_종류는_HIDE() {
+		// Given
+		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN)).thenReturn(1);
+
+		// When
+		service.changeStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN, ADMIN_ID, "메모");
+
+		// Then
+		assertEquals(ActionType.HIDE, savedHistory().getActionType());
+	}
+
+	@Test
+	void 숨김_이력의_바뀐_상품_수는_1() {
+		// Given
+		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN)).thenReturn(1);
+
+		// When
+		service.changeStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN, ADMIN_ID, "메모");
+
+		// Then
+		assertEquals(1, savedHistory().getChangedCount());
+	}
+
+	@Test
+	void 다시_보이면_변경_기록_종류는_SHOW() {
+		// Given
+		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.HIDDEN, ProductStatus.ON)).thenReturn(1);
+
+		// When
+		service.changeStatus(PRODUCT_ID, ProductStatus.HIDDEN, ProductStatus.ON, ADMIN_ID, null);
+
+		// Then
+		assertEquals(ChangeType.SHOW, savedSnapshot().getChangeType());
+	}
+
+	@Test
+	void 변경_기록에는_바뀌기_전_상태_JSON() {
+		// Given
+		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.HIDDEN, ProductStatus.ON)).thenReturn(1);
+
+		// When
+		service.changeStatus(PRODUCT_ID, ProductStatus.HIDDEN, ProductStatus.ON, ADMIN_ID, null);
+
+		// Then
+		assertEquals("{\"product_status\":\"HIDDEN\"}", savedSnapshot().getBeforeData());
+	}
+
+	private ProductUpdateHistory savedHistory() {
+		ArgumentCaptor<ProductUpdateHistory> captor = ArgumentCaptor.forClass(ProductUpdateHistory.class);
+		verify(historyRepository).save(captor.capture());
+		return captor.getValue();
+	}
+
+	private ProductSnapshot savedSnapshot() {
+		ArgumentCaptor<ProductSnapshot> captor = ArgumentCaptor.forClass(ProductSnapshot.class);
+		verify(snapshotRepository).save(captor.capture());
+		return captor.getValue();
+	}
+}

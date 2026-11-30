@@ -34,7 +34,7 @@ import chorong.product.repository.LoanProductRepository;
 import lombok.RequiredArgsConstructor;
 
 /*
- * 상품 상태만 바꾸는 일은 Spring (EXT-05 비고): 자동 내림 REMOVE, 다시 게시 SHOW
+ * 상품 상태만 바꾸는 일은 Spring (EXT-05 비고): 자동 판매 종료 REMOVE, 다시 게시 SHOW
  * 변경 기록 before_data는 FastAPI 되돌리기가 그대로 읽는 JSON (DB 칸 이름, 날짜 'yyyy-MM-dd HH:mm')
  */
 @Service
@@ -46,7 +46,9 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	private static final DateTimeFormatter JSON_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
 	// 409 문구: 이미 처리함, 동시에 먼저 처리됨, 상품이 이미 판매 종료가 아님
-	static final String MSG_ALREADY_DONE = "다른 작업이 먼저 됨";
+	static final String MSG_ALREADY_DONE = "다른 관리자가 먼저 처리했어요";
+	// 다시 게시 이력 메모: 이력 종류가 다시 보이기(SHOW)와 같아서 반영 이력 화면에서 구분되게
+	static final String REOPEN_MEMO = "판매 종료 상품 다시 게시";
 
 	private final LoanProductRepository loanProductRepository;
 	private final ProductUpdateHistoryRepository productUpdateHistoryRepository;
@@ -64,7 +66,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 				? productSnapshotRepository.findUnchecked(ActionType.AUTO_CLOSE, pageable)
 				: productSnapshotRepository.findChecked(ActionType.AUTO_CLOSE, toCheckResult(filter), pageable);
 
-		// 상품, 이력은 한 번에 조회 (내린 날 = 자동 내림 이력 시각)
+		// 상품, 이력은 한 번에 조회 (판매 종료한 날 = 자동 판매 종료 이력 시각)
 		List<ProductSnapshot> content = snapshots.getContent();
 		Map<Long, LoanProduct> products = loanProductRepository
 				.findAllById(content.stream().map(ProductSnapshot::getProductId).distinct().toList()).stream()
@@ -96,7 +98,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 		LocalDateTime now = LocalDateTime.now();
 		List<Long> productIds = request.getProductIds().stream().distinct().toList();
 
-		// 고른 상품마다 확인 전 자동 내림 기록이 있어야 함 (없으면 이미 처리함 409, B9)
+		// 고른 상품마다 확인 전 자동 판매 종료 기록이 있어야 함 (없으면 이미 처리함 409, B9)
 		List<ProductSnapshot> snapshots = productSnapshotRepository
 				.findUncheckedByProductIds(ActionType.AUTO_CLOSE, productIds);
 		Set<Long> unchecked = snapshots.stream().map(ProductSnapshot::getProductId).collect(Collectors.toSet());
@@ -128,7 +130,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 		}
 		// 3. 반영 이력 1건 (처리자 null) + 상품별 변경 기록 / 2. 상태 CLOSED
 		ProductUpdateHistory history = productUpdateHistoryRepository.save(
-				newHistory(ActionType.AUTO_CLOSE, null, 0, products.size(), now));
+				newHistory(ActionType.AUTO_CLOSE, null, 0, products.size(), null, now));
 		products.forEach(p -> {
 			productSnapshotRepository.save(newSnapshot(history, p, ChangeType.REMOVE, statusJson(p.getProductStatus())));
 			p.close();
@@ -147,7 +149,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 			throw new BusinessException(ErrorCode.CONFLICT, MSG_ALREADY_DONE);
 		}
 		ProductUpdateHistory history = productUpdateHistoryRepository.save(
-				newHistory(ActionType.SHOW, adminId, products.size(), 0, now));
+				newHistory(ActionType.SHOW, adminId, products.size(), 0, REOPEN_MEMO, now));
 		products.forEach(p -> {
 			productSnapshotRepository.save(newSnapshot(history, p, ChangeType.SHOW, reopenJson(p)));
 			p.reopen();
@@ -155,13 +157,14 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	}
 
 	private static ProductUpdateHistory newHistory(ActionType actionType, Long adminId,
-			int changedCount, int removedCount, LocalDateTime now) {
+			int changedCount, int removedCount, String memo, LocalDateTime now) {
 		return ProductUpdateHistory.builder()
 				.adminId(adminId)
 				.actionType(actionType)
 				.addedCount(0)
 				.changedCount(changedCount)
 				.removedCount(removedCount)
+				.memo(memo)
 				.updatedAt(now)
 				.build();
 	}

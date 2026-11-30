@@ -1,0 +1,72 @@
+package chorong.admin.controller;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import chorong.admin.entity.Admin;
+import chorong.admin.entity.AdminRole;
+import chorong.admin.entity.AdminStatus;
+import chorong.admin.repository.AdminRepository;
+import chorong.admin.service.AdminAccountService;
+import chorong.admin.service.AdminActivityService;
+import chorong.common.dto.LoginAdminDTO;
+import chorong.common.exception.GlobalExceptionHandler;
+import chorong.common.interceptor.AdminInterceptor;
+import chorong.common.util.SessionConst;
+
+/*
+ * 관리자 활동 기록 주소 공격 요청 테스트 (B4): 승인권자만 (/api/admin/admins/** 아래)
+ * WebConfig와 같은 경로로 AdminInterceptor를 붙이고, Service는 Mockito 가짜
+ */
+class AdminActivityControllerTest {
+
+	private AdminActivityService adminActivityService;
+	private AdminRepository adminRepository;
+	private MockMvc mockMvc;
+
+	@BeforeEach
+	void setUp() {
+		adminActivityService = mock(AdminActivityService.class);
+		adminRepository = mock(AdminRepository.class);
+		mockMvc = MockMvcBuilders
+				.standaloneSetup(new AdminAccountController(mock(AdminAccountService.class), adminActivityService))
+				.addMappedInterceptors(new String[] { "/api/admin/**" }, new AdminInterceptor(adminRepository))
+				.setControllerAdvice(new GlobalExceptionHandler())
+				.build();
+	}
+
+	@Test
+	void 세션_없이_활동_기록을_부르면_401() throws Exception {
+		// Given, When, Then
+		mockMvc.perform(get("/api/admin/admins/activities"))
+				.andExpect(status().isUnauthorized());
+		verifyNoInteractions(adminActivityService);
+	}
+
+	@Test
+	void 관리자_역할로_활동_기록_CSV를_부르면_403() throws Exception {
+		// Given: 정상 관리자(MANAGER) 세션
+		MockHttpSession session = new MockHttpSession();
+		session.setAttribute(SessionConst.LOGIN_ADMIN,
+				new LoginAdminDTO(3L, "관리자", AdminRole.MANAGER, LocalDateTime.now()));
+		when(adminRepository.findById(3L)).thenReturn(Optional.of(Admin.builder().adminId(3L)
+				.adminRole(AdminRole.MANAGER).adminStatus(AdminStatus.ACTIVE).build()));
+
+		// When, Then
+		mockMvc.perform(get("/api/admin/admins/activities/export").session(session))
+				.andExpect(status().isForbidden());
+		verifyNoInteractions(adminActivityService);
+	}
+}

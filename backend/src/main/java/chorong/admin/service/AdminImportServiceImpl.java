@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import chorong.admin.dto.ImportItemResponseDTO;
 import chorong.admin.dto.ImportRequestDTO;
 import chorong.admin.dto.ImportStatusResponseDTO;
 import chorong.admin.dto.PublishRequestDTO;
@@ -44,6 +45,11 @@ public class AdminImportServiceImpl implements AdminImportService {
 	@Override
 	public ImportStatusResponseDTO getLatestImport() {
 		return ImportStatusResponseDTO.from(fastApiClient.getLatestImport());
+	}
+
+	@Override
+	public ImportItemResponseDTO getImportItem(Long jobId, Long itemId) {
+		return ImportItemResponseDTO.from(fastApiClient.getImportItem(jobId, itemId));
 	}
 
 	@Override

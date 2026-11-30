@@ -13,19 +13,24 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import chorong.admin.dto.AdminActivityResponseDTO;
 import chorong.admin.dto.AdminRemoveRequestDTO;
 import chorong.admin.dto.AdminResponseDTO;
 import chorong.admin.dto.AdminRoleRequestDTO;
 import chorong.admin.entity.AdminStatus;
 import chorong.admin.service.AdminAccountService;
+import chorong.admin.service.AdminActivityService;
 import chorong.common.dto.ApiResponse;
+import chorong.common.dto.PageInfo;
 import chorong.common.util.AdminUtil;
+import chorong.common.util.CsvUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /*
  * /api/admin/admins/** (승인권자만, AdminInterceptor가 403), /api/admin/me (ADMIN-08, 09)
+ * 활동 기록 /api/admin/admins/activities도 이 주소 아래라 승인권자만
  */
 @RestController
 @RequestMapping("/api/admin")
@@ -33,6 +38,20 @@ import lombok.RequiredArgsConstructor;
 public class AdminAccountController {
 
 	private final AdminAccountService adminAccountService;
+	private final AdminActivityService adminActivityService;
+
+	/** 관리자 활동 기록 한 쪽: type (없으면 전체, 모르는 값 400), page (1부터) */
+	@GetMapping("/admins/activities")
+	public ResponseEntity<ApiResponse<PageInfo<AdminActivityResponseDTO>>> getActivities(
+			@RequestParam(required = false) String type, @RequestParam(defaultValue = "1") int page) {
+		return ResponseEntity.ok(ApiResponse.success(adminActivityService.getActivities(type, page)));
+	}
+
+	/** 관리자 활동 기록 CSV 내려받기 (지금 칩 기준) */
+	@GetMapping("/admins/activities/export")
+	public ResponseEntity<byte[]> exportActivities(@RequestParam(required = false) String type) {
+		return CsvUtil.download("관리자_활동_기록.csv", adminActivityService.exportActivities(type));
+	}
 
 	/** ADMIN-08 관리자 목록: status PENDING, ACTIVE (없으면 둘 다) */
 	@GetMapping("/admins")

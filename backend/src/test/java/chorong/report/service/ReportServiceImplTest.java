@@ -1,0 +1,277 @@
+package chorong.report.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import chorong.admin.service.AdminProductService;
+import chorong.common.exception.BusinessException;
+import chorong.common.exception.ErrorCode;
+import chorong.member.entity.Member;
+import chorong.member.repository.MemberRepository;
+import chorong.product.entity.LoanProduct;
+import chorong.product.entity.ProductStatus;
+import chorong.product.repository.LoanProductRepository;
+import chorong.report.dto.ReportRequestDTO;
+import chorong.report.entity.LoanReport;
+import chorong.report.entity.ReportResult;
+import chorong.report.entity.ReportStatus;
+import chorong.report.entity.ReportType;
+import chorong.report.repository.LoanReportRepository;
+import chorong.report.util.ReportKeyUtil;
+
+/*
+ * 상품 신고 (SUE-01): 입력 검사, 상품 상태, 1인 1회, 자동 숨김과 유예
+ * DB 대신 Mockito 가짜 Repository를 씀
+ */
+class ReportServiceImplTest {
+
+	private static final Long MEMBER_ID = 7L;
+	private static final Long PRODUCT_ID = 1L;
+	private static final int GRACE_DAYS = 14;
+
+	private LoanProductRepository loanProductRepository;
+	private LoanReportRepository loanReportRepository;
+	private MemberRepository memberRepository;
+	private AdminProductService adminProductService;
+	private ReportServiceImpl service;
+
+	@BeforeEach
+	void setUp() {
+		loanProductRepository = mock(LoanProductRepository.class);
+		loanReportRepository = mock(LoanReportRepository.class);
+		memberRepository = mock(MemberRepository.class);
+		adminProductService = mock(AdminProductService.class);
+		service = new ReportServiceImpl(loanProductRepository, loanReportRepository, memberRepository,
+				adminProductService, new ReportKeyUtil("test-secret"), GRACE_DAYS);
+		givenMember(1);
+	}
+
+	@Test
+	void 기타인데_내용이_공백뿐이면_400이고_저장하지_않는다() {
+		// Given
+		givenProduct(ProductStatus.ON);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class,
+				() -> service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.ETC, "   ")));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
+		verify(loanReportRepository, never()).save(any());
+	}
+
+	@Test
+	void 기타_내용은_앞뒤_공백을_지우고_저장() {
+		// Given
+		givenProduct(ProductStatus.ON);
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.ETC, "  금리가 달라요  "));
+
+		// Then
+		assertEquals("금리가 달라요", savedReport().getContent());
+	}
+
+	@Test
+	void 기타가_아니면_내용을_저장하지_않는다() {
+		// Given
+		givenProduct(ProductStatus.ON);
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, "보낸 글"));
+
+		// Then
+		assertNull(savedReport().getContent());
+	}
+
+	@Test
+	void 없는_상품이면_404() {
+		// Given
+		when(loanProductRepository.findLockedByProductId(PRODUCT_ID)).thenReturn(Optional.empty());
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.saveReport(MEMBER_ID, PRODUCT_ID,
+				new ReportRequestDTO(ReportType.RATE_ERROR, null)));
+
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+	}
+
+	@Test
+	void 게시_상품이_아니면_409_NOT_REPORTABLE() {
+		// Given
+		givenProduct(ProductStatus.HIDDEN);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.saveReport(MEMBER_ID, PRODUCT_ID,
+				new ReportRequestDTO(ReportType.RATE_ERROR, null)));
+
+		// Then
+		assertEquals(ErrorCode.NOT_REPORTABLE, e.getErrorCode());
+	}
+
+	@Test
+	void 같은_사람이_이미_신고했으면_409_ALREADY_REPORTED() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		when(loanReportRepository.existsByReportKeyAndProductId(any(), any())).thenReturn(true);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.saveReport(MEMBER_ID, PRODUCT_ID,
+				new ReportRequestDTO(ReportType.RATE_ERROR, null)));
+
+		// Then
+		assertEquals(ErrorCode.ALREADY_REPORTED, e.getErrorCode());
+		verify(loanReportRepository, never()).save(any());
+	}
+
+	@Test
+	void 찾을_수_없는_회원이면_401() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		givenMember(0);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.saveReport(MEMBER_ID, PRODUCT_ID,
+				new ReportRequestDTO(ReportType.RATE_ERROR, null)));
+
+		// Then
+		assertEquals(ErrorCode.LOGIN_REQUIRED, e.getErrorCode());
+	}
+
+	@Test
+	void 신고는_접수_상태로_저장() {
+		// Given
+		givenProduct(ProductStatus.ON);
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null));
+
+		// Then
+		assertEquals(ReportStatus.RECEIVED, savedReport().getReportStatus());
+	}
+
+	@Test
+	void 신고_키는_16진수_64자() {
+		// Given
+		givenProduct(ProductStatus.ON);
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null));
+
+		// Then
+		assertEquals(64, savedReport().getReportKey().length());
+	}
+
+	@Test
+	void 미처리_신고가_5건이_되면_자동_숨김() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(5L);
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null));
+
+		// Then
+		verify(adminProductService).changeStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN, null,
+				ReportServiceImpl.AUTO_HIDE_MEMO);
+	}
+
+	@Test
+	void 미처리_신고가_4건이면_숨기지_않는다() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(4L);
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null));
+
+		// Then
+		verify(adminProductService, never()).changeStatus(anyLong(), any(), any(), any(), any());
+	}
+
+	@Test
+	void 문제_없음_처리_뒤_14일_안이면_5건이어도_숨기지_않는다() {
+		// Given: 13일 전에 '문제 없음' 처리
+		givenProduct(ProductStatus.ON);
+		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(5L);
+		when(loanReportRepository.findLastHandledAt(PRODUCT_ID, ReportResult.OK))
+				.thenReturn(LocalDateTime.now().minusDays(GRACE_DAYS - 1));
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null));
+
+		// Then
+		verify(adminProductService, never()).changeStatus(anyLong(), any(), any(), isNull(), any());
+	}
+
+	@Test
+	void 유예가_끝나면_5건일_때_숨김() {
+		// Given: 15일 전에 '문제 없음' 처리
+		givenProduct(ProductStatus.ON);
+		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(5L);
+		when(loanReportRepository.findLastHandledAt(PRODUCT_ID, ReportResult.OK))
+				.thenReturn(LocalDateTime.now().minusDays(GRACE_DAYS + 1));
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null));
+
+		// Then
+		verify(adminProductService).changeStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN, null,
+				ReportServiceImpl.AUTO_HIDE_MEMO);
+	}
+
+	@Test
+	void 비회원은_신고_여부가_false() {
+		// Given, When, Then
+		assertFalse(service.isReported(null, PRODUCT_ID));
+	}
+
+	@Test
+	void 신고한_회원은_신고_여부가_true() {
+		// Given
+		when(loanReportRepository.existsByReportKeyAndProductId(any(), any())).thenReturn(true);
+
+		// When, Then
+		assertTrue(service.isReported(MEMBER_ID, PRODUCT_ID));
+	}
+
+	// 상품 가짜 객체 (잠금 조회가 돌려줌)
+	private void givenProduct(ProductStatus status) {
+		LoanProduct product = mock(LoanProduct.class);
+		when(product.getProductStatus()).thenReturn(status);
+		when(loanProductRepository.findLockedByProductId(PRODUCT_ID)).thenReturn(Optional.of(product));
+	}
+
+	// 회원 가짜 객체: memberStatus 1 정상, 0 탈퇴
+	private void givenMember(int memberStatus) {
+		Member member = mock(Member.class);
+		when(member.getMemberStatus()).thenReturn(memberStatus);
+		when(member.getLoginType()).thenReturn("KAKAO");
+		when(member.getSocialId()).thenReturn("12345");
+		when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+	}
+
+	private LoanReport savedReport() {
+		ArgumentCaptor<LoanReport> captor = ArgumentCaptor.forClass(LoanReport.class);
+		verify(loanReportRepository).save(captor.capture());
+		return captor.getValue();
+	}
+}

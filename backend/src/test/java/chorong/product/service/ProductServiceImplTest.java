@@ -30,6 +30,7 @@ import chorong.product.repository.LoanProductRepository;
 import chorong.product.repository.ProductRateRepository;
 import chorong.product.repository.ProductTagRepository;
 import chorong.product.repository.TagRepository;
+import chorong.report.service.ReportService;
 
 /*
  * ProductServiceImpl.getProduct 테스트 (PROD-01)
@@ -43,6 +44,7 @@ class ProductServiceImplTest {
 	private TagRepository tagRepository;
 	private ProductTagRepository productTagRepository;
 	private ProductRateRepository productRateRepository;
+	private ReportService reportService;
 	private ProductServiceImpl productService;
 
 	@BeforeEach
@@ -51,8 +53,9 @@ class ProductServiceImplTest {
 		tagRepository = mock(TagRepository.class);
 		productTagRepository = mock(ProductTagRepository.class);
 		productRateRepository = mock(ProductRateRepository.class);
+		reportService = mock(ReportService.class);
 		productService = new ProductServiceImpl(loanProductRepository, tagRepository, productTagRepository,
-				productRateRepository);
+				productRateRepository, reportService);
 	}
 
 	// 상품 가짜 객체를 만들어 findById가 돌려주게 등록 (when 안에서 다른 when을 부르면 Mockito 오류라 따로 둠)
@@ -99,6 +102,19 @@ class ProductServiceImplTest {
 
 		// Then
 		assertEquals(ProductStatus.HIDDEN, dto.getProductStatus());
+	}
+
+	@Test
+	void 숨김_상품은_내가_신고했어도_reported_false() {
+		// Given
+		givenProduct(ProductStatus.HIDDEN);
+		when(reportService.isReported(2L, PRODUCT_ID)).thenReturn(true);
+
+		// When
+		ProductDetailResponseDTO dto = productService.getProduct(PRODUCT_ID, 2L);
+
+		// Then
+		assertEquals(false, dto.getReported());
 	}
 
 	@Test

@@ -22,6 +22,7 @@ import chorong.product.repository.ProductTagRepository;
 import chorong.product.repository.TagRepository;
 import chorong.product.service.ProductService;
 import chorong.product.service.ProductServiceImpl;
+import chorong.report.service.ReportService;
 
 /*
  * COM-01 GET /api/products?ids= 주소 테스트 (B2)
@@ -44,7 +45,8 @@ class ProductControllerTest {
 
 	private MockMvc realServiceMockMvc(LoanProductRepository loanProductRepository) {
 		ProductServiceImpl realService = new ProductServiceImpl(loanProductRepository,
-				mock(TagRepository.class), mock(ProductTagRepository.class), mock(ProductRateRepository.class));
+				mock(TagRepository.class), mock(ProductTagRepository.class), mock(ProductRateRepository.class),
+				mock(ReportService.class));
 		return MockMvcBuilders.standaloneSetup(new ProductController(realService))
 				.setControllerAdvice(new GlobalExceptionHandler())
 				.build();

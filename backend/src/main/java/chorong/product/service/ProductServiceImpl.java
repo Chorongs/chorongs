@@ -18,6 +18,7 @@ import chorong.product.repository.LoanProductRepository;
 import chorong.product.repository.ProductRateRepository;
 import chorong.product.repository.ProductTagRepository;
 import chorong.product.repository.TagRepository;
+import chorong.report.service.ReportService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
@@ -32,6 +33,18 @@ public class ProductServiceImpl implements ProductService {
 	private final TagRepository tagRepository;
 	private final ProductTagRepository productTagRepository;
 	private final ProductRateRepository productRateRepository;
+	private final ReportService reportService;
+
+	@Override
+	@Transactional(readOnly = true)
+	public ProductDetailResponseDTO getProduct(Long id, Long memberId) {
+		ProductDetailResponseDTO detail = getProduct(id);
+		// 숨김 상품은 reported도 false (숨김 응답 규칙), 비회원은 ReportService가 false
+		if (detail.getProductStatus() != ProductStatus.HIDDEN) {
+			detail.setReported(reportService.isReported(memberId, id));
+		}
+		return detail;
+	}
 
 	@Override
 	@Transactional(readOnly = true)

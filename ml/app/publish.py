@@ -1,10 +1,12 @@
 """
     반영 (PUBLISH), 되돌리기 (ROLLBACK): FastAPI가 상품 표에 한 트랜잭션으로 씀 (ADMIN-04, 05, EXT-05, B16)
 
-    반영 publish(): 작업이 DONE이고 24시간 안 → 기준 버전 같음 → 확인 필요 없음
+    반영 publish(): 작업이 DONE이고 24시간 안 → 기준 버전 같음 (상품 내용을 바꾼 이력만 비교, 숨기기 등 상태만 바꾼 이력은 무시) → 확인 필요 없음
       → 이력 1건 (PUBLISH, admin_id, 건수) + 바뀌는 상품마다 변경 기록 (product_snapshot, 바뀌기 전 값)
       → loan_product (NEW는 INSERT, 나머지는 같은 행 UPDATE라 product_id 그대로. REMOVE는 CLOSED, REOPEN은 ON, 숨긴 상품은 HIDDEN 유지)
-      → tag (새 값만), product_tag·product_rate 교체, product_rate_month 공시월 추가 (같은 달이면 교체) → 작업 PUBLISHED
+      → tag (새 값만), product_tag·product_rate 교체, product_rate_month 공시월 추가 (같은 달이면 교체)
+      → 반영한 항목은 import_item에서 지움. 반영할 항목이 남았으면 작업은 DONE 그대로 + 기준 버전을 방금 만든 버전으로,
+        남은 게 없거나 확인 필요만 남았으면 작업 PUBLISHED (일부만 골라 반영해도 나머지는 이어서 검토, 반영)
     되돌리기 rollback(): 기준 버전 같음 → 대상 이력 이후의 변경 기록을 최신부터 거꾸로 적용 (before_data에 있는 칸만)
       → 이력 1건 (ROLLBACK, target_history_id) + 되돌린 상품마다 변경 기록 (되돌리기도 다시 되돌릴 수 있게)
 
@@ -22,7 +24,7 @@ from datetime import date, datetime
 
 from sqlalchemy import CLOB, bindparam, text
 
-from app.imports import (KEEP_HOURS, LAST_VERSION, JobConflict, NotFound, NotPublishable, after_data, read_products,
+from app.imports import (CONTENT_VERSION, KEEP_HOURS, LAST_VERSION, JobConflict, NotFound, NotPublishable, after_data, read_products,
                          to_json)
 from app.load import (DATE_COLS, INSERT_PRODUCT, PRODUCT_COLS, SELECT_PRODUCT_IDS, catalog_summary, ensure_tags,
                       id_map, insert_links, link_rows, product_key)
@@ -41,6 +43,9 @@ EXPIRE_JOB = text("UPDATE import_job SET job_status = 'EXPIRED' "
 SELECT_JOB_FOR_UPDATE = text("SELECT job_status, sources FROM import_job WHERE job_id = :job_id FOR UPDATE")
 SELECT_JOB_ITEMS = text("SELECT item_id, diff_type, product_id, after_data FROM import_item WHERE job_id = :job_id")
 PUBLISH_JOB = text("UPDATE import_job SET job_status = 'PUBLISHED' WHERE job_id = :job_id")
+# 일부만 반영: 반영한 항목은 대기 목록에서 빼고, 남은 항목은 방금 만든 버전을 새 기준으로 이어서 반영할 수 있게
+DELETE_ITEM = text("DELETE FROM import_item WHERE job_id = :job_id AND item_id = :item_id")   # 여러 줄을 한 번에 (IN은 1,000개 제한)
+REBASE_JOB = text("UPDATE import_job SET base_version = :base_version WHERE job_id = :job_id")
 
 INSERT_PUBLISH_HISTORY = text(
     "INSERT INTO product_update_history (admin_id, action_type, source, added_count, changed_count, removed_count, memo) "
@@ -130,6 +135,11 @@ def merge_plans(snapshots):
         if plan["rates"] is not None:
             final["rates"] = plan["rates"]
     return merged
+
+
+def has_publishable(diff_types):
+    """반영하고 남은 항목 중 반영할 수 있는 것(확인 필요 CHECK가 아닌 것)이 있으면 True → 작업을 열어 둠"""
+    return any(diff_type != "CHECK" for diff_type in diff_types)
 
 
 def publish_counts(diff_types):
@@ -233,7 +243,7 @@ def publish(engine, job_id, item_ids, base_version, admin_id):
             raise NotFound("JOB_NOT_FOUND")
         if job.job_status != "DONE":
             raise JobConflict("IMPORT_EXPIRED")
-        if conn.execute(LAST_VERSION).scalar() != base_version:
+        if conn.execute(CONTENT_VERSION).scalar() != base_version:     # 그사이 다른 반영, 되돌리기로 상품 내용이 바뀜
             raise JobConflict("VERSION_CONFLICT")
 
         all_items = {row.item_id: row for row in conn.execute(SELECT_JOB_ITEMS, {"job_id": job_id})}
@@ -246,9 +256,9 @@ def publish(engine, job_id, item_ids, base_version, admin_id):
                            for item in items]
         diff_types = [diff_type for diff_type, _ in items_with_data]
         added, changed, removed = publish_counts(diff_types)
+        # 메모는 비움: 관리자가 보는 반영 이력이라 내부 작업 번호 같은 개발용 글은 남기지 않음 (건수, 출처는 칸으로 보임)
         conn.execute(INSERT_PUBLISH_HISTORY, {"admin_id": admin_id, "source": job.sources, "added": added,
-                                              "changed": changed, "removed": removed,
-                                              "memo": f"불러오기 {job_id}번 반영"})
+                                              "changed": changed, "removed": removed, "memo": None})
         history_id = new_history_id(conn)
 
         current = {p["product_id"]: p for p in read_products(conn)}
@@ -289,8 +299,16 @@ def publish(engine, job_id, item_ids, base_version, admin_id):
 
         catalog = [p for p in read_products(conn) if p[STATUS_COL] != "CLOSED"]     # 반영 뒤 상품 전체 집계
         conn.execute(UPDATE_COUNT_JSON, {"history_id": history_id, "count_json": publish_count_json(diff_types, catalog)})
-        conn.execute(PUBLISH_JOB, {"job_id": job_id})
-        logger.info("반영 끝: 작업 %d, 이력 %d, 신규 %d 변경 %d 판매 중단 %d", job_id, history_id, added, changed, removed)
+
+        # 반영한 항목은 대기 목록에서 빼고, 반영할 항목이 남았으면 작업을 열어 둠 (새 기준 = 방금 만든 버전)
+        conn.execute(DELETE_ITEM, [{"job_id": job_id, "item_id": item_id} for item_id in wanted])
+        published_ids = set(wanted)
+        rest = [row.diff_type for item_id, row in all_items.items() if item_id not in published_ids]
+        if has_publishable(rest):
+            conn.execute(REBASE_JOB, {"base_version": history_id, "job_id": job_id})
+        else:
+            conn.execute(PUBLISH_JOB, {"job_id": job_id})
+        logger.info("반영 끝: 작업 %d, 이력 %d, 신규 %d 변경 %d 판매 종료 %d", job_id, history_id, added, changed, removed)
         return history_id
 
 
@@ -307,8 +325,9 @@ def rollback(engine, history_id, base_version, admin_id):
         if not snapshots:               # 지금 마지막 이력을 고른 경우: 바뀌는 게 없는데 버전만 올라가지 않게 거절
             raise JobConflict("NOTHING_TO_ROLLBACK")
         product_ids = list(dict.fromkeys(s.product_id for s in snapshots))
+        # 메모는 비움: 'vN 시점으로 되돌림'은 화면이 target_history_id로 보여 줌
         conn.execute(INSERT_ROLLBACK_HISTORY, {"admin_id": admin_id, "target_history_id": history_id,
-                                               "changed": len(product_ids), "memo": f"{history_id}번 시점으로 되돌리기"})
+                                               "changed": len(product_ids), "memo": None})
         new_id = new_history_id(conn)
 
         current = {p["product_id"]: p for p in read_products(conn)}

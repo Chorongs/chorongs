@@ -33,7 +33,7 @@ import chorong.product.entity.ProductStatus;
 import chorong.product.repository.LoanProductRepository;
 
 /*
- * 자동 내림 (BAT-02), 확인, 다시 게시 (ADMIN-10)
+ * 자동 판매 종료 (BAT-02), 확인, 다시 게시 (ADMIN-10)
  * 변경 기록 before_data는 FastAPI 되돌리기가 읽는 형식 그대로인지 확인
  */
 class AdminAutoClosedServiceImplTest {
@@ -123,7 +123,7 @@ class AdminAutoClosedServiceImplTest {
 	}
 
 	@Test
-	void 자동_내림_변경_기록은_바뀌기_전_상태만() {
+	void 자동_판매_종료_변경_기록은_바뀌기_전_상태만() {
 		// Given
 		LoanProduct product = mock(LoanProduct.class);
 		when(product.getProductId()).thenReturn(1L);

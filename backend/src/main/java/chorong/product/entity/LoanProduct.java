@@ -136,7 +136,7 @@ public class LoanProduct {
 	@Column(name = "product_status")
 	private ProductStatus productStatus;	// ON, CLOSED, HIDDEN
 
-	/** 판매 종료: 공시 종료일이 지나 자동 내림 (BAT-02) */
+	/** 판매 종료: 공시 종료일이 지나 자동 판매 종료 (BAT-02) */
 	public void close() {
 		this.productStatus = ProductStatus.CLOSED;
 	}

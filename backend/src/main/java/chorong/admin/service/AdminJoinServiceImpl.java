@@ -70,7 +70,15 @@ public class AdminJoinServiceImpl implements AdminJoinService {
 			adminAuthService.startAdminSession(session, admin, now);
 			return new AdminJoinResponseDTO(AdminStatus.ACTIVE);
 		}
-		adminRepository.save(request.toEntity(AdminRole.MANAGER, AdminStatus.PENDING, now));
+		Admin pending = adminRepository.save(request.toEntity(AdminRole.MANAGER, AdminStatus.PENDING, now));
+		// 5. 정상 승인권자 모두에게 새 신청 알림 메일 (응답 뒤 보냄, 실패는 로그만. 승인권자가 로그인해야만 알던 신청을 놓치지 않게)
+		List<String> approverEmails = adminRepository.findByAdminStatusInOrderByAdminIdAsc(List.of(AdminStatus.ACTIVE)).stream()
+				.filter(admin -> admin.getAdminRole() == AdminRole.APPROVER && admin.getAdminEmail() != null)
+				.map(Admin::getAdminEmail)
+				.toList();
+		if (!approverEmails.isEmpty()) {
+			adminMailService.sendJoinRequested(approverEmails, pending.getAdminName(), pending.getAdminEmail());
+		}
 		return new AdminJoinResponseDTO(AdminStatus.PENDING);
 	}
 

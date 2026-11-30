@@ -3,8 +3,8 @@ import json
 from datetime import date, datetime
 from decimal import Decimal
 
-from app.imports import (JobConflict, changed_fields, compare, db_bank_names, item_row, match_products, norm, read_job,
-                         read_latest_job, source_results, split_list, start_job)
+from app.imports import (JobConflict, after_data, changed_fields, compare, db_bank_names, item_row, match_products, norm,
+                         read_item, read_job, read_latest_job, source_results, split_list, start_job, to_json)
 from app.load import PRODUCT_COLS
 
 RAW_FSS = json.dumps({"base": {"dcls_month": "202611", "fin_co_subm_day": "202611101200", "top_fin_grp_no": "020000"},
@@ -211,6 +211,35 @@ def test_compare_출처에서_빠진_게시_상품은_REMOVE():
     assert (items[0]["diff_type"], items[0]["product_id"], items[0]["after_data"]) == ("REMOVE", 1, None)
 
 
+def test_compare_다시_게시한_상품이_종료일_지나_빠졌으면_REMOVE가_아니다():
+    # Given
+    existing = [_existing(disclose_end=None)]   # 관리자가 다시 게시해 종료일을 비운 상품
+    expired = [_product(disclose_end=date(2026, 10, 31))]
+    # When
+    items = compare(existing, [], ["FSS"], expired, {1})
+    # Then
+    assert items == []
+
+
+def test_compare_다시_게시한_적_없는_상품은_종료일_지나_빠지면_REMOVE():
+    # Given
+    existing = [_existing(disclose_end=None)]
+    expired = [_product(disclose_end=date(2026, 10, 31))]
+    # When
+    items = compare(existing, [], ["FSS"], expired, set())
+    # Then
+    assert items[0]["diff_type"] == "REMOVE"
+
+
+def test_compare_다시_게시한_상품도_출처에서_아예_빠지면_REMOVE():
+    # Given
+    existing = [_existing(disclose_end=None)]
+    # When
+    items = compare(existing, [], ["FSS"], [], {1})
+    # Then
+    assert items[0]["diff_type"] == "REMOVE"
+
+
 def test_compare_실패한_출처의_상품은_REMOVE가_아니다():
     # Given
     existing = [_existing()]    # FSS 상품, 이번 수집은 KINFA만 성공
@@ -404,6 +433,95 @@ def test_read_job_시작_시각과_끝난_시각을_담는다():
     result = read_job(conn, 3)
     # Then
     assert (result["created_at"], result["finished_at"]) == (created, finished)
+
+
+# ---------- read_item (가짜 conn: SELECT_ITEM, 지금 상품이 있으면 SELECT_ONE_PRODUCT, 칩, 금리 순서) ----------
+
+def _item_row(diff_type="CHANGE", product_id=1, changed="rate_min", after=None):
+    """import_item 행 1개 (after_data는 저장된 JSON 글)"""
+    return _Row(item_id=9, diff_type=diff_type, product_id=product_id, changed_fields=changed,
+                after_data=to_json(after_data(after)) if after is not None else None)
+
+
+def _current_rows(**changes):
+    """지금 상품 읽기 결과 3개: 상품 행, 칩 행 목록, 금리 행 목록"""
+    current = _existing(**changes)
+    product = _Row(**{c: current[c] for c in PRODUCT_COLS})
+    tags = [_Row(**t) for t in current["tags"]]
+    rates = [_Row(**r) for r in current["rates"]]
+    return product, tags, rates
+
+
+def test_read_item_이_작업에_없는_항목이면_None():
+    # Given
+    conn = _FakeConn(None)
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result is None
+
+
+def test_read_item_신규는_지금_값이_없다():
+    # Given
+    conn = _FakeConn(_item_row("NEW", None, None, _product()))
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result["before"] is None
+
+
+def test_read_item_판매_중단은_반영할_값이_없다():
+    # Given
+    conn = _FakeConn(_item_row("REMOVE", 1, None, None), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result["after"] is None
+
+
+def test_read_item_지금_값에_원문_raw_json은_보내지_않는다():
+    # Given
+    conn = _FakeConn(_item_row(after=_product(rate_min=3.9)), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert "raw_json" not in result["before"]
+
+
+def test_read_item_반영할_값에_원문_raw_json은_보내지_않는다():
+    # Given
+    conn = _FakeConn(_item_row(after=_product(rate_min=3.9)), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert "raw_json" not in result["after"]
+
+
+def test_read_item_지금_값의_DB_Decimal은_숫자로_바꾼다():
+    # Given: DB rate_min Decimal("3.50")
+    conn = _FakeConn(_item_row(after=_product(rate_min=3.9)), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result["before"]["rate_min"] == 3.5
+
+
+def test_read_item_금감원_상품은_공시월을_원문에서_꺼내_담는다():
+    # Given
+    conn = _FakeConn(_item_row(after=_product()), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result["after"]["dcls_month"] == "202611"
+
+
+def test_read_item_바뀐_칸은_쉼표를_나눠_목록으로():
+    # Given
+    conn = _FakeConn(_item_row(changed="rate_min,tags", after=_product()), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result["changed_fields"] == ["rate_min", "tags"]
 
 
 # ---------- start_job (가짜 conn: LOCK, FAIL_STALE, COUNT_RUNNING, LAST_VERSION 순서) ----------

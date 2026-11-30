@@ -6,7 +6,7 @@ package chorong.report.entity;
 public enum ReportType {
 	RATE_ERROR,		// 금리 오류
 	LIMIT_ERROR,	// 한도 오류
-	DISCONTINUED,	// 판매 중단
+	DISCONTINUED,	// 판매 종료
 	CONDITION,		// 조건 불일치
 	ILLEGAL_AD,		// 불법, 과장 광고
 	ETC				// 기타

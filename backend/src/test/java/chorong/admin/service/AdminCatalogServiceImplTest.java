@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
+import chorong.admin.dto.HistoryProductResponseDTO;
 import chorong.admin.dto.HistoryResponseDTO;
 import chorong.admin.dto.RollbackPreviewResponseDTO;
 import chorong.admin.dto.RollbackRequestDTO;
@@ -152,6 +153,45 @@ class AdminCatalogServiceImplTest {
 
 		// Then
 		assertNull(memoryCache.get(MemoryCache.RECOMMEND, "ALL"));
+	}
+
+	@Test
+	void 없는_이력의_바뀐_상품_목록은_404() {
+		// Given
+		when(historyRepository.existsById(99L)).thenReturn(false);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.getHistoryProducts(99L));
+
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+	}
+
+	@Test
+	void 바뀐_상품_목록에는_바뀌기_전_값을_싣지_않는다() {
+		// Given
+		when(historyRepository.existsById(10L)).thenReturn(true);
+		ProductSnapshot snapshot = ProductSnapshot.builder().historyId(10L).productId(HIDDEN_PRODUCT)
+				.changeType(ChangeType.HIDE).beforeData("{\"product_status\":\"ON\"}").build();
+		when(snapshotRepository.findByHistoryIdOrderBySnapshotIdAsc(10L)).thenReturn(List.of(snapshot));
+
+		// When
+		List<HistoryProductResponseDTO> list = service.getHistoryProducts(10L);
+
+		// Then
+		assertNull(list.get(0).getBeforeData());
+	}
+
+	@Test
+	void 그_이력에_없는_상품이면_404() {
+		// Given
+		when(snapshotRepository.findByHistoryIdAndProductId(10L, 7L)).thenReturn(Optional.empty());
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.getHistoryProduct(10L, 7L));
+
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
 	}
 
 	private ProductUpdateHistory history(Long historyId) {
