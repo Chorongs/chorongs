@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
+import { getAdminMenuPath } from '../../constants/menu'
 import {
   CHECK_REASON_LABEL,
   IMPORT_CHANGE_TYPE_LABEL,
@@ -21,7 +22,9 @@ import { AdminItem, AdminList, SelectBar } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-05 바뀐 상품 확인, 반영 (② 바뀐 내용 확인 후 반영)
-// job: ①이 넘긴 반영 전 작업 (ImportStatusResponseDTO, jobStatus DONE. 없으면 안내만). AdminPage가 key={jobId}로 그려 작업마다 새로 시작
+// job: ①이 넘긴 작업 (ImportStatusResponseDTO. 없으면 안내만). AdminPage가 key={jobId}로 그려 작업마다 새로 시작
+//   DONE이면 반영 / PUBLISHED(이미 반영), EXPIRED(24시간 지남)는 보기만: 안내 + 남은 항목 (체크칸, 선택 바, 반영 바 없음, 미리 보기는 됨)
+//   반영한 항목은 서버 목록에서 빠지므로 PUBLISHED는 남은 항목(확인 필요 등)만, 반영한 상품은 [반영 이력 보기]
 // shouldScroll: 갱신이 끝나 넘겼을 때만 ②로 스크롤 (화면을 열 때 이어서 보여 줄 때는 안 함)
 //   → 처음 선택 = '확인 필요'(CHECK) 뺀 항목 모두
 // 보이는 것: 출처별 결과 한 줄 / 구분 칩 (전체 + 구분별 개수) / 선택 바 (전체 선택) / 줄 (MY 줄 모양: 체크 / 맨 위 구분, 숨김 중 딱지 줄 / 위 상품명 / 아래 기관, 출처 + 바뀐 내용) / 반영 바 (선택 n건 + 구분별 수) / 확인 창 / 완료 상자
@@ -361,6 +364,9 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
   const isAllVisibleSelected = visibleValidIds.length > 0 && visibleValidIds.every((id) => selectedIds.includes(id))
   const selectedItems = items.filter((item) => selectedIds.includes(item.itemId))
   const hasBaseVersion = job?.baseVersion !== null && job?.baseVersion !== undefined
+  // 이미 반영(PUBLISHED)했거나 24시간 지난(EXPIRED) 작업: 보기만 (체크칸, 선택 바, 반영 바 없음)
+  const isReadOnly = Boolean(job) && job.jobStatus !== 'DONE'
+  const isPublishedJob = job?.jobStatus === 'PUBLISHED'
 
   const handleToggle = (itemId, checked) => {
     setSelectedIds((prev) => (checked ? [...prev, itemId] : prev.filter((id) => id !== itemId)))
@@ -452,6 +458,28 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
     </Done>
   )
 
+  // 보기만 하는 작업의 안내: 이미 반영 → 반영 이력으로 / 24시간 지남 → 다시 갱신
+  const readOnlyBox = isPublishedJob ? (
+    <Done role="status">
+      <Icon name="check" size={24} />
+      <div>
+        <b>이미 반영한 결과예요</b>
+        <p>
+          반영한 상품은 반영 이력에서 볼 수 있어요.{' '}
+          {items.length > 0 ? '아래는 반영하지 않고 남은 항목이에요' : '반영하지 않고 남은 항목은 없어요'}
+        </p>
+        <DoneLinks>
+          <Button as={Link} to={getAdminMenuPath('history')} $variant="outline" $size="sm">
+            반영 이력 보기
+            <Icon name="arrow" size={13} />
+          </Button>
+        </DoneLinks>
+      </div>
+    </Done>
+  ) : (
+    <SourceFail>갱신한 지 24시간이 지나 반영할 수 없는 결과예요. 반영하려면 ①에서 다시 갱신해 주세요</SourceFail>
+  )
+
   let body
   if (!job) {
     body = (
@@ -463,6 +491,8 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
     body = <EmptyBox>{NO_BASE_VERSION_TEXT}</EmptyBox>
   } else if (published && !published.rest) {
     body = doneBox
+  } else if (isReadOnly && items.length === 0) {
+    body = readOnlyBox
   } else if (items.length === 0) {
     body = (
       <>
@@ -479,10 +509,11 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
     body = (
       <>
         {doneBox}
+        {isReadOnly && readOnlyBox}
         <Meta>
-          {okResults.map((result) => `${labelOf(IMPORT_SOURCE_LABEL, result.source)} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요. 바뀐 상품{' '}
-          <b>{items.length}개</b>
-          {deadline && (
+          {okResults.map((result) => `${labelOf(IMPORT_SOURCE_LABEL, result.source)} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요.{' '}
+          {isPublishedJob ? '남은 항목' : '바뀐 상품'} <b>{items.length}개</b>
+          {deadline && !isReadOnly && (
             <>
               <br />
               {formatDateTime(job.finishedAt)}에 갱신한 결과예요. <b>{deadline}</b>까지 반영할 수 있어요
@@ -496,13 +527,15 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
           </SourceFail>
         ))}
         <ChipGroup options={chipOptions} value={filter} onChange={handleFilter} size="sm" label="구분별로 보기" />
-        <SelectBar
-          isAllSelected={isAllVisibleSelected}
-          onSelectAll={handleToggleAll}
-          selectedCount={0}
-          hint={`이 구분에서 반영할 수 있는 ${visibleValidIds.length}건 (다른 쪽 포함)`}
-          isDisabled={visibleValidIds.length === 0}
-        />
+        {!isReadOnly && (
+          <SelectBar
+            isAllSelected={isAllVisibleSelected}
+            onSelectAll={handleToggleAll}
+            selectedCount={0}
+            hint={`이 구분에서 반영할 수 있는 ${visibleValidIds.length}건 (다른 쪽 포함)`}
+            isDisabled={visibleValidIds.length === 0}
+          />
+        )}
         {visibleItems.length === 0 ? (
           <EmptyBox>해당하는 바뀐 상품이 없어요</EmptyBox>
         ) : (
@@ -512,7 +545,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
               return (
                 <AdminItem
                   key={item.itemId}
-                  isSelectable
+                  isSelectable={!isReadOnly}
                   isSelected={selectedIds.includes(item.itemId)}
                   onSelect={(checked) => handleToggle(item.itemId, checked)}
                   selectLabel={`${item.productName ?? '상품'} 반영`}
@@ -537,16 +570,18 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
           </AdminList>
         )}
         <Pager page={page} pageCount={Math.ceil(visibleItems.length / PAGE_SIZE)} onChange={setPage} label="바뀐 상품 쪽" />
-        <Bar>
-          <InlineError>{error}</InlineError>
-          <div>
-            <b>선택 {selectedItems.length}건</b>
-            <span>{countText(selectedItems)}</span>
-          </div>
-          <Button onClick={() => setIsConfirmOpen(true)} disabled={selectedItems.length === 0 || isPublishing}>
-            사이트에 반영
-          </Button>
-        </Bar>
+        {!isReadOnly && (
+          <Bar>
+            <InlineError>{error}</InlineError>
+            <div>
+              <b>선택 {selectedItems.length}건</b>
+              <span>{countText(selectedItems)}</span>
+            </div>
+            <Button onClick={() => setIsConfirmOpen(true)} disabled={selectedItems.length === 0 || isPublishing}>
+              사이트에 반영
+            </Button>
+          </Bar>
+        )}
       </>
     )
   }

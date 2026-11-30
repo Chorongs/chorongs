@@ -149,7 +149,7 @@ function AdminPage() {
   // 현황 (API-31): status loading / error / done. attempt가 바뀌면 다시 불러옴
   const [catalog, setCatalog] = useState({ status: 'loading', data: null })
   const [catalogAttempt, setCatalogAttempt] = useState(0)
-  // ①이 넘긴 반영 전 작업 (API-33, jobStatus DONE) → ②에 보여 줌. 갱신을 시작하면 비움
+  // ①이 넘긴 작업 (API-33: 반영 전 DONE, 보기만 하는 PUBLISHED, EXPIRED) → ②에 보여 줌. 갱신을 시작하면 비움
   // isImportScroll: 갱신이 끝나 넘겼을 때만 ②로 스크롤 (화면을 열 때 이어서 보여 줄 때는 안 함)
   const [importJob, setImportJob] = useState(null)
   const [isImportScroll, setIsImportScroll] = useState(false)
