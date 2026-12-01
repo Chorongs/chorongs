@@ -9,7 +9,7 @@ import chorong.common.dto.PageInfo;
  */
 public interface AdminTermRequestService {
 
-	/** 목록 20건씩: 요청 많은 순 → 마지막 요청 최신순 / page 1부터 (0 이하 400) */
+	/** 목록 20건씩: 요청 많은 순 → 마지막 요청 최신순 / page 1부터 (0 이하나 너무 큰 번호 400, PageInfo.checkPage) */
 	PageInfo<TermRequestResponseDTO> getTermRequests(int page);
 
 	/** 고른 요청 지우기 (사전에 넣었거나 넣지 않을 단어). 이미 지워진 번호는 넘어감 */

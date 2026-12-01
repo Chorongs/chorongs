@@ -3,6 +3,7 @@ package chorong.admin.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -91,16 +92,16 @@ class AdminHelpStatServiceImplTest {
 	}
 
 	@Test
-	void 다른_종류의_평가는_섞이지_않음() {
-		// Given: FAQ 1번 글, 같은 번호의 용어 평가 별로예요 4 (FAQ 평가 줄은 없음)
+	void 평가_줄은_고른_종류로만_조회() {
+		// Given: FAQ 1번 글
 		givenContents(content(1L, 1));
-		when(helpStatRepository.findByTargetType(HelpType.TERM)).thenReturn(List.of(stat(HelpType.TERM, 1L, 0, 4)));
+		givenStats();
 
 		// When
-		HelpStatResponseDTO row = service.getHelpStats(HelpType.FAQ, 1).getList().get(0);
+		service.getHelpStats(HelpType.FAQ, 1);
 
-		// Then
-		assertEquals(0, row.getUnhelpfulCount());
+		// Then: 다른 종류의 같은 번호 평가가 섞이지 않게 그 종류만 읽음
+		verify(helpStatRepository).findByTargetType(HelpType.FAQ);
 	}
 
 	@Test

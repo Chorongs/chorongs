@@ -11,6 +11,7 @@
       (지금 상품을 정제보다 먼저 읽는 이유: 금감원 수집이 빠졌을 때 DB 은행 이름을 정제에 넘기기 위해)
       이 단계에서 loan_product는 바꾸지 않음. 반영은 publish.py
     - 진행 확인 (main.py GET /imports/{job_id}, GET /imports/latest): read_job, read_latest_job (가장 최근 작업, 화면을 다시 열었을 때)
+      시작한 지 30분 넘은 RUNNING은 읽을 때 FAILED로 바꾸고 그 상태로 응답 (서버가 갱신 중에 꺼져 남은 작업이 다음 갱신을 막지 않게)
     - 항목 미리 보기 (main.py GET /imports/{job_id}/items/{item_id}): read_item (지금 값과 반영할 값)
     - 비교 구분: NEW 신규 / CHANGE 변경 / REMOVE 판매 종료 / REOPEN 다시 게시 (판매 종료 상품이 다시 옴) / CHECK 확인 필요 (반영 불가)
     - 비교하는 칸: 상품 내용 칸 (COMPARE_COLS) + 칩 (tags) + 구간 금리 (rates) + 금감원 공시월 (dcls_month)
@@ -38,6 +39,7 @@ COLLECTORS = {"KINFA": collect_kinfa, "FSS": collect_fss}
 SOURCE_ORDER = ("KINFA", "FSS")             # import_job.sources, product_update_history.source 값 순서 ('KINFA,FSS')
 COMPARE_COLS = [c for c in PRODUCT_COLS if c not in ("base_date", "raw_json")]
 STALE_MINUTES = 30      # 이 시간 넘게 RUNNING이면 멈춘 작업으로 보고 FAILED
+STALE_MSG = f"{STALE_MINUTES}분 넘게 끝나지 않아 실패 처리"   # 멈춘 작업을 FAILED로 바꿀 때 error_msg
 KEEP_HOURS = 24         # DONE 뒤 이 시간이 지나면 EXPIRED (반영 불가)
 
 
@@ -93,10 +95,14 @@ INSERT_ITEM = text(
     ":changed_fields, :check_reasons, :hidden_yn, :after_data)"
 ).bindparams(bindparam("after_data", type_=CLOB))
 
-# 24시간 판단은 DB 시각(SYSDATE) 기준 (FastAPI PC와 DB 서버의 시간이 다를 수 있음)
+# 24시간, 30분 판단은 DB 시각(SYSDATE) 기준 (FastAPI PC와 DB 서버의 시간이 다를 수 있음)
 SELECT_JOB = text("SELECT job_id, job_status, base_version, source_result, created_at, finished_at, "
-                  "CASE WHEN finished_at < SYSDATE - :hours / 24 THEN 1 ELSE 0 END AS expired "
+                  "CASE WHEN finished_at < SYSDATE - :hours / 24 THEN 1 ELSE 0 END AS expired, "
+                  "CASE WHEN job_status = 'RUNNING' AND created_at < SYSDATE - :minutes / 1440 THEN 1 ELSE 0 END AS stale "
                   "FROM import_job WHERE job_id = :job_id")
+# 멈춘 작업 1개를 FAILED로 (FAIL_STALE_JOBS와 같은 조건. 그사이 끝났으면 RUNNING이 아니라 안 바뀜)
+FAIL_STALE_JOB = text("UPDATE import_job SET job_status = 'FAILED', error_msg = :msg, finished_at = SYSDATE "
+                      "WHERE job_id = :job_id AND job_status = 'RUNNING' AND created_at < SYSDATE - :minutes / 1440")
 LATEST_JOB_ID = text("SELECT MAX(job_id) FROM import_job")    # 가장 최근 작업 (화면을 다시 열었을 때 이어서 보기)
 SELECT_ITEMS = text("SELECT item_id, diff_type, product_id, product_name, company_name, source, "
                     "changed_fields, check_reasons, hidden_yn FROM import_item WHERE job_id = :job_id ORDER BY item_id")
@@ -338,7 +344,7 @@ def start_job(conn, sources, admin_id):
         진행 중 작업이 있으면 JobConflict(IMPORT_RUNNING), 첫 적재(INIT 이력) 전이면 JobConflict(NOT_INITIALIZED)
     """
     conn.execute(LOCK_JOBS)     # 동시에 두 작업이 시작되지 않게 (커밋하면 풀림)
-    conn.execute(FAIL_STALE_JOBS, {"msg": f"{STALE_MINUTES}분 넘게 끝나지 않아 실패 처리", "minutes": STALE_MINUTES})
+    conn.execute(FAIL_STALE_JOBS, {"msg": STALE_MSG, "minutes": STALE_MINUTES})
     if conn.execute(COUNT_RUNNING).scalar():
         raise JobConflict("IMPORT_RUNNING")
 
@@ -397,16 +403,23 @@ def run_import(engine, job_id, sources):
 
 
 def read_latest_job(conn):
-    """가장 최근 작업의 진행 상태 (GET /imports/latest). 작업이 하나도 없으면 None. 응답 모양, EXPIRED 처리는 read_job과 같음"""
+    """가장 최근 작업의 진행 상태 (GET /imports/latest). 작업이 하나도 없으면 None. 응답 모양, EXPIRED, 멈춘 작업 처리는 read_job과 같음"""
     job_id = conn.execute(LATEST_JOB_ID).scalar()
     return None if job_id is None else read_job(conn, job_id)
 
 
 def read_job(conn, job_id):
-    """진행 상태 응답 (GET /imports/{job_id}). 없는 작업은 None. DONE 뒤 24시간 지났으면 EXPIRED로 보여 줌"""
-    job = conn.execute(SELECT_JOB, {"job_id": job_id, "hours": KEEP_HOURS}).first()
+    """
+        진행 상태 응답 (GET /imports/{job_id}). 없는 작업은 None. DONE 뒤 24시간 지났으면 EXPIRED로 보여 줌
+        시작한 지 30분 넘은 RUNNING은 FAILED로 바꾼 뒤 다시 읽어 응답 (conn은 트랜잭션 안. 멈춘 작업일 때만 UPDATE)
+    """
+    params = {"job_id": job_id, "hours": KEEP_HOURS, "minutes": STALE_MINUTES}
+    job = conn.execute(SELECT_JOB, params).first()
     if job is None:
         return None
+    if job.stale:
+        conn.execute(FAIL_STALE_JOB, {"job_id": job_id, "msg": STALE_MSG, "minutes": STALE_MINUTES})
+        job = conn.execute(SELECT_JOB, params).first()
 
     status = "EXPIRED" if job.job_status == "DONE" and job.expired else job.job_status
     items = [{"item_id": row.item_id, "diff_type": row.diff_type, "product_id": row.product_id,

@@ -5,8 +5,9 @@ import json
 from datetime import date, datetime
 from decimal import Decimal
 
-from app.imports import (JobConflict, after_data, changed_fields, compare, db_bank_names, item_row, match_products,
-                         norm, read_item, read_job, read_latest_job, source_results, split_list, start_job, to_json)
+from app.imports import (STALE_MSG, JobConflict, after_data, changed_fields, compare, db_bank_names, item_row,
+                         match_products, norm, read_item, read_job, read_latest_job, source_results, split_list,
+                         start_job, to_json)
 from app.load import PRODUCT_COLS
 
 RAW_FSS = json.dumps({"base": {"dcls_month": "202611", "fin_co_subm_day": "202611101200", "top_fin_grp_no": "020000"},
@@ -369,7 +370,7 @@ class _Row:
 
 class _FakeConn:
     """
-        호출 순서대로 정해진 행을 돌려줌 (read_job: SELECT_JOB, SELECT_ITEMS / read_latest_job: 그 앞에 LATEST_JOB_ID /
+        호출 순서대로 정해진 행을 돌려줌 (read_job: SELECT_JOB, SELECT_ITEMS (멈춘 작업이면 그 사이에 FAIL_STALE_JOB, SELECT_JOB) / read_latest_job: 그 앞에 LATEST_JOB_ID /
         read_item: 항목 행, 지금 상품 행 / start_job: LOCK, FAIL_STALE, COUNT_RUNNING, CONTENT_VERSION)
     """
 
@@ -399,7 +400,7 @@ class _FakeResult:
 
 def test_read_job_DONE_뒤_24시간_지났으면_EXPIRED로_보여_준다():
     # Given
-    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result='[{"source":"FSS"}]', expired=1, created_at=None, finished_at=None)
+    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result='[{"source":"FSS"}]', expired=1, stale=0, created_at=None, finished_at=None)
     conn = _FakeConn(job, [])
     # When
     result = read_job(conn, 3)
@@ -409,7 +410,7 @@ def test_read_job_DONE_뒤_24시간_지났으면_EXPIRED로_보여_준다():
 
 def test_read_job_항목의_쉼표_칸은_목록으로():
     # Given
-    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result=None, expired=0, created_at=None, finished_at=None)
+    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result=None, expired=0, stale=0, created_at=None, finished_at=None)
     item = _Row(item_id=1, diff_type="CHANGE", product_id=5, product_name="가대출", company_name="가은행",
                 source="FSS", changed_fields="rate_max,tags", check_reasons=None, hidden_yn="N")
     conn = _FakeConn(job, [item])
@@ -430,7 +431,7 @@ def test_read_latest_job_작업이_하나도_없으면_None():
 
 def test_read_latest_job_가장_최근_작업_번호로_읽는다():
     # Given: 가장 최근 작업 7
-    job = _Row(job_id=7, job_status="RUNNING", base_version=1, source_result=None, expired=0, created_at=None, finished_at=None)
+    job = _Row(job_id=7, job_status="RUNNING", base_version=1, source_result=None, expired=0, stale=0, created_at=None, finished_at=None)
     conn = _FakeConn(7, job, [])
     # When
     read_latest_job(conn)
@@ -441,13 +442,51 @@ def test_read_latest_job_가장_최근_작업_번호로_읽는다():
 def test_read_job_시작_시각과_끝난_시각을_담는다():
     # Given
     created, finished = datetime(2026, 11, 21, 13, 0), datetime(2026, 11, 21, 13, 2)
-    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result=None, expired=0,
+    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result=None, expired=0, stale=0,
                created_at=created, finished_at=finished)
     conn = _FakeConn(job, [])
     # When
     result = read_job(conn, 3)
     # Then
     assert (result["created_at"], result["finished_at"]) == (created, finished)
+
+
+def _stale_conn():
+    # 30분 넘은 RUNNING 작업 3 → FAILED로 바뀐 뒤 다시 읽은 행 → 항목 없음
+    stale = _Row(job_id=3, job_status="RUNNING", base_version=1, source_result=None, expired=0, stale=1,
+                 created_at=None, finished_at=None)
+    failed = _Row(job_id=3, job_status="FAILED", base_version=1, source_result=None, expired=0, stale=0,
+                  created_at=None, finished_at=None)
+    return _FakeConn(stale, None, failed, [])
+
+
+def test_read_job_30분_넘은_RUNNING은_FAILED로_보여_준다():
+    # Given
+    conn = _stale_conn()
+    # When
+    result = read_job(conn, 3)
+    # Then
+    assert result["job_status"] == "FAILED"
+
+
+def test_read_job_30분_넘은_RUNNING은_그_작업을_FAILED로_바꾼다():
+    # Given
+    conn = _stale_conn()
+    # When
+    read_job(conn, 3)
+    # Then: 두 번째 호출이 FAIL_STALE_JOB (작업 번호와 실패 사유)
+    assert (conn.params[1]["job_id"], conn.params[1]["msg"]) == (3, STALE_MSG)
+
+
+def test_read_job_진행_중인_작업은_바꾸지_않는다():
+    # Given: 30분 안 된 RUNNING
+    job = _Row(job_id=3, job_status="RUNNING", base_version=1, source_result=None, expired=0, stale=0,
+               created_at=None, finished_at=None)
+    conn = _FakeConn(job, [])
+    # When
+    read_job(conn, 3)
+    # Then: SELECT_JOB, SELECT_ITEMS만 (UPDATE 없음)
+    assert len(conn.params) == 2
 
 
 # ---------- read_item (가짜 conn: SELECT_ITEM, 지금 상품이 있으면 SELECT_ONE_PRODUCT, 칩, 금리 순서) ----------

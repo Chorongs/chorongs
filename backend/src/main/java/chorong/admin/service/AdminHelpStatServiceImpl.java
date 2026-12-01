@@ -49,7 +49,7 @@ public class AdminHelpStatServiceImpl implements AdminHelpStatService {
 				.sorted(ORDER)
 				.toList();
 		// checkPage가 (page - 1) * PAGE_SIZE를 int 범위 안으로 막아 넘치지 않음. 마지막 쪽 뒤는 빈 목록
-		int from = (int) Math.min((long) (page - 1) * PAGE_SIZE, rows.size());
+		int from = Math.min((page - 1) * PAGE_SIZE, rows.size());
 		int to = Math.min(from + PAGE_SIZE, rows.size());
 		return new PageInfo<>(List.copyOf(rows.subList(from, to)), (long) rows.size(), page, PAGE_SIZE);
 	}

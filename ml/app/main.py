@@ -82,7 +82,7 @@ def start_import(body: ImportStartRequest, background_tasks: BackgroundTasks):
 @app.get("/imports/latest", response_model=ImportStatusResponse, dependencies=[Depends(verify_token)])
 def get_latest_import():
     """가장 최근 작업의 진행 상태 (로그아웃, 새로 고침 뒤에도 진행 확인이나 반영을 이어서 함). 작업이 없으면 404"""
-    with ENGINE.connect() as conn:
+    with ENGINE.begin() as conn:    # 멈춘 작업을 FAILED로 바꾸면 커밋 (read_job)
         job = read_latest_job(conn)
     if job is None:
         raise HTTPException(status_code=404, detail="JOB_NOT_FOUND")
@@ -92,7 +92,7 @@ def get_latest_import():
 @app.get("/imports/{job_id}", response_model=ImportStatusResponse, dependencies=[Depends(verify_token)])
 def get_import(job_id: int):
     """진행 상태 (화면이 1초마다 Spring을 거쳐 물음). 없는 작업은 404"""
-    with ENGINE.connect() as conn:
+    with ENGINE.begin() as conn:    # 멈춘 작업을 FAILED로 바꾸면 커밋 (read_job)
         job = read_job(conn, job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="JOB_NOT_FOUND")

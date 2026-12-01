@@ -9,7 +9,7 @@ import chorong.common.dto.PageInfo;
  */
 public interface AdminQuestionService {
 
-	/** 목록 20건씩: 최신순 / page 1부터 (0 이하 400) */
+	/** 목록 20건씩: 최신순 / page 1부터 (0 이하나 너무 큰 번호 400, PageInfo.checkPage) */
 	PageInfo<AdminQuestionResponseDTO> getQuestions(int page);
 
 	/** 고른 의견 지우기 (읽고 반영했거나 개인정보가 적힌 의견). 이미 지워진 번호는 넘어감 */
