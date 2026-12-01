@@ -12,6 +12,7 @@ import {
 } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { formatDateTime, formatDeadline, labelOf } from '../../utils/format'
+import { hasBaseVersion } from '../../utils/importJob'
 import { Button, DialogActions, DialogNote, DialogTitle, EmptyBox, InlineError, Tag } from '../../styles/common'
 import ConfirmDialog from '../common/ConfirmDialog'
 import ChipGroup from '../ui/ChipGroup'
@@ -321,7 +322,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
   const visibleValidIds = visibleItems.filter((item) => item.diffType !== CHECK).map((item) => item.itemId)
   const isAllVisibleSelected = visibleValidIds.length > 0 && visibleValidIds.every((id) => selectedIds.includes(id))
   const selectedItems = items.filter((item) => selectedIds.includes(item.itemId))
-  const hasBaseVersion = job?.baseVersion !== null && job?.baseVersion !== undefined
+  const hasBase = hasBaseVersion(job)
   // 이미 반영(PUBLISHED)했거나 24시간 지난(EXPIRED) 작업: 보기만 (체크칸, 선택 바, 반영 바 없음)
   const isReadOnly = Boolean(job) && job.jobStatus !== 'DONE'
   const isPublishedJob = job?.jobStatus === 'PUBLISHED'
@@ -458,7 +459,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
         <Icon name="refresh" size={24} />① [최신 상품 불러오기]나 [최신 상품 갱신하기]를 누르면 지금 사이트와 달라진 상품이 여기에 나와요
       </EmptyBox>
     )
-  } else if (!hasBaseVersion) {
+  } else if (!hasBase) {
     body = <EmptyBox>{NO_BASE_VERSION_TEXT}</EmptyBox>
   } else if (published && !published.rest) {
     body = doneBox

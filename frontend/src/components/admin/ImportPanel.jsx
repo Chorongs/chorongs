@@ -4,6 +4,7 @@ import * as adminApi from '../../api/adminApi'
 import { IMPORT_KEEP_HOURS, IMPORT_SOURCE_OPTIONS } from '../../constants/options'
 import { Button, DialogActions, DialogNote, DialogTitle, EmptyBox, InlineError } from '../../styles/common'
 import { formatDateTime, formatDeadline, formatNumber } from '../../utils/format'
+import { hasBaseVersion, isReusable } from '../../utils/importJob'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Modal from '../ui/Modal'
@@ -184,27 +185,6 @@ const SourceCard = styled.label`
 
 function getSourceCount(catalog, source) {
   return catalog?.sourceCounts?.find((item) => item.source === source)?.count
-}
-
-// 반영할 수 있는 결과인지: 첫 상품 게시 전에 갱신한 결과는 기준 버전(baseVersion)이 없음
-const hasBaseVersion = (job) => job.baseVersion !== null && job.baseVersion !== undefined
-
-// 다시 갱신하지 않고 써도 되는 결과인지: 반영 전(DONE, 24시간 안), 기준 버전 = 지금 사이트 버전, 고른 출처를 모두 받아 옴
-//   또는 반영까지 마친 결과(PUBLISHED)라도 갱신한 지 24시간 안이고 고른 출처를 모두 받아 옴 (그 뒤로 출처가 그대로면 새로 받을 게 없음)
-function isReusable(job, currentVersion, sources) {
-  const hasAllSources = sources.every((source) =>
-    (job?.sourceResults ?? []).some((result) => result.source === source && result.success),
-  )
-  if (!hasAllSources) return false
-  if (job.jobStatus === 'PUBLISHED') return isRecent(job.finishedAt, IMPORT_KEEP_HOURS)
-  return job.jobStatus === 'DONE' && hasBaseVersion(job) && job.baseVersion === currentVersion
-}
-
-// 갱신한 지 hours시간 안인지 (finishedAt 'yyyy-MM-dd HH:mm', 읽을 수 없으면 아님)
-function isRecent(finishedAt, hours) {
-  if (typeof finishedAt !== 'string') return false
-  const time = new Date(finishedAt.replace(' ', 'T')).getTime()
-  return !Number.isNaN(time) && Date.now() - time < hours * 60 * 60 * 1000
 }
 
 // 이 화면에서 시작하거나 [기다리지 않기]한 갱신 { jobId, startedAt (ms), isDetached }

@@ -4,13 +4,22 @@ import styled from 'styled-components'
 import * as productApi from '../../api/productApi'
 import { REPORT_CONTENT_MAX, REPORT_TYPE_OPTIONS } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, ChipGrid, DialogActions, DialogTitle, FormField, FormLabel, InlineError } from '../../styles/common'
+import {
+  Button,
+  ChipGrid,
+  DialogActions,
+  DialogNote,
+  DialogTitle,
+  FormField,
+  FormLabel,
+  InlineError,
+} from '../../styles/common'
 import ChipGroup from '../ui/ChipGroup'
 import Modal from '../ui/Modal'
 
 // CM-16 상품 신고 창: 사유 6개 중 1개 + 기타일 때만 내용 (필수, 100자) → API-37
 // 상품 상세 창(CM-07)이 회원 확인(requireLogin) 뒤에 엶. 창을 열 때마다 새로 그려서 사유, 내용은 처음 값
-// 성공 → 창 닫기 + 알림 + 상세 창 머리 버튼이 회색 [신고함]으로 (onReported)
+// 성공 → 같은 자리에 완료 창 '신고했어요' (알림보다 잘 보이게) → [확인]으로 닫으면 상세 창 머리 버튼이 회색 [신고함]으로 (onReported)
 // 409 ALREADY_REPORTED → 알림 + 창 닫기 + [신고함] / 409 NOT_REPORTABLE → 알림 + 창 닫기
 // 401은 공통 처리(E4)가 로그인 안내 창을 띄우고, 이 창과 적던 내용은 그대로 둠
 // 제목, 버튼 줄은 공통 DialogTitle, DialogActions
@@ -74,6 +83,7 @@ function ReportDialog({ productId, onClose, onReported }) {
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
   const [isPending, setIsPending] = useState(false)
+  const [isDone, setIsDone] = useState(false)
 
   const isEtc = reportType === 'ETC'
 
@@ -97,8 +107,7 @@ function ReportDialog({ productId, onClose, onReported }) {
     setIsPending(true)
     try {
       await productApi.postReport(productId, isEtc ? { reportType, content: trimmed } : { reportType })
-      showToast('신고했어요. 관리자가 살펴볼게요')
-      onReported()
+      setIsDone(true)
     } catch (err) {
       const status = err.response?.status
       const code = err.response?.data?.code
@@ -116,6 +125,19 @@ function ReportDialog({ productId, onClose, onReported }) {
     } finally {
       setIsPending(false)
     }
+  }
+
+  // 신고 완료 창: [확인]이나 Esc, 바깥 누르기로 닫으면 상세 창 버튼이 [신고함]으로
+  if (isDone) {
+    return (
+      <Modal isOpen onClose={onReported} label="신고 완료" width={380} isTop showClose={false}>
+        <DialogTitle>신고했어요</DialogTitle>
+        <DialogNote $isAlone>관리자가 살펴볼게요.</DialogNote>
+        <DialogActions>
+          <Button onClick={onReported}>확인</Button>
+        </DialogActions>
+      </Modal>
+    )
   }
 
   return (
