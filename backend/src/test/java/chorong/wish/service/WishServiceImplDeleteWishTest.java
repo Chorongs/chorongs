@@ -13,9 +13,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -140,6 +142,46 @@ class WishServiceImplDeleteWishTest {
 
         // Then
         verify(wishRepository).findByMemberIdAndProductId(MEMBER_ID, PRODUCT_ID);
+    }
+
+    // ---------- 전체 삭제 (CHORONG-90, DELETE /api/me/likes) ----------
+    // 기대값 출처: 담당자 구현 요청 "찜 전체 삭제" + be_common.md B3 (내 것만). MEM-04 명세에는 아직 없음
+
+    @Test
+    @DisplayName("전체 삭제는 내 찜 전체를 삭제한다")
+    void deleteAllWishDeletesMine() {
+        // Given
+        List<Wish> mine = List.of(wishOf(MEMBER_ID), wishOf(MEMBER_ID));
+        when(wishRepository.findByMemberIdOrderByWishIdDesc(MEMBER_ID)).thenReturn(mine);
+
+        // When
+        wishService.deleteAllWish(MEMBER_ID);
+
+        // Then
+        verify(wishRepository).deleteAll(mine);
+    }
+
+    @Test
+    @DisplayName("전체 삭제는 인자로 받은 회원 번호의 찜만 찾는다 (B3)")
+    void deleteAllWishQueriesWithCallersMemberId() {
+        // Given
+        when(wishRepository.findByMemberIdOrderByWishIdDesc(MEMBER_ID)).thenReturn(List.of(wishOf(MEMBER_ID)));
+
+        // When
+        wishService.deleteAllWish(MEMBER_ID);
+
+        // Then
+        verify(wishRepository).findByMemberIdOrderByWishIdDesc(MEMBER_ID);
+    }
+
+    @Test
+    @DisplayName("찜이 하나도 없어도 전체 삭제는 오류 없이 끝난다")
+    void deleteAllWishWithNoWishes() {
+        // Given (담당자 결정: 다른 전체 삭제와 같이 지울 것이 없어도 204)
+        when(wishRepository.findByMemberIdOrderByWishIdDesc(MEMBER_ID)).thenReturn(List.of());
+
+        // When, Then
+        assertThatCode(() -> wishService.deleteAllWish(MEMBER_ID)).doesNotThrowAnyException();
     }
 
     // ---------- 도우미 ----------

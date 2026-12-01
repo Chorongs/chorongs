@@ -7,6 +7,7 @@ import { LOGIN_TYPE_LABEL } from '../../constants/options'
 import useAuthStore from '../../store/useAuthStore'
 import useUiStore from '../../store/useUiStore'
 import { Button } from '../../styles/common'
+import { labelOf } from '../../utils/format'
 
 // MY-02 프로필, 요약 숫자 (한눈에 보기): 닉네임, 로그인 방법 / 찜, 최근 본, 비교 내역, 계산 기록 개수 (누르면 그 항목)
 // onLogin을 넘기면 비회원 모양: 같은 회색 판에 로그인 안내 + [로그인] (요약 숫자는 안 그림, MY-01 비회원)
@@ -142,7 +143,7 @@ function MyOverview({ onLogin }) {
       <Profile>
         <ProfileText>
           <b>{user.memberNickname}님</b>
-          <p>{LOGIN_TYPE_LABEL[user.loginType] ?? '소셜'} 계정으로 로그인했어요</p>
+          <p>{labelOf(LOGIN_TYPE_LABEL, user.loginType, '소셜')} 계정으로 로그인했어요</p>
         </ProfileText>
         <Button $size="sm" $variant="outline" onClick={openLogout}>
           로그아웃
