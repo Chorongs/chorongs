@@ -2,10 +2,11 @@ import { useRef, useState } from 'react'
 import styled from 'styled-components'
 import useUiStore from '../../store/useUiStore'
 import { Button, IconButton } from '../../styles/common'
+import { formatNumber } from '../../utils/format'
 import {
   AMOUNT_CAP_MESSAGE,
-  AMOUNT_DECIMALS,
   formatAmount,
+  formatReadableWon,
   hasItemName,
   MAX_AMOUNT,
   MAX_ITEMS,
@@ -18,7 +19,7 @@ import NumberField from '../ui/NumberField'
 // HB-03 지출 항목 입력 (고정지출, 비고정지출에 하나씩). 값은 부모가 관리
 // items: [{ id, name, amount, lock }] / lock이 있는 줄(대출 상환, 저축)은 이름 고정이라 지우기 없음
 // isFull: 항목이 20개 / allItems: 화면에서 숨긴 줄까지 담은 목록 (이름 중복 확인) / onChangeAmount(id, 금액), onRemove(id), onAdd(이름, 금액)
-// 모양은 시안 .hb-col: 흰 테두리 상자 안에 [이름 | 금액 만원 ×] 한 줄씩, 아래 추가 줄과 합계
+// 모양은 시안 .hb-col: 흰 테두리 상자 안에 [이름 | 금액 원 ×] 한 줄씩, 아래 추가 줄과 합계
 const LOCKED_NOTES = { loan: '원금+이자', save: '적금·비상금' }
 
 const Wrap = styled.div`
@@ -88,10 +89,10 @@ const List = styled.div`
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* 10조원(1,000,000,000)이 잘리지 않게 숫자를 조금 작게 하고 여백을 줄임 */
+  /* 조 단위 원 금액(13자리)이 잘리지 않게 숫자를 작게 하고 여백을 줄임 */
   & input {
     padding: 0 4px 0 8px;
-    font-size: var(--fs-lg);
+    font-size: var(--fs-md);
   }
   & input + span {
     padding: 0 8px 0 0;
@@ -198,9 +199,12 @@ const Total = styled.div`
   font-size: var(--fs-md);
   font-weight: 800;
   & > b {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-family: var(--f-num);
     font-size: var(--fs-h4);
     font-weight: 900;
+    text-align: right;
   }
 `
 
@@ -241,9 +245,9 @@ function HabitExpenseForm({
       showToast(`항목은 최대 ${MAX_ITEMS}개까지 추가할 수 있어요`)
       return
     }
-    // 금액을 안 적었거나 1만원 미만이면 추가하지 않고 금액 칸으로 보냄
+    // 금액을 안 적었거나 1,000원 미만이면 추가하지 않고 금액 칸으로 보냄
     if (amount === '' || amount < MIN_AMOUNT) {
-      showToast(amount === '' ? '금액을 입력해 주세요' : `${MIN_AMOUNT}만원 이상 입력해 주세요`)
+      showToast(amount === '' ? '금액을 입력해 주세요' : `${formatNumber(MIN_AMOUNT)}원 이상 입력해 주세요`)
       amountRef.current.querySelector('input').focus()
       return
     }
@@ -272,11 +276,12 @@ function HabitExpenseForm({
                 {item.lock && <small>{LOCKED_NOTES[item.lock]}</small>}
               </LabelStack>
             }
-            unit="만원"
+            unit="원"
             hasComma
+            showReadable
+            formatReadable={formatReadableWon}
             placeholder="0"
             min={MIN_AMOUNT}
-            decimals={AMOUNT_DECIMALS}
             max={MAX_AMOUNT}
             capMessage={AMOUNT_CAP_MESSAGE}
             value={item.amount}
@@ -309,11 +314,12 @@ function HabitExpenseForm({
         <NoLabel ref={amountRef}>
           <NumberField
             label={`${title} 금액`}
-            unit="만원"
+            unit="원"
             hasComma
+            showReadable
+            formatReadable={formatReadableWon}
             placeholder="금액"
             min={MIN_AMOUNT}
-            decimals={AMOUNT_DECIMALS}
             max={MAX_AMOUNT}
             capMessage={AMOUNT_CAP_MESSAGE}
             value={amount}

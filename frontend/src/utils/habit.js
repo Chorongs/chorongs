@@ -1,17 +1,16 @@
-// 소비 습관 분석 계산 (HB-01~03). 금액 단위는 만원. 화면 없는 계산만 하고 서버로 보내지 않는다 (E6)
-import { formatMoney, formatNumber } from './format'
+// 소비 습관 분석 계산 (HB-01~03). 금액 단위는 원. 화면 없는 계산만 하고 서버로 보내지 않는다 (E6)
+import { formatNumber } from './format'
 
 // 항목 제한: 고정지출, 비고정지출 각각 20개, 이름 12자
 export const MAX_ITEMS = 20
 export const MAX_NAME_LENGTH = 12
 
-// 금액 상한 (만원). 넘는 숫자는 입력칸에 들어가지 않음
+// 금액 상한 (원). 넘는 숫자는 입력칸에 들어가지 않음
 // 모든 입력칸(실수령액, 목표, 지출 항목): 10조원
-export const MAX_AMOUNT = 1000000000
-export const AMOUNT_CAP_MESSAGE = '10조원(1,000,000,000만원)까지 입력할 수 있어요'
-// 금액은 1만원 이상, 소수 첫째 자리(천원)까지
-export const MIN_AMOUNT = 1
-export const AMOUNT_DECIMALS = 1
+export const MAX_AMOUNT = 10000000000000
+export const AMOUNT_CAP_MESSAGE = '10조원(10,000,000,000,000원)까지 입력할 수 있어요'
+// 금액은 1,000원 이상 (소수 없음)
+export const MIN_AMOUNT = 1000
 
 const TOP_SPENDING_COUNT = 2
 
@@ -20,16 +19,13 @@ const toNameKey = (name) => name.replace(/\s/g, '').toLowerCase()
 
 export const hasItemName = (items, name) => items.some((item) => toNameKey(item.name) === toNameKey(name))
 
-// 소수 첫째 자리로 맞춤: 더하고 빼며 생기는 3.3000000000000003 같은 오차를 없앰
-export const roundAmount = (value) => Math.round(value * 10) / 10
-
-// 빈 값, 숫자 아님, 1만원 미만(0, 음수 포함)은 0
-export const toAmount = (value) => (Number(value) >= MIN_AMOUNT ? roundAmount(Number(value)) : 0)
+// 빈 값, 숫자 아님, 1,000원 미만(0, 음수 포함)은 0
+export const toAmount = (value) => (Number(value) >= MIN_AMOUNT ? Number(value) : 0)
 
 // 숫자들의 합
 export const sumOf = (values) => values.reduce((total, value) => total + value, 0)
 
-const sumAmounts = (items) => roundAmount(sumOf(items.map((item) => toAmount(item.amount))))
+const sumAmounts = (items) => sumOf(items.map((item) => toAmount(item.amount)))
 
 // 금액 큰 순서로 놓은 새 목록 (같으면 원래 순서)
 export const sortByAmount = (items) => [...items].sort((a, b) => toAmount(b.amount) - toAmount(a.amount))
@@ -43,7 +39,7 @@ export const getFixedTotal = (input) => sumAmounts(getFixedItems(input))
 export const getVariableTotal = (input) => sumAmounts(input.variable)
 
 // 이번 달 남는 돈 (모자라면 음수)
-export const getLeft = (input) => roundAmount(toAmount(input.income) - getFixedTotal(input) - getVariableTotal(input))
+export const getLeft = (input) => toAmount(input.income) - getFixedTotal(input) - getVariableTotal(input)
 
 // 저장해 둔 값이 상한을 넘으면 상한으로 맞춤 (빈 값은 그대로)
 const capValue = (value) => (Number(value) > MAX_AMOUNT ? MAX_AMOUNT : value)
@@ -127,7 +123,7 @@ export const getBreakdown = (input) => {
   }
 }
 
-// 막대 눈금: 가장 큰 금액이 들어가는 끝값과 눈금들. 간격은 1, 2, 5 x 10의 거듭제곱 (5칸 이하, 1만원 이상)
+// 막대 눈금: 가장 큰 금액이 들어가는 끝값과 눈금들. 간격은 1, 2, 5 x 10의 거듭제곱 (5칸 이하, 1원 이상)
 export const getAxis = (maxAmount) => {
   const max = Math.max(toAmount(maxAmount), 1)
   const raw = max / 5
@@ -140,7 +136,7 @@ export const getAxis = (maxAmount) => {
 // 막대에서 고른 비고정지출 항목에 보여 주는 절약 꿀팁 카드. 항목 이름에 든 낱말로 종류를 고름 (위에서부터 먼저 맞는 것)
 // 카드 모양: title(작은 제목), value(큰 글), text(설명 한 줄). tone 'good'은 아끼는 금액
 // 금액 예시는 가정한 값 (커피 1잔 5천원, 배달 1번 2만원, 택시 1번 1만원, 구독 1개 1만원). 문장에는 가정을 다 적지 않음
-// needs(만원)보다 적게 쓰면 그 카드는 뺌
+// needs(원)보다 적게 쓰면 그 카드는 뺌
 const SAVING_TIPS = [
   // '강아지 밥'이 식비로 잡히지 않게 맨 앞에 둠
   {
@@ -153,28 +149,28 @@ const SAVING_TIPS = [
   {
     words: ['커피', '카페'],
     tips: [
-      { title: '커피 줄이기', value: '+6만원', tone: 'good', text: '일주일에 커피 3잔 덜 마시면 한 달 약 6만원이 남아요!', needs: 6 },
+      { title: '커피 줄이기', value: '+6만원', tone: 'good', text: '일주일에 커피 3잔 덜 마시면 한 달 약 6만원이 남아요!', needs: 60000 },
       { title: '텀블러 챙기기', value: '할인 받기', text: '텀블러를 챙기면 깎아 주는 곳이 많아요' },
     ],
   },
   {
     words: ['식비', '배달', '외식', '음식', '밥'],
     tips: [
-      { title: '배달 줄이기', value: '+8만원', tone: 'good', text: '배달 4번 덜 시키면 한 달 8만원이 남아요!', needs: 8 },
+      { title: '배달 줄이기', value: '+8만원', tone: 'good', text: '배달 4번 덜 시키면 한 달 8만원이 남아요!', needs: 80000 },
       { title: '장보기', value: '목록 먼저', text: '살 것만 적어 가도 충동구매가 줄어요' },
     ],
   },
   {
     words: ['교통', '택시', '주유', '차량'],
     tips: [
-      { title: '택시 대신 버스', value: '+1만원', tone: 'good', text: '택시 1번 덜 타면 대중교통 4번 탈 수 있어요!', needs: 1 },
+      { title: '택시 대신 버스', value: '+1만원', tone: 'good', text: '택시 1번 덜 타면 대중교통 4번 탈 수 있어요!', needs: 10000 },
       { title: '교통비 환급', value: '카드 확인', text: 'K-패스로 교통비를 돌려받을 수 있는지 확인해 보세요' },
     ],
   },
   {
     words: ['사치', '여가', '쇼핑', '문화', '취미', '구독', '게임'],
     tips: [
-      { title: '구독 정리', value: '1년 +12만원', tone: 'good', text: '구독 하나만 줄여도 12만원 아낄 수 있어요!', needs: 1 },
+      { title: '구독 정리', value: '1년 +12만원', tone: 'good', text: '구독 하나만 줄여도 12만원 아낄 수 있어요!', needs: 10000 },
       { title: '충동구매 막기', value: '하루 기다리기', text: '하루만 참으면 안 사도 될 게 보여요' },
     ],
   },
@@ -196,23 +192,34 @@ export const getSavingTips = (item) => {
 export const getGoalPlan = (input) => {
   const goal = toAmount(input.goal)
   const left = getLeft(input)
-  if (left >= goal) return { status: 'met', goal, margin: roundAmount(left - goal) }
+  if (left >= goal) return { status: 'met', goal, margin: left - goal }
 
-  const shortfall = roundAmount(goal - left)
+  const shortfall = goal - left
   return { status: shortfall > getVariableTotal(input) ? 'short' : 'need', goal, shortfall }
 }
 
-// 화면의 금액 글 (만원 단위 값). 1조 이상이면 '2조 5,000억원'처럼 조로 묶고, 그보다 작으면 공통 formatMoney 그대로
-const JO = 100000000
-export const formatAmount = (value) => {
-  if (value < 0) return `-${formatAmount(-value)}`
-  if (value < JO) return formatMoney(value)
-  const jo = `${formatNumber(Math.floor(value / JO))}조`
-  const rest = value % JO
-  return rest === 0 ? `${jo}원` : `${jo} ${formatMoney(rest)}`
+// 조, 억, 만, 원으로 끊어 씀 (입력칸 아래 글, 1억 이상 결과 금액): '10억 3천만원', '9조 40억 4999만원', '45만 5000원'
+// 만 자리가 천의 배수면 '3천만'처럼 줄임
+const MAN = 10000
+const EOK = 100000000
+const JO = 1000000000000
+export const formatReadableWon = (value) => {
+  const jo = Math.floor(value / JO)
+  const eok = Math.floor((value % JO) / EOK)
+  const man = Math.floor((value % EOK) / MAN)
+  const rest = value % MAN
+  const manText = man % 1000 === 0 ? `${man / 1000}천만` : `${man}만`
+  const parts = [jo && `${jo}조`, eok && `${eok}억`, man && manText, rest && `${rest}`]
+  return `${parts.filter(Boolean).join(' ') || 0}원`
 }
 
-// 여유 금액처럼 남는 값을 보여 줄 때의 금액 글: 양수에 '+'를 붙임 ('+46만원', '-15만원', '0만원')
+// 화면의 금액 글 (원 단위 값). 1억 미만은 '455,000원', 1억 이상은 위의 끊어 쓰기
+export const formatAmount = (value) => {
+  if (value < 0) return `-${formatAmount(-value)}`
+  return value < EOK ? `${formatNumber(value)}원` : formatReadableWon(value)
+}
+
+// 여유 금액처럼 남는 값을 보여 줄 때의 금액 글: 양수에 '+'를 붙임 ('+460,000원', '-150,000원', '0원')
 export const formatSigned = (value) => (value > 0 ? `+${formatAmount(value)}` : formatAmount(value))
 
 const marginText = (margin) => (margin > 0 ? `${formatAmount(margin)} 여유가 있어요` : '목표에 딱 맞아요')

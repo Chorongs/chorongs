@@ -11,6 +11,7 @@ import { formatWonReadable } from '../../utils/format'
 // error: 서버가 400으로 돌려준 문구
 // capMessage: 주면 max를 넘는 값은 아예 입력되지 않고, 넘기려 하면 이 경고를 보여 줌 (대출 비교 빌릴 금액)
 // trailing: 칸 끝(단위 뒤)에 붙일 내용 (소비 습관 항목 지우기 버튼)
+// formatReadable: showReadable 글의 형식을 바꿀 때 (안 주면 formatWonReadable. 소비 습관은 조 단위가 있는 형식)
 const Wrap = styled.div`
   display: flex;
   flex-direction: column;
@@ -149,6 +150,7 @@ function NumberField({
   placeholder,
   error,
   trailing,
+  formatReadable = formatWonReadable,
 }) {
   const inputId = useId()
   const errorId = useId()
@@ -216,7 +218,7 @@ function NumberField({
         {unit && <Unit>{unit}</Unit>}
         {trailing}
       </Box>
-      {isReadableShown && <Readable>{formatWonReadable(number)}</Readable>}
+      {isReadableShown && <Readable>{formatReadable(number)}</Readable>}
       {quickValues.length > 0 && (
         <Quick>
           {quickValues.map((quick) => (

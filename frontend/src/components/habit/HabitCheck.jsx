@@ -5,9 +5,9 @@ import useUiStore from '../../store/useUiStore'
 import { Chip, FormField, FormLabel, Panel, SegmentedFull } from '../../styles/common'
 import {
   AMOUNT_CAP_MESSAGE,
-  AMOUNT_DECIMALS,
   capInput,
   formatAmount,
+  formatReadableWon,
   formatSigned,
   getBreakdown,
   getFixedItems,
@@ -22,7 +22,6 @@ import {
   MAX_AMOUNT,
   MAX_ITEMS,
   MIN_AMOUNT,
-  roundAmount,
   sumOf,
 } from '../../utils/habit'
 import Medal from '../common/Medal'
@@ -44,28 +43,28 @@ const LOAN_OPTIONS = [
   { value: false, label: '대출 없어요' },
 ]
 
-// 예시 값 (만원): 고정지출 [이름, 금액, 이름 고정 종류], 비고정지출 [이름, 금액]
+// 예시 값 (원): 고정지출 [이름, 금액, 이름 고정 종류], 비고정지출 [이름, 금액]
 const PRESETS = {
   base: {
     hasLoan: true,
-    income: 280,
+    income: 2800000,
     goal: '',
-    fixed: [['관리비', 7], ['통신비', 5], ['월세', 40], ['대출 상환', 35, 'loan'], ['저축', 25, 'save']],
-    variable: [['식비', 40], ['교통', 8], ['사치·여가', 15], ['기타', 8]],
+    fixed: [['관리비', 70000], ['통신비', 50000], ['월세', 400000], ['대출 상환', 350000, 'loan'], ['저축', 250000, 'save']],
+    variable: [['식비', 400000], ['교통', 80000], ['사치·여가', 150000], ['기타', 80000]],
   },
   rookie: {
     hasLoan: true,
-    income: 250,
-    goal: 30,
-    fixed: [['월세', 45], ['관리비', 7.5], ['통신비', 5.5], ['보험', 4.8], ['대출 상환', 20, 'loan'], ['저축', 30, 'save']],
-    variable: [['식비', 44.5], ['교통', 9.5], ['사치·여가', 25], ['기타', 10]],
+    income: 2500000,
+    goal: 300000,
+    fixed: [['월세', 450000], ['관리비', 75000], ['통신비', 55000], ['보험', 48000], ['대출 상환', 200000, 'loan'], ['저축', 300000, 'save']],
+    variable: [['식비', 445000], ['교통', 95000], ['사치·여가', 250000], ['기타', 100000]],
   },
   solo: {
     hasLoan: false,
-    income: 120,
-    goal: 10,
-    fixed: [['월세', 35], ['관리비', 4.5], ['통신비', 3.8], ['대출 상환', '', 'loan'], ['저축', 5, 'save']],
-    variable: [['식비', 34.5], ['교통', 5.5], ['사치·여가', 12], ['기타', 5]],
+    income: 1200000,
+    goal: 100000,
+    fixed: [['월세', 350000], ['관리비', 45000], ['통신비', 38000], ['대출 상환', '', 'loan'], ['저축', 50000, 'save']],
+    variable: [['식비', 345000], ['교통', 55000], ['사치·여가', 120000], ['기타', 50000]],
   },
   empty: {
     hasLoan: true,
@@ -119,6 +118,9 @@ const Top = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+  & input {
+    padding: 0 10px;
+  }
   /* 아주 좁은 휴대폰: 10조원(1,000,000,000)이 잘리지 않게 이름 칸 여백과 숫자를 줄임 */
   @media (max-width: 379px) {
     & div:has(> input) > label {
@@ -183,9 +185,12 @@ const GrandTotal = styled.div`
   font-size: var(--fs-md);
   font-weight: 800;
   & > b {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-family: var(--f-num);
     font-size: var(--fs-h4);
     font-weight: 900;
+    text-align: right;
   }
   @media (max-width: 899px) {
     padding: 18px;
@@ -287,7 +292,7 @@ const Donut = styled.div`
     font-size: var(--fs-sm);
     font-weight: 700;
   }
-  /* 긴 금액('99,999억 9,999만원')은 구멍 안에서 두 줄로 */
+  /* 긴 금액('9조9999억9999만원')은 구멍 안에서 두 줄로 */
   & > p > b {
     max-width: 130px;
     color: var(--ink);
@@ -438,7 +443,7 @@ const LegendButton = styled.button`
     font-weight: 600;
     white-space: nowrap;
   }
-  /* 금액은 항상 한 줄 ('9조 9,999억 9,850만원') */
+  /* 금액은 항상 한 줄 ('9조9999억9999만원') */
   & > b {
     margin-left: auto;
     color: ${({ $isShort }) => ($isShort ? 'var(--bad)' : 'inherit')};
@@ -724,9 +729,9 @@ function HabitCheck() {
     showToast(key === 'empty' ? '입력값을 비웠어요' : `${label}로 채웠어요. 내 상황에 맞게 고쳐 보세요`)
   }
 
-  // 목표 남는 돈은 1만원 이상 꼭 입력 (없으면 결과를 보여 주지 않음)
+  // 목표 남는 돈은 1,000원 이상 꼭 입력 (없으면 결과를 보여 주지 않음)
   const goal = toAmount(input.goal)
-  const hasGoal = goal >= 1
+  const hasGoal = goal >= MIN_AMOUNT
   const fixedTotal = getFixedTotal(input)
   const variableTotal = getVariableTotal(input)
   const goalPlan = getGoalPlan(input)
@@ -796,11 +801,12 @@ function HabitCheck() {
           <NumberField
             isLabelInside
             label="월 실수령액"
-            unit="만원"
+            unit="원"
             hasComma
+            showReadable
+            formatReadable={formatReadableWon}
             placeholder="0"
             min={MIN_AMOUNT}
-            decimals={AMOUNT_DECIMALS}
             max={MAX_AMOUNT}
             capMessage={AMOUNT_CAP_MESSAGE}
             value={input.income}
@@ -809,14 +815,15 @@ function HabitCheck() {
           <NumberField
             isLabelInside
             label="목표 남는 돈"
-            unit="만원"
+            unit="원"
             hasComma
-            placeholder="예: 50"
-            decimals={AMOUNT_DECIMALS}
+            showReadable
+            formatReadable={formatReadableWon}
+            placeholder="예: 500,000"
             max={MAX_AMOUNT}
             capMessage={AMOUNT_CAP_MESSAGE}
             value={input.goal}
-            error={hasGoal ? '' : '목표 남는 돈을 1만원 이상 입력해 주세요'}
+            error={hasGoal ? '' : '목표 남는 돈을 1,000원 이상 입력해 주세요'}
             onChange={(goal) => handleChange({ goal })}
           />
         </Top>
@@ -856,13 +863,13 @@ function HabitCheck() {
           />
           <GrandTotal>
             <span>총 지출 합계</span>
-            <b>{formatAmount(roundAmount(fixedTotal + variableTotal))}</b>
+            <b>{formatAmount(fixedTotal + variableTotal)}</b>
           </GrandTotal>
         </Columns>
       </Form>
 
       <Result>
-        {!hasGoal && <NeedGoal>목표 남는 돈을 1만원 이상 입력하면 결과를 보여 드려요.</NeedGoal>}
+        {!hasGoal && <NeedGoal>목표 남는 돈을 1,000원 이상 입력하면 결과를 보여 드려요.</NeedGoal>}
         {hasGoal && (
           <>
         <section>
