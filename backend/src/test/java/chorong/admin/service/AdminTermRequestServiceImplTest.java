@@ -48,19 +48,30 @@ class AdminTermRequestServiceImplTest {
 	}
 
 	@Test
-	void 목록은_요청_많은_순_다음_마지막_요청_최신순으로_20건씩_요청() {
-		// Given
-		when(termRequestRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
-
-		// When
-		service.getTermRequests(2);
+	void 목록_2쪽은_0부터_센_쪽_번호_1로_요청() {
+		// Given, When
+		Pageable pageable = requestedPage(2);
 
 		// Then
-		ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-		verify(termRequestRepository).findAll(captor.capture());
-		assertEquals(1, captor.getValue().getPageNumber());
-		assertEquals(20, captor.getValue().getPageSize());
-		assertEquals("requestCount: DESC,lastRequestedAt: DESC,requestId: ASC", captor.getValue().getSort().toString());
+		assertEquals(1, pageable.getPageNumber());
+	}
+
+	@Test
+	void 목록은_20건씩_요청() {
+		// Given, When
+		Pageable pageable = requestedPage(2);
+
+		// Then
+		assertEquals(20, pageable.getPageSize());
+	}
+
+	@Test
+	void 목록은_요청_많은_순_다음_마지막_요청_최신순으로_요청() {
+		// Given, When
+		Pageable pageable = requestedPage(2);
+
+		// Then
+		assertEquals("requestCount: DESC,lastRequestedAt: DESC,requestId: ASC", pageable.getSort().toString());
 	}
 
 	@Test
@@ -81,19 +92,26 @@ class AdminTermRequestServiceImplTest {
 
 	@Test
 	void 사전_용어와_띄어쓰기_대소문자만_다르면_사전에_있음() {
-		// Given: 사전 용어 'LTV 비율', 요청 단어 'ltv비율'과 '거치기간'
-		when(helpContentRepository.findByHelpTypeOrderByHelpNoAsc(HelpType.TERM))
-				.thenReturn(List.of(HelpContent.builder().helpType(HelpType.TERM).title("LTV 비율").build()));
-		TermRequest same = TermRequest.builder().requestId(1L).termWord("ltv비율").requestCount(2).build();
-		TermRequest other = TermRequest.builder().requestId(2L).termWord("거치기간").requestCount(1).build();
-		when(termRequestRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(same, other)));
+		// Given: 사전 용어 'LTV 비율', 요청 단어 'ltv비율'
+		givenDictionaryAndRequest("ltv비율");
 
 		// When
 		PageInfo<TermRequestResponseDTO> result = service.getTermRequests(1);
 
 		// Then
 		assertTrue(result.getList().get(0).isInDictionary());
-		assertFalse(result.getList().get(1).isInDictionary());
+	}
+
+	@Test
+	void 사전에_없는_단어는_사전에_없음() {
+		// Given: 사전 용어 'LTV 비율', 요청 단어 '거치기간'
+		givenDictionaryAndRequest("거치기간");
+
+		// When
+		PageInfo<TermRequestResponseDTO> result = service.getTermRequests(1);
+
+		// Then
+		assertFalse(result.getList().get(0).isInDictionary());
 	}
 
 	@Test
@@ -103,6 +121,14 @@ class AdminTermRequestServiceImplTest {
 
 		// Then
 		assertEquals(ErrorCode.INVALID_INPUT, exception.getErrorCode());
+	}
+
+	@Test
+	void 쪽_번호가_0이면_요청_목록을_조회하지_않는다() {
+		// Given, When
+		assertThrows(BusinessException.class, () -> service.getTermRequests(0));
+
+		// Then
 		verifyNoInteractions(termRequestRepository);
 	}
 
@@ -116,5 +142,22 @@ class AdminTermRequestServiceImplTest {
 
 		// Then
 		verify(termRequestRepository).deleteAllByIdInBatch(List.of(3L, 5L));
+	}
+
+	// page쪽 목록을 부르고 Repository에 넘어간 쪽 정보를 꺼냄
+	private Pageable requestedPage(int page) {
+		when(termRequestRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+		service.getTermRequests(page);
+		ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+		verify(termRequestRepository).findAll(captor.capture());
+		return captor.getValue();
+	}
+
+	// 사전 용어 'LTV 비율' 1개 + 요청 단어 1줄
+	private void givenDictionaryAndRequest(String termWord) {
+		when(helpContentRepository.findByHelpTypeOrderByHelpNoAsc(HelpType.TERM))
+				.thenReturn(List.of(HelpContent.builder().helpType(HelpType.TERM).title("LTV 비율").build()));
+		TermRequest row = TermRequest.builder().requestId(1L).termWord(termWord).requestCount(1).build();
+		when(termRequestRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(row)));
 	}
 }

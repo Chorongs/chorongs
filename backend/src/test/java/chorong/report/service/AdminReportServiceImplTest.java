@@ -152,6 +152,37 @@ class AdminReportServiceImplTest {
 	}
 
 	@Test
+	void 문제_없음에_온_숨김_유지는_무시하고_다시_보인다() {
+		// Given: 정보 수정이 아닌데 keepHidden true가 옴
+		givenProduct(ProductStatus.HIDDEN);
+		givenReceived(1);
+		givenHandled(1);
+
+		// When
+		service.handleReport(ADMIN_ID, PRODUCT_ID,
+				new ReportHandleRequestDTO(ReportResult.OK, null, true, LAST_REPORT_ID));
+
+		// Then
+		verify(adminProductService).changeStatus(PRODUCT_ID, ProductStatus.HIDDEN, ProductStatus.ON, ADMIN_ID, null);
+	}
+
+	@Test
+	void 신고를_완료한_뒤_상품_상태를_못_바꾸면_409() {
+		// Given: 신고는 완료됐지만 그사이 상품 상태가 바뀌어 조건부 UPDATE가 0줄
+		givenProduct(ProductStatus.HIDDEN);
+		givenReceived(1);
+		givenHandled(1);
+		when(adminProductService.changeStatus(anyLong(), any(), any(), any(), any())).thenReturn(false);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class,
+				() -> service.handleReport(ADMIN_ID, PRODUCT_ID, request(ReportResult.OK)));
+
+		// Then
+		assertEquals(ErrorCode.CONFLICT, e.getErrorCode());
+	}
+
+	@Test
 	void 정보_수정에_숨김_유지를_끄면_다시_보인다() {
 		// Given
 		givenProduct(ProductStatus.HIDDEN);
@@ -312,28 +343,22 @@ class AdminReportServiceImplTest {
 	}
 
 	// 목록 한 쪽: 상품 1개 + 그 상품의 신고들
-	private void givenListReports(LoanReport... reports) {
-		when(loanReportRepository.findReportedProductIds(anyInt(), any(), any(), anyLong(), anyLong(), any()))
-				.thenReturn(new PageImpl<>(List.of(PRODUCT_ID)));
-		LoanProduct product = mock(LoanProduct.class);
-		when(product.getProductId()).thenReturn(PRODUCT_ID);
-		when(loanProductRepository.findAllById(List.of(PRODUCT_ID))).thenReturn(List.of(product));
-		when(loanReportRepository.findByProductIdIn(List.of(PRODUCT_ID))).thenReturn(List.of(reports));
+	@Test
+	void 상품_열기에서_정상_회원은_회원_번호를_보인다() {
+		// Given: 신고한 회원 7번이 정상(member_status 1)
+		givenDetailReportBy(7L, 1);
+
+		// When
+		AdminReportDetailResponseDTO detail = service.getReport(PRODUCT_ID);
+
+		// Then
+		assertEquals(7L, detail.getReports().get(0).getMemberId());
 	}
 
 	@Test
 	void 상품_열기에서_탈퇴_회원은_회원_번호가_null() {
 		// Given: 신고한 회원 7번이 탈퇴(member_status 0)
-		when(loanProductRepository.findById(PRODUCT_ID)).thenReturn(Optional.of(mock(LoanProduct.class)));
-		LoanReport report = LoanReport.builder().reportId(1L).productId(PRODUCT_ID).memberId(7L)
-				.reportType(ReportType.RATE_ERROR).reportStatus(ReportStatus.RECEIVED).createdAt(LocalDateTime.now())
-				.build();
-		when(loanReportRepository.findByProductIdAndReportStatusOrderByReportIdAsc(PRODUCT_ID, ReportStatus.RECEIVED))
-				.thenReturn(List.of(report));
-		Member withdrawn = mock(Member.class);
-		when(withdrawn.getMemberId()).thenReturn(7L);
-		when(withdrawn.getMemberStatus()).thenReturn(0);
-		when(memberRepository.findAllById(any())).thenReturn(List.of(withdrawn));
+		givenDetailReportBy(7L, 0);
 
 		// When
 		AdminReportDetailResponseDTO detail = service.getReport(PRODUCT_ID);
@@ -392,5 +417,29 @@ class AdminReportServiceImplTest {
 	private void givenHandled(int count) {
 		when(loanReportRepository.handleReceived(eq(PRODUCT_ID), eq(LAST_REPORT_ID), any(), any(), any(), any(),
 				any(), any())).thenReturn(count);
+	}
+
+	// 목록 한 쪽에 상품 1개, 그 상품의 신고들
+	private void givenListReports(LoanReport... reports) {
+		when(loanReportRepository.findReportedProductIds(anyInt(), any(), any(), anyLong(), anyLong(), any()))
+				.thenReturn(new PageImpl<>(List.of(PRODUCT_ID)));
+		LoanProduct product = mock(LoanProduct.class);
+		when(product.getProductId()).thenReturn(PRODUCT_ID);
+		when(loanProductRepository.findAllById(List.of(PRODUCT_ID))).thenReturn(List.of(product));
+		when(loanReportRepository.findByProductIdIn(List.of(PRODUCT_ID))).thenReturn(List.of(reports));
+	}
+
+	// 상품 열기: 미처리 신고 1건, 신고한 회원의 상태 (1 정상, 0 탈퇴)
+	private void givenDetailReportBy(Long memberId, int memberStatus) {
+		when(loanProductRepository.findById(PRODUCT_ID)).thenReturn(Optional.of(mock(LoanProduct.class)));
+		LoanReport report = LoanReport.builder().reportId(1L).productId(PRODUCT_ID).memberId(memberId)
+				.reportType(ReportType.RATE_ERROR).reportStatus(ReportStatus.RECEIVED).createdAt(LocalDateTime.now())
+				.build();
+		when(loanReportRepository.findByProductIdAndReportStatusOrderByReportIdAsc(PRODUCT_ID, ReportStatus.RECEIVED))
+				.thenReturn(List.of(report));
+		Member member = mock(Member.class);
+		when(member.getMemberId()).thenReturn(memberId);
+		when(member.getMemberStatus()).thenReturn(memberStatus);
+		when(memberRepository.findAllById(any())).thenReturn(List.of(member));
 	}
 }

@@ -63,7 +63,7 @@ class ReportServiceImplTest {
 	}
 
 	@Test
-	void 기타인데_내용이_공백뿐이면_400이고_저장하지_않는다() {
+	void 기타인데_내용이_공백뿐이면_400() {
 		// Given
 		givenProduct(ProductStatus.ON);
 
@@ -73,6 +73,18 @@ class ReportServiceImplTest {
 
 		// Then
 		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
+	}
+
+	@Test
+	void 기타인데_내용이_공백뿐이면_저장하지_않는다() {
+		// Given
+		givenProduct(ProductStatus.ON);
+
+		// When
+		assertThrows(BusinessException.class,
+				() -> service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.ETC, "   ")));
+
+		// Then
 		verify(loanReportRepository, never()).save(any());
 	}
 
@@ -163,6 +175,19 @@ class ReportServiceImplTest {
 
 		// Then
 		assertEquals(ErrorCode.ALREADY_REPORTED, e.getErrorCode());
+	}
+
+	@Test
+	void 같은_사람이_이미_신고했으면_저장하지_않는다() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		when(loanReportRepository.existsByReportKeyAndProductId(any(), any())).thenReturn(true);
+
+		// When
+		assertThrows(BusinessException.class, () -> service.saveReport(MEMBER_ID, PRODUCT_ID,
+				new ReportRequestDTO(ReportType.RATE_ERROR, null)));
+
+		// Then
 		verify(loanReportRepository, never()).save(any());
 	}
 

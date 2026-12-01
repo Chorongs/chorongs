@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import chorong.common.dto.LoginMemberDTO;
@@ -40,24 +41,67 @@ class ReportControllerTest {
 
 	@Test
 	void 세션_없이_신고하면_401() throws Exception {
-		// Given, When, Then
-		mockMvc.perform(post("/api/products/1/reports").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"reportType\":\"RATE_ERROR\"}"))
-				.andExpect(status().isUnauthorized());
+		// Given: 세션 없음
+
+		// When, Then
+		reportWithoutSession().andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 세션_없이_신고하면_LOGIN_REQUIRED() throws Exception {
+		// Given: 세션 없음
+
+		// When, Then
+		reportWithoutSession().andExpect(jsonPath("$.code").value("LOGIN_REQUIRED"));
+	}
+
+	@Test
+	void 세션_없이_신고해도_서비스를_부르지_않는다() throws Exception {
+		// Given: 세션 없음
+
+		// When
+		reportWithoutSession();
+
+		// Then
 		verifyNoInteractions(reportService);
 	}
 
 	@Test
 	void 모르는_신고_사유면_400() throws Exception {
-		// Given
-		MockHttpSession session = new MockHttpSession();
-		session.setAttribute(SessionConst.LOGIN_MEMBER, new LoginMemberDTO(7L, "회원", "2000", "01-01"));
+		// Given: 회원 세션, 사유 SPAM (도우미 안에서)
 
 		// When, Then
-		mockMvc.perform(post("/api/products/1/reports").session(session).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"reportType\":\"SPAM\"}"))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+		reportUnknownType().andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 모르는_신고_사유면_INVALID_INPUT() throws Exception {
+		// Given: 회원 세션, 사유 SPAM (도우미 안에서)
+
+		// When, Then
+		reportUnknownType().andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+	}
+
+	@Test
+	void 모르는_신고_사유면_서비스를_부르지_않는다() throws Exception {
+		// Given: 회원 세션, 사유 SPAM (도우미 안에서)
+
+		// When
+		reportUnknownType();
+
+		// Then
 		verifyNoInteractions(reportService);
+	}
+
+	private ResultActions reportWithoutSession() throws Exception {
+		return mockMvc.perform(post("/api/products/1/reports").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"reportType\":\"RATE_ERROR\"}"));
+	}
+
+	private ResultActions reportUnknownType() throws Exception {
+		MockHttpSession session = new MockHttpSession();
+		session.setAttribute(SessionConst.LOGIN_MEMBER, new LoginMemberDTO(7L, "회원", "2000", "01-01"));
+		return mockMvc.perform(post("/api/products/1/reports").session(session).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"reportType\":\"SPAM\"}"));
 	}
 }

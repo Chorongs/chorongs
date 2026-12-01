@@ -223,6 +223,16 @@ def test_compare_다시_게시한_상품이_종료일_지나_빠졌으면_REMOVE
     assert items == []
 
 
+def test_compare_다시_게시한_뒤_종료일이_다시_채워진_상품은_종료일_지나_빠지면_REMOVE():
+    # Given: 다시 게시했지만 그 뒤 반영으로 출처 종료일이 다시 들어감 (관리자 확인이 끝난 상태)
+    existing = [_existing(disclose_end=datetime(2026, 10, 31))]
+    expired = [_product(disclose_end=date(2026, 10, 31))]
+    # When
+    items = compare(existing, [], ["FSS"], expired, {1})
+    # Then
+    assert items[0]["diff_type"] == "REMOVE"
+
+
 def test_compare_다시_게시한_적_없는_상품은_종료일_지나_빠지면_REMOVE():
     # Given
     existing = [_existing(disclose_end=None)]

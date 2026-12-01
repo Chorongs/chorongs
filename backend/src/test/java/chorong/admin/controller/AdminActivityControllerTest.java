@@ -4,6 +4,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDateTime;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import chorong.admin.entity.Admin;
@@ -49,24 +51,69 @@ class AdminActivityControllerTest {
 
 	@Test
 	void 세션_없이_활동_기록을_부르면_401() throws Exception {
-		// Given, When, Then
-		mockMvc.perform(get("/api/admin/admins/activities"))
-				.andExpect(status().isUnauthorized());
+		// Given: 세션 없음
+
+		// When, Then
+		activitiesWithoutSession().andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 세션_없이_활동_기록을_부르면_LOGIN_REQUIRED() throws Exception {
+		// Given: 세션 없음
+
+		// When, Then
+		activitiesWithoutSession().andExpect(jsonPath("$.code").value("LOGIN_REQUIRED"));
+	}
+
+	@Test
+	void 세션_없이_활동_기록을_불러도_서비스를_부르지_않는다() throws Exception {
+		// Given: 세션 없음
+
+		// When
+		activitiesWithoutSession();
+
+		// Then
 		verifyNoInteractions(adminActivityService);
 	}
 
 	@Test
 	void 관리자_역할로_활동_기록_CSV를_부르면_403() throws Exception {
-		// Given: 정상 관리자(MANAGER) 세션
+		// Given: 정상 관리자(MANAGER) 세션 (도우미 안에서)
+
+		// When, Then
+		exportAsManager().andExpect(status().isForbidden());
+	}
+
+	@Test
+	void 관리자_역할로_활동_기록_CSV를_부르면_FORBIDDEN() throws Exception {
+		// Given: 정상 관리자(MANAGER) 세션 (도우미 안에서)
+
+		// When, Then
+		exportAsManager().andExpect(jsonPath("$.code").value("FORBIDDEN"));
+	}
+
+	@Test
+	void 관리자_역할로_활동_기록_CSV를_불러도_서비스를_부르지_않는다() throws Exception {
+		// Given: 정상 관리자(MANAGER) 세션 (도우미 안에서)
+
+		// When
+		exportAsManager();
+
+		// Then
+		verifyNoInteractions(adminActivityService);
+	}
+
+	private ResultActions activitiesWithoutSession() throws Exception {
+		return mockMvc.perform(get("/api/admin/admins/activities"));
+	}
+
+	// 정상 관리자(MANAGER, DB에도 정상) 세션으로 활동 기록 CSV 요청 (승인권자만 됨)
+	private ResultActions exportAsManager() throws Exception {
 		MockHttpSession session = new MockHttpSession();
 		session.setAttribute(SessionConst.LOGIN_ADMIN,
 				new LoginAdminDTO(3L, "관리자", AdminRole.MANAGER, LocalDateTime.now()));
 		when(adminRepository.findById(3L)).thenReturn(Optional.of(Admin.builder().adminId(3L)
 				.adminRole(AdminRole.MANAGER).adminStatus(AdminStatus.ACTIVE).build()));
-
-		// When, Then
-		mockMvc.perform(get("/api/admin/admins/activities/export").session(session))
-				.andExpect(status().isForbidden());
-		verifyNoInteractions(adminActivityService);
+		return mockMvc.perform(get("/api/admin/admins/activities/export").session(session));
 	}
 }

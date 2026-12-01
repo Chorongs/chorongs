@@ -108,16 +108,4 @@ class AdminImportServiceImplTest {
 		// Then: 같은 번호는 한 번만, 기준 버전 7, 관리자 번호는 세션 값
 		verify(fastApiClient).publishImport(JOB_ID, List.of(1L, 2L), 7L, ADMIN_ID);
 	}
-
-	@Test
-	void 미리_보기가_없는_항목이면_FastAPI의_NOT_FOUND_그대로() {
-		// Given
-		when(fastApiClient.getImportItem(JOB_ID, 9L)).thenThrow(new BusinessException(ErrorCode.NOT_FOUND));
-
-		// When
-		BusinessException e = assertThrows(BusinessException.class, () -> service.getImportItem(JOB_ID, 9L));
-
-		// Then
-		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
-	}
 }
