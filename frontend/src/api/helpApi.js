@@ -38,7 +38,6 @@ export async function postFeedback({ type, targetKey, vote, cancel }) {
 }
 
 // 내가 누른 평가 전체 (회원 전용): [{ type, targetKey, vote }]
-// TODO(HELP-06, CHORONG-62 장재영): 서버에 아직 없음. 요청서(63-백엔드_요청서)대로 만든 것이라 서버가 올라오면 주소, 모양 확인
 export async function getMyFeedback() {
   const response = await api.get('/api/me/help-feedback')
   return response.data.data
