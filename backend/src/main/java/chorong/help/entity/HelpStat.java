@@ -40,7 +40,6 @@ public class HelpStat {
 
     public void requestUnhelpfulCount(int count, boolean cancel) {
         if(!cancel) {
-
             this.unhelpfulCount+=count;
         }else {
             if(this.unhelpfulCount <= 0) {

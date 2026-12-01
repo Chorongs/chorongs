@@ -3,6 +3,7 @@
 --DROP TABLE import_job             CASCADE CONSTRAINTS PURGE;
 --DROP TABLE term_request           CASCADE CONSTRAINTS PURGE;
 --DROP TABLE help_question          CASCADE CONSTRAINTS PURGE;
+--DROP TABLE help_vote              CASCADE CONSTRAINTS PURGE;
 --DROP TABLE help_stat              CASCADE CONSTRAINTS PURGE;
 --DROP TABLE help_content           CASCADE CONSTRAINTS PURGE;
 --DROP TABLE product_snapshot       CASCADE CONSTRAINTS PURGE;
@@ -37,24 +38,24 @@
 -- 1. 회원 (소셜 계정 1개 = 회원 1명. 계정 통합 기능 없음)
 -- ============================================================
 CREATE TABLE member (
-    member_id        NUMBER GENERATED ALWAYS AS IDENTITY,
-    login_type       VARCHAR2(10),
-    social_id        VARCHAR2(100),
-    member_nickname  VARCHAR2(50 CHAR)  NOT NULL,
-    birth_year       VARCHAR2(4),
-    birth_day        VARCHAR2(5),
-    member_status    NUMBER(1)          DEFAULT 1       NOT NULL,
-    terms_agreed_at  DATE,                                                 
-    created_at       DATE               DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_member            PRIMARY KEY (member_id),
-    CONSTRAINT uq_member_social     UNIQUE (login_type, social_id),
-    CONSTRAINT ck_member_login_type CHECK (login_type IN ('KAKAO','NAVER')),
-    CONSTRAINT ck_member_status     CHECK (member_status IN (0,1)),
+                        member_id        NUMBER GENERATED ALWAYS AS IDENTITY,
+                        login_type       VARCHAR2(10),
+                        social_id        VARCHAR2(100),
+                        member_nickname  VARCHAR2(50 CHAR)  NOT NULL,
+                        birth_year       VARCHAR2(4),
+                        birth_day        VARCHAR2(5),
+                        member_status    NUMBER(1)          DEFAULT 1       NOT NULL,
+                        terms_agreed_at  DATE,
+                        created_at       DATE               DEFAULT SYSDATE NOT NULL,
+                        CONSTRAINT pk_member            PRIMARY KEY (member_id),
+                        CONSTRAINT uq_member_social     UNIQUE (login_type, social_id),
+                        CONSTRAINT ck_member_login_type CHECK (login_type IN ('KAKAO','NAVER')),
+                        CONSTRAINT ck_member_status     CHECK (member_status IN (0,1)),
     -- 정상 회원은 소셜 식별값 필수, 탈퇴 회원은 둘 다 비움
-    CONSTRAINT ck_member_social     CHECK (
-           (member_status = 1 AND login_type IS NOT NULL AND social_id IS NOT NULL)
-        OR (member_status = 0 AND login_type IS NULL     AND social_id IS NULL)
-    )
+                        CONSTRAINT ck_member_social     CHECK (
+                            (member_status = 1 AND login_type IS NOT NULL AND social_id IS NOT NULL)
+                                OR (member_status = 0 AND login_type IS NULL     AND social_id IS NULL)
+                            )
 );
 
 COMMENT ON TABLE  member IS '회원 (서비스 안의 회원 정보 + 소셜 로그인 식별값). 소셜 계정 1개 = 회원 1명이며, 같은 사람이 다른 소셜로 로그인하면 별개 회원으로 취급(계정 통합 없음). 탈퇴해도 행은 남기고 member_status=0 으로 표시';
@@ -74,24 +75,24 @@ COMMENT ON COLUMN member.created_at      IS '가입일시 (SYSDATE)';
 -- 2. 관리자 / 관리자 인증 토큰
 -- ============================================================
 CREATE TABLE admin (
-    admin_id       NUMBER GENERATED ALWAYS AS IDENTITY,
-    admin_email    VARCHAR2(320),                                           
-    admin_name     VARCHAR2(40 CHAR),                                       
-    admin_role     VARCHAR2(10)   DEFAULT 'MANAGER' NOT NULL,               
-    admin_status   VARCHAR2(10)   DEFAULT 'PENDING' NOT NULL,               
-    fail_count     NUMBER(1)      DEFAULT 0         NOT NULL,              
-    locked_until   DATE,
-    approved_by    NUMBER,                                                  
-    requested_at   DATE           DEFAULT SYSDATE   NOT NULL,               
-    approved_at    DATE,                                                   
-    last_login_at  DATE,                                                   
-    removed_at     DATE,                                                    
-    CONSTRAINT pk_admin          PRIMARY KEY (admin_id),
-    CONSTRAINT uq_admin_email    UNIQUE (admin_email),
-    CONSTRAINT ck_admin_role     CHECK (admin_role IN ('APPROVER','MANAGER')),
-    CONSTRAINT ck_admin_status   CHECK (admin_status IN ('PENDING','ACTIVE','REMOVED')),
-    CONSTRAINT ck_admin_fail     CHECK (fail_count BETWEEN 0 AND 5),
-    CONSTRAINT fk_admin_approver FOREIGN KEY (approved_by) REFERENCES admin (admin_id)
+                       admin_id       NUMBER GENERATED ALWAYS AS IDENTITY,
+                       admin_email    VARCHAR2(320),
+                       admin_name     VARCHAR2(40 CHAR),
+                       admin_role     VARCHAR2(10)   DEFAULT 'MANAGER' NOT NULL,
+                       admin_status   VARCHAR2(10)   DEFAULT 'PENDING' NOT NULL,
+                       fail_count     NUMBER(1)      DEFAULT 0         NOT NULL,
+                       locked_until   DATE,
+                       approved_by    NUMBER,
+                       requested_at   DATE           DEFAULT SYSDATE   NOT NULL,
+                       approved_at    DATE,
+                       last_login_at  DATE,
+                       removed_at     DATE,
+                       CONSTRAINT pk_admin          PRIMARY KEY (admin_id),
+                       CONSTRAINT uq_admin_email    UNIQUE (admin_email),
+                       CONSTRAINT ck_admin_role     CHECK (admin_role IN ('APPROVER','MANAGER')),
+                       CONSTRAINT ck_admin_status   CHECK (admin_status IN ('PENDING','ACTIVE','REMOVED')),
+                       CONSTRAINT ck_admin_fail     CHECK (fail_count BETWEEN 0 AND 5),
+                       CONSTRAINT fk_admin_approver FOREIGN KEY (approved_by) REFERENCES admin (admin_id)
 );
 
 COMMENT ON TABLE  admin IS '관리자 계정. 가입 신청 → 승인권자 승인. 관리자가 0명이면 첫 가입자가 자동으로 승인권자가 됨';
@@ -109,14 +110,14 @@ COMMENT ON COLUMN admin.last_login_at IS '마지막 로그인 일시';
 COMMENT ON COLUMN admin.removed_at    IS '탈퇴 일시';
 
 CREATE TABLE admin_token (
-    token_id       NUMBER GENERATED ALWAYS AS IDENTITY,
-    admin_id       NUMBER        NOT NULL,
-    token_hash     VARCHAR2(64)  NOT NULL,
-    used_yn        CHAR(1)       DEFAULT 'N'     NOT NULL,
-    token_history  DATE          DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_token        PRIMARY KEY (token_id),
-    CONSTRAINT ck_token_used   CHECK (used_yn IN ('Y','N')),
-    CONSTRAINT fk_token_admin  FOREIGN KEY (admin_id) REFERENCES admin (admin_id)
+                             token_id       NUMBER GENERATED ALWAYS AS IDENTITY,
+                             admin_id       NUMBER        NOT NULL,
+                             token_hash     VARCHAR2(64)  NOT NULL,
+                             used_yn        CHAR(1)       DEFAULT 'N'     NOT NULL,
+                             token_history  DATE          DEFAULT SYSDATE NOT NULL,
+                             CONSTRAINT pk_token        PRIMARY KEY (token_id),
+                             CONSTRAINT ck_token_used   CHECK (used_yn IN ('Y','N')),
+                             CONSTRAINT fk_token_admin  FOREIGN KEY (admin_id) REFERENCES admin (admin_id)
 );
 
 COMMENT ON TABLE  admin_token IS '관리자 로그인 토큰';
@@ -131,56 +132,56 @@ COMMENT ON COLUMN admin_token.token_history IS '발급일시 (SYSDATE). 2시간 
 -- 3. 대출 상품 / 태그 / 상품 태그 / 상품 금리
 -- ============================================================
 CREATE TABLE loan_product (
-    product_id         NUMBER GENERATED ALWAYS AS IDENTITY,
-    source             VARCHAR2(10)        NOT NULL,
-    source_code        VARCHAR2(210 CHAR)  NOT NULL,
-    company_name       VARCHAR2(100 CHAR)  NOT NULL,
-    product_name       VARCHAR2(200 CHAR)  NOT NULL,
-    loan_type          VARCHAR2(10)        NOT NULL,                        
-    rate_min           NUMBER(5,2),
-    rate_max           NUMBER(5,2),
-    limit_amount       NUMBER(10),
-    term_max           NUMBER(4),
-    credit_min         NUMBER(4),                                           
-    credit_max         NUMBER(4),                                           
-    age_min            NUMBER(3),                                           
-    age_max            NUMBER(3),                                          
-    income_min         NUMBER(6),                                          
-    income_max         NUMBER(6),                                       
-    income_basis       VARCHAR2(10),                                        
-    income_note        VARCHAR2(500 CHAR),                                  
-    prepay_fee_max     NUMBER(5,2),                                         
-    no_prepay_fee_yn   CHAR(1),                                             
-    online_yn          CHAR(1),                                          
-    policy_yn          CHAR(1),                                       
-    rate_type          VARCHAR2(10),                                       
-    extra_cond         VARCHAR2(1000 CHAR),                                 
-    target_detail      VARCHAR2(100 CHAR),                                 
-    note               VARCHAR2(1000 CHAR),
-    raw_json           CLOB,                                              
-    view_count         NUMBER              DEFAULT 0    NOT NULL,
-    base_date          DATE                NOT NULL,
-    disclose_start     DATE,                                              
-    disclose_end       DATE,                                                
-    product_status     VARCHAR2(10)        DEFAULT 'ON' NOT NULL,           
-    CONSTRAINT pk_loan_product     PRIMARY KEY (product_id),
-    CONSTRAINT uq_loan_source_code UNIQUE (source, loan_type, source_code), 
-    CONSTRAINT ck_loan_source      CHECK (source IN ('KINFA','FSS')),
-    CONSTRAINT ck_loan_type        CHECK (loan_type IN ('CREDIT','RENT','MORTGAGE','BIZ','KINFA')),
-    CONSTRAINT ck_loan_status      CHECK (product_status IN ('ON','CLOSED','HIDDEN')),
-    CONSTRAINT ck_loan_rate        CHECK (rate_min IS NULL OR rate_max IS NULL OR rate_min <= rate_max),
-    CONSTRAINT ck_loan_credit      CHECK (    (credit_min IS NULL OR credit_min BETWEEN 0 AND 1000)
-                                          AND (credit_max IS NULL OR credit_max BETWEEN 0 AND 1000)
-                                          AND (credit_min IS NULL OR credit_max IS NULL OR credit_min <= credit_max)),
-    CONSTRAINT ck_loan_age         CHECK (age_min IS NULL OR age_max IS NULL OR age_min <= age_max),
-    CONSTRAINT ck_loan_income      CHECK (income_min IS NULL OR income_max IS NULL OR income_min <= income_max),
-    CONSTRAINT ck_loan_inc_basis   CHECK (income_basis IN ('SELF','COUPLE','OTHER')),
-    CONSTRAINT ck_loan_prepay      CHECK (prepay_fee_max IS NULL OR prepay_fee_max >= 0),
-    CONSTRAINT ck_loan_noprepay    CHECK (no_prepay_fee_yn IN ('Y','N')),
-    CONSTRAINT ck_loan_online      CHECK (online_yn IN ('Y','N')),
-    CONSTRAINT ck_loan_policy      CHECK (policy_yn IN ('Y','N')),
-    CONSTRAINT ck_loan_rate_type   CHECK (rate_type IN ('FIXED','VARIABLE','BOTH')),
-    CONSTRAINT ck_loan_view_cnt    CHECK (view_count >= 0)
+                              product_id         NUMBER GENERATED ALWAYS AS IDENTITY,
+                              source             VARCHAR2(10)        NOT NULL,
+                              source_code        VARCHAR2(210 CHAR)  NOT NULL,
+                              company_name       VARCHAR2(100 CHAR)  NOT NULL,
+                              product_name       VARCHAR2(200 CHAR)  NOT NULL,
+                              loan_type          VARCHAR2(10)        NOT NULL,
+                              rate_min           NUMBER(5,2),
+                              rate_max           NUMBER(5,2),
+                              limit_amount       NUMBER(10),
+                              term_max           NUMBER(4),
+                              credit_min         NUMBER(4),
+                              credit_max         NUMBER(4),
+                              age_min            NUMBER(3),
+                              age_max            NUMBER(3),
+                              income_min         NUMBER(6),
+                              income_max         NUMBER(6),
+                              income_basis       VARCHAR2(10),
+                              income_note        VARCHAR2(500 CHAR),
+                              prepay_fee_max     NUMBER(5,2),
+                              no_prepay_fee_yn   CHAR(1),
+                              online_yn          CHAR(1),
+                              policy_yn          CHAR(1),
+                              rate_type          VARCHAR2(10),
+                              extra_cond         VARCHAR2(1000 CHAR),
+                              target_detail      VARCHAR2(100 CHAR),
+                              note               VARCHAR2(1000 CHAR),
+                              raw_json           CLOB,
+                              view_count         NUMBER              DEFAULT 0    NOT NULL,
+                              base_date          DATE                NOT NULL,
+                              disclose_start     DATE,
+                              disclose_end       DATE,
+                              product_status     VARCHAR2(10)        DEFAULT 'ON' NOT NULL,
+                              CONSTRAINT pk_loan_product     PRIMARY KEY (product_id),
+                              CONSTRAINT uq_loan_source_code UNIQUE (source, loan_type, source_code),
+                              CONSTRAINT ck_loan_source      CHECK (source IN ('KINFA','FSS')),
+                              CONSTRAINT ck_loan_type        CHECK (loan_type IN ('CREDIT','RENT','MORTGAGE','BIZ','KINFA')),
+                              CONSTRAINT ck_loan_status      CHECK (product_status IN ('ON','CLOSED','HIDDEN')),
+                              CONSTRAINT ck_loan_rate        CHECK (rate_min IS NULL OR rate_max IS NULL OR rate_min <= rate_max),
+                              CONSTRAINT ck_loan_credit      CHECK (    (credit_min IS NULL OR credit_min BETWEEN 0 AND 1000)
+                                  AND (credit_max IS NULL OR credit_max BETWEEN 0 AND 1000)
+                                  AND (credit_min IS NULL OR credit_max IS NULL OR credit_min <= credit_max)),
+                              CONSTRAINT ck_loan_age         CHECK (age_min IS NULL OR age_max IS NULL OR age_min <= age_max),
+                              CONSTRAINT ck_loan_income      CHECK (income_min IS NULL OR income_max IS NULL OR income_min <= income_max),
+                              CONSTRAINT ck_loan_inc_basis   CHECK (income_basis IN ('SELF','COUPLE','OTHER')),
+                              CONSTRAINT ck_loan_prepay      CHECK (prepay_fee_max IS NULL OR prepay_fee_max >= 0),
+                              CONSTRAINT ck_loan_noprepay    CHECK (no_prepay_fee_yn IN ('Y','N')),
+                              CONSTRAINT ck_loan_online      CHECK (online_yn IN ('Y','N')),
+                              CONSTRAINT ck_loan_policy      CHECK (policy_yn IN ('Y','N')),
+                              CONSTRAINT ck_loan_rate_type   CHECK (rate_type IN ('FIXED','VARIABLE','BOTH')),
+                              CONSTRAINT ck_loan_view_cnt    CHECK (view_count >= 0)
 );
 
 COMMENT ON TABLE  loan_product IS '대출 상품 (서민금융진흥원 + 금융감독원 통합)';
@@ -218,13 +219,13 @@ COMMENT ON COLUMN loan_product.disclose_end     IS '공시 종료일. 지나면 
 COMMENT ON COLUMN loan_product.product_status   IS 'ON 게시 / CLOSED 판매 종료 / HIDDEN 숨김. 기본 ON. 관리자(숨김·내림), 신고(자동 숨김), MY(''판매 종료'' 표시)에 사용. ON이 아니면 목록·검색에서 제외';
 
 CREATE TABLE tag (
-    tag_id      NUMBER GENERATED ALWAYS AS IDENTITY,
-    tag_type    VARCHAR2(10)        NOT NULL,
-    tag_value   VARCHAR2(100 CHAR)  NOT NULL,
-    CONSTRAINT pk_tag        PRIMARY KEY (tag_id),
-    CONSTRAINT uq_tag        UNIQUE (tag_type, tag_value),
-    CONSTRAINT ck_tag_type   CHECK (tag_type IN ('TARGET','PURPOSE','AMOUNT','REPAY','SECTOR','COMPANY','REGION','CREDIT')),
-    CONSTRAINT ck_tag_target CHECK (tag_type <> 'TARGET' OR tag_value IN ('제한 없음','저신용/서민','직장인','사업자','청년/학생','특별 지원 대상','기타'))
+                     tag_id      NUMBER GENERATED ALWAYS AS IDENTITY,
+                     tag_type    VARCHAR2(10)        NOT NULL,
+                     tag_value   VARCHAR2(100 CHAR)  NOT NULL,
+                     CONSTRAINT pk_tag        PRIMARY KEY (tag_id),
+                     CONSTRAINT uq_tag        UNIQUE (tag_type, tag_value),
+                     CONSTRAINT ck_tag_type   CHECK (tag_type IN ('TARGET','PURPOSE','AMOUNT','REPAY','SECTOR','COMPANY','REGION','CREDIT')),
+                     CONSTRAINT ck_tag_target CHECK (tag_type <> 'TARGET' OR tag_value IN ('제한 없음','저신용/서민','직장인','사업자','청년/학생','특별 지원 대상','기타'))
 );
 
 COMMENT ON TABLE  tag IS '필터 칩 마스터. (tag_type, tag_value) 조합을 1번만 저장하고 상품과의 연결은 product_tag가 담당. 필터 8개 전용이며 상품 특징은 loan_product 칸에서 서버가 변환해 내려줌. 칩 목록은 이 표에서 가져오되, 건수 0인 칩이 나오지 않도록 product_tag와 조인해 1건 이상인 것만 노출';
@@ -249,13 +250,13 @@ loan_product.company_type을 삭제했으므로 금융권 필터(랭킹 포함)�
 [CREDIT] 신용 무관 / 900 초과 / 801~900 / 701~800 / 601~700 / 600 이하 / 심사 후 결정. 구간 값 5개는 diagnosis_report.credit_band BAND1~5와 같은 구간. 신용 구간 공시가 없는 담보·보증 상품(936개)은 ''심사 후 결정''에 연결.';
 
 CREATE TABLE product_tag (
-    pt_id       NUMBER GENERATED ALWAYS AS IDENTITY,
-    tag_id      NUMBER  NOT NULL,
-    product_id  NUMBER  NOT NULL,
-    CONSTRAINT pk_product_tag  PRIMARY KEY (pt_id),
-    CONSTRAINT uq_product_tag  UNIQUE (product_id, tag_id),
-    CONSTRAINT fk_pt_tag       FOREIGN KEY (tag_id)     REFERENCES tag (tag_id),
-    CONSTRAINT fk_pt_product   FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
+                             pt_id       NUMBER GENERATED ALWAYS AS IDENTITY,
+                             tag_id      NUMBER  NOT NULL,
+                             product_id  NUMBER  NOT NULL,
+                             CONSTRAINT pk_product_tag  PRIMARY KEY (pt_id),
+                             CONSTRAINT uq_product_tag  UNIQUE (product_id, tag_id),
+                             CONSTRAINT fk_pt_tag       FOREIGN KEY (tag_id)     REFERENCES tag (tag_id),
+                             CONSTRAINT fk_pt_product   FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
 );
 
 CREATE INDEX idx_product_tag_lookup ON product_tag (tag_id, product_id);
@@ -266,19 +267,19 @@ COMMENT ON COLUMN product_tag.tag_id     IS '어떤 태그인지 (tag.tag_id). �
 COMMENT ON COLUMN product_tag.product_id IS '어느 상품에 붙은 태그인지 (loan_product.product_id). unique(product_id, tag_id): 같은 상품에 같은 태그 두 번 불가';
 
 CREATE TABLE product_rate (
-    rate_id      NUMBER GENERATED ALWAYS AS IDENTITY,
-    product_id   NUMBER        NOT NULL,
-    rate_kind    VARCHAR2(10)  NOT NULL,
-    rate_key     VARCHAR2(30)  NOT NULL,
-    rate_min     NUMBER(5,2),
-    rate_max     NUMBER(5,2),
-    rate_source  VARCHAR2(10)  NOT NULL,
-    CONSTRAINT pk_product_rate    PRIMARY KEY (rate_id),
-    CONSTRAINT uq_product_rate    UNIQUE (product_id, rate_kind, rate_key),
-    CONSTRAINT ck_prate_kind      CHECK (rate_kind IN ('CREDIT','REPAY','RATE_TYPE')),
-    CONSTRAINT ck_prate_source    CHECK (rate_source IN ('DISCLOSED','ESTIMATED')),
-    CONSTRAINT ck_prate_range     CHECK (rate_min IS NULL OR rate_max IS NULL OR rate_min <= rate_max),
-    CONSTRAINT fk_prate_product   FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
+                              rate_id      NUMBER GENERATED ALWAYS AS IDENTITY,
+                              product_id   NUMBER        NOT NULL,
+                              rate_kind    VARCHAR2(10)  NOT NULL,
+                              rate_key     VARCHAR2(30)  NOT NULL,
+                              rate_min     NUMBER(5,2),
+                              rate_max     NUMBER(5,2),
+                              rate_source  VARCHAR2(10)  NOT NULL,
+                              CONSTRAINT pk_product_rate    PRIMARY KEY (rate_id),
+                              CONSTRAINT uq_product_rate    UNIQUE (product_id, rate_kind, rate_key),
+                              CONSTRAINT ck_prate_kind      CHECK (rate_kind IN ('CREDIT','REPAY','RATE_TYPE')),
+                              CONSTRAINT ck_prate_source    CHECK (rate_source IN ('DISCLOSED','ESTIMATED')),
+                              CONSTRAINT ck_prate_range     CHECK (rate_min IS NULL OR rate_max IS NULL OR rate_min <= rate_max),
+                              CONSTRAINT fk_prate_product   FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
 );
 
 COMMENT ON TABLE  product_rate IS '상품별 구간 금리 (최신 월만 보관). 추천(예상 금리), 상품 상세(신용 구간별 금리)에 사용. 금융감독원 API는 상품 1개에 금리 줄이 여러 개라 loan_product의 rate_min/max만으로 부족';
@@ -291,21 +292,21 @@ COMMENT ON COLUMN product_rate.rate_max    IS '최고 금리 연 %';
 COMMENT ON COLUMN product_rate.rate_source IS 'DISCLOSED 공시 / ESTIMATED 추정 (빈 구간을 이웃 구간 값으로 채운 경우)';
 
 CREATE TABLE product_rate_month (
-    rate_month_id  NUMBER GENERATED ALWAYS AS IDENTITY,
-    dcls_month     VARCHAR2(6)   NOT NULL,
-    product_id     NUMBER        NOT NULL,
-    rate_kind      VARCHAR2(10)  NOT NULL,
-    rate_key       VARCHAR2(30)  NOT NULL,
-    rate_min       NUMBER(5,2),
-    rate_max       NUMBER(5,2),
-    rate_source    VARCHAR2(10)  NOT NULL,
-    CONSTRAINT pk_product_rate_month  PRIMARY KEY (rate_month_id),
-    CONSTRAINT uq_prate_month         UNIQUE (dcls_month, product_id, rate_kind, rate_key),
-    CONSTRAINT ck_prm_month           CHECK (REGEXP_LIKE(dcls_month, '^[0-9]{6}$')),
-    CONSTRAINT ck_prm_kind            CHECK (rate_kind IN ('CREDIT','REPAY','RATE_TYPE')),
-    CONSTRAINT ck_prm_source          CHECK (rate_source IN ('DISCLOSED','ESTIMATED')),
-    CONSTRAINT ck_prm_range           CHECK (rate_min IS NULL OR rate_max IS NULL OR rate_min <= rate_max),
-    CONSTRAINT fk_prm_product         FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
+                                    rate_month_id  NUMBER GENERATED ALWAYS AS IDENTITY,
+                                    dcls_month     VARCHAR2(6)   NOT NULL,
+                                    product_id     NUMBER        NOT NULL,
+                                    rate_kind      VARCHAR2(10)  NOT NULL,
+                                    rate_key       VARCHAR2(30)  NOT NULL,
+                                    rate_min       NUMBER(5,2),
+                                    rate_max       NUMBER(5,2),
+                                    rate_source    VARCHAR2(10)  NOT NULL,
+                                    CONSTRAINT pk_product_rate_month  PRIMARY KEY (rate_month_id),
+                                    CONSTRAINT uq_prate_month         UNIQUE (dcls_month, product_id, rate_kind, rate_key),
+                                    CONSTRAINT ck_prm_month           CHECK (REGEXP_LIKE(dcls_month, '^[0-9]{6}$')),
+                                    CONSTRAINT ck_prm_kind            CHECK (rate_kind IN ('CREDIT','REPAY','RATE_TYPE')),
+                                    CONSTRAINT ck_prm_source          CHECK (rate_source IN ('DISCLOSED','ESTIMATED')),
+                                    CONSTRAINT ck_prm_range           CHECK (rate_min IS NULL OR rate_max IS NULL OR rate_min <= rate_max),
+                                    CONSTRAINT fk_prm_product         FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
 );
 
 COMMENT ON TABLE  product_rate_month IS '월별 금리 누적. 상품 불러오기(관리자) 때 쌓음. 화면 사용은 2차. 한 달 약 2,000행. 금융감독원 API가 지난 달 값을 주지 않아 첫 적재부터 쌓아야 함';
@@ -325,14 +326,14 @@ COMMENT ON COLUMN product_rate_month.rate_source   IS 'DISCLOSED 공시 / ESTIMA
 --    보관 개수 제한(찜 30, 나머지 10)은 앱 로직
 -- ============================================================
 CREATE TABLE wish (
-    wish_id     NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id   NUMBER  NOT NULL,
-    product_id  NUMBER  NOT NULL,
-    created_at  DATE    DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_wish          PRIMARY KEY (wish_id),
-    CONSTRAINT uq_wish          UNIQUE (member_id, product_id),
-    CONSTRAINT fk_wish_member   FOREIGN KEY (member_id)  REFERENCES member (member_id),
-    CONSTRAINT fk_wish_product  FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
+                      wish_id     NUMBER GENERATED ALWAYS AS IDENTITY,
+                      member_id   NUMBER  NOT NULL,
+                      product_id  NUMBER  NOT NULL,
+                      created_at  DATE    DEFAULT SYSDATE NOT NULL,
+                      CONSTRAINT pk_wish          PRIMARY KEY (wish_id),
+                      CONSTRAINT uq_wish          UNIQUE (member_id, product_id),
+                      CONSTRAINT fk_wish_member   FOREIGN KEY (member_id)  REFERENCES member (member_id),
+                      CONSTRAINT fk_wish_product  FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
 );
 
 COMMENT ON TABLE  wish IS '찜한 상품. 회원당 최대 30개 (가득 차면 새로 찜 불가)';
@@ -342,14 +343,14 @@ COMMENT ON COLUMN wish.product_id IS '어떤 상품을 찜했는지. unique(memb
 COMMENT ON COLUMN wish.created_at IS '찜한 일시 (SYSDATE)';
 
 CREATE TABLE recent_view (
-    view_id     NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id   NUMBER  NOT NULL,
-    product_id  NUMBER  NOT NULL,
-    viewed_at   DATE    DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_recent_view     PRIMARY KEY (view_id),
-    CONSTRAINT uq_recent_view     UNIQUE (member_id, product_id),
-    CONSTRAINT fk_recent_member   FOREIGN KEY (member_id)  REFERENCES member (member_id),
-    CONSTRAINT fk_recent_product  FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
+                             view_id     NUMBER GENERATED ALWAYS AS IDENTITY,
+                             member_id   NUMBER  NOT NULL,
+                             product_id  NUMBER  NOT NULL,
+                             viewed_at   DATE    DEFAULT SYSDATE NOT NULL,
+                             CONSTRAINT pk_recent_view     PRIMARY KEY (view_id),
+                             CONSTRAINT uq_recent_view     UNIQUE (member_id, product_id),
+                             CONSTRAINT fk_recent_member   FOREIGN KEY (member_id)  REFERENCES member (member_id),
+                             CONSTRAINT fk_recent_product  FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
 );
 
 COMMENT ON TABLE  recent_view IS '최근 본 상품 (회원당 최근 10개)';
@@ -359,16 +360,16 @@ COMMENT ON COLUMN recent_view.product_id IS '어떤 상품을 봤는지. unique(
 COMMENT ON COLUMN recent_view.viewed_at  IS 'SYSDATE. 다시 보면 갱신 (MERGE 사용). 10개 넘으면 오래된 것 삭제';
 
 CREATE TABLE search_history (
-    search_id         NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id         NUMBER              NOT NULL,
-    search_type       VARCHAR2(10)        NOT NULL,
-    search_label      VARCHAR2(200 CHAR)  NOT NULL,
-    search_condition  CLOB                NOT NULL,
-    searched_at       DATE                DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_search_history  PRIMARY KEY (search_id),
-    CONSTRAINT uq_search_label    UNIQUE (member_id, search_label),
-    CONSTRAINT ck_search_type     CHECK (search_type IN ('FILTER','SIMPLE')),
-    CONSTRAINT fk_search_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
+                                search_id         NUMBER GENERATED ALWAYS AS IDENTITY,
+                                member_id         NUMBER              NOT NULL,
+                                search_type       VARCHAR2(10)        NOT NULL,
+                                search_label      VARCHAR2(200 CHAR)  NOT NULL,
+                                search_condition  CLOB                NOT NULL,
+                                searched_at       DATE                DEFAULT SYSDATE NOT NULL,
+                                CONSTRAINT pk_search_history  PRIMARY KEY (search_id),
+                                CONSTRAINT uq_search_label    UNIQUE (member_id, search_label),
+                                CONSTRAINT ck_search_type     CHECK (search_type IN ('FILTER','SIMPLE')),
+                                CONSTRAINT fk_search_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
 );
 
 COMMENT ON TABLE  search_history IS '최근 검색 (회원당 최근 10개)';
@@ -380,17 +381,17 @@ COMMENT ON COLUMN search_history.search_condition IS '다시 검색할 때 쓰�
 COMMENT ON COLUMN search_history.searched_at      IS '검색일시 (SYSDATE). 회원당 최근 10개 유지, 넘으면 오래된 것 삭제';
 
 CREATE TABLE compare_history (
-    compare_id    NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id     NUMBER  NOT NULL,
-    product_a_id  NUMBER  NOT NULL,
-    product_b_id  NUMBER  NOT NULL,
-    compared_at   DATE    DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_compare_history PRIMARY KEY (compare_id),
-    CONSTRAINT uq_compare_pair    UNIQUE (member_id, product_a_id, product_b_id),
-    CONSTRAINT ck_cmp_order       CHECK (product_a_id < product_b_id),
-    CONSTRAINT fk_cmp_member      FOREIGN KEY (member_id)    REFERENCES member (member_id),
-    CONSTRAINT fk_cmp_product_a   FOREIGN KEY (product_a_id) REFERENCES loan_product (product_id),
-    CONSTRAINT fk_cmp_product_b   FOREIGN KEY (product_b_id) REFERENCES loan_product (product_id)
+                                 compare_id    NUMBER GENERATED ALWAYS AS IDENTITY,
+                                 member_id     NUMBER  NOT NULL,
+                                 product_a_id  NUMBER  NOT NULL,
+                                 product_b_id  NUMBER  NOT NULL,
+                                 compared_at   DATE    DEFAULT SYSDATE NOT NULL,
+                                 CONSTRAINT pk_compare_history PRIMARY KEY (compare_id),
+                                 CONSTRAINT uq_compare_pair    UNIQUE (member_id, product_a_id, product_b_id),
+                                 CONSTRAINT ck_cmp_order       CHECK (product_a_id < product_b_id),
+                                 CONSTRAINT fk_cmp_member      FOREIGN KEY (member_id)    REFERENCES member (member_id),
+                                 CONSTRAINT fk_cmp_product_a   FOREIGN KEY (product_a_id) REFERENCES loan_product (product_id),
+                                 CONSTRAINT fk_cmp_product_b   FOREIGN KEY (product_b_id) REFERENCES loan_product (product_id)
 );
 
 COMMENT ON TABLE  compare_history IS '상품 비교 이력 (회원당 최근 10개)';
@@ -401,33 +402,33 @@ COMMENT ON COLUMN compare_history.product_b_id IS '두 상품 중 번호가 큰 
 COMMENT ON COLUMN compare_history.compared_at  IS '비교일시 (SYSDATE)';
 
 CREATE TABLE calc_history (
-    calc_id         NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id       NUMBER         NOT NULL,
-    loan_amount     NUMBER(10)     NOT NULL,
-    loan_months     NUMBER(4)      NOT NULL,
-    interest_rate   NUMBER(5,2)    NOT NULL,
-    repay_method    VARCHAR2(20)   NOT NULL,
-    grace_months    NUMBER(4)      DEFAULT 0 NOT NULL,
-    total_interest  NUMBER(15)     NOT NULL,
-    first_payment   NUMBER(15)     NOT NULL,
-    growth_rate     NUMBER(5,2),
-    prepay_round    NUMBER(4),
-    prepay_amount   NUMBER(10),
-    prepay_fee_rate NUMBER(5,2),
-    prepay_mode     VARCHAR2(20),
-    change_round    NUMBER(4),
-    change_rate     NUMBER(5,2),
-    calc_at         DATE           DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_calc_history  PRIMARY KEY (calc_id),
-    CONSTRAINT ck_calc_repay    CHECK (repay_method IN ('EQUAL_PI','EQUAL_P','BULLET','GRADUATED')),
-    CONSTRAINT ck_calc_positive CHECK (loan_amount > 0 AND loan_months > 0 AND interest_rate >= 0 AND grace_months >= 0),
-    CONSTRAINT ck_calc_extra    CHECK (growth_rate >= 0 AND prepay_round > 0 AND prepay_amount > 0 AND prepay_fee_rate >= 0 AND change_round > 0 AND change_rate >= 0),
-    CONSTRAINT ck_calc_prepay_mode CHECK (prepay_mode IN ('REDUCE_PAYMENT','SHORTEN_TERM')),
-    CONSTRAINT ck_calc_prepay_set  CHECK ((prepay_round IS NULL AND prepay_amount IS NULL AND prepay_fee_rate IS NULL AND prepay_mode IS NULL)
-                                       OR (prepay_round IS NOT NULL AND prepay_amount IS NOT NULL AND prepay_fee_rate IS NOT NULL AND prepay_mode IS NOT NULL)),
-    CONSTRAINT ck_calc_change_set  CHECK ((change_round IS NULL AND change_rate IS NULL)
-                                       OR (change_round IS NOT NULL AND change_rate IS NOT NULL)),
-    CONSTRAINT fk_calc_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
+                              calc_id         NUMBER GENERATED ALWAYS AS IDENTITY,
+                              member_id       NUMBER         NOT NULL,
+                              loan_amount     NUMBER(10)     NOT NULL,
+                              loan_months     NUMBER(4)      NOT NULL,
+                              interest_rate   NUMBER(5,2)    NOT NULL,
+                              repay_method    VARCHAR2(20)   NOT NULL,
+                              grace_months    NUMBER(4)      DEFAULT 0 NOT NULL,
+                              total_interest  NUMBER(15)     NOT NULL,
+                              first_payment   NUMBER(15)     NOT NULL,
+                              growth_rate     NUMBER(5,2),
+                              prepay_round    NUMBER(4),
+                              prepay_amount   NUMBER(10),
+                              prepay_fee_rate NUMBER(5,2),
+                              prepay_mode     VARCHAR2(20),
+                              change_round    NUMBER(4),
+                              change_rate     NUMBER(5,2),
+                              calc_at         DATE           DEFAULT SYSDATE NOT NULL,
+                              CONSTRAINT pk_calc_history  PRIMARY KEY (calc_id),
+                              CONSTRAINT ck_calc_repay    CHECK (repay_method IN ('EQUAL_PI','EQUAL_P','BULLET','GRADUATED')),
+                              CONSTRAINT ck_calc_positive CHECK (loan_amount > 0 AND loan_months > 0 AND interest_rate >= 0 AND grace_months >= 0),
+                              CONSTRAINT ck_calc_extra    CHECK (growth_rate >= 0 AND prepay_round > 0 AND prepay_amount > 0 AND prepay_fee_rate >= 0 AND change_round > 0 AND change_rate >= 0),
+                              CONSTRAINT ck_calc_prepay_mode CHECK (prepay_mode IN ('REDUCE_PAYMENT','SHORTEN_TERM')),
+                              CONSTRAINT ck_calc_prepay_set  CHECK ((prepay_round IS NULL AND prepay_amount IS NULL AND prepay_fee_rate IS NULL AND prepay_mode IS NULL)
+                                  OR (prepay_round IS NOT NULL AND prepay_amount IS NOT NULL AND prepay_fee_rate IS NOT NULL AND prepay_mode IS NOT NULL)),
+                              CONSTRAINT ck_calc_change_set  CHECK ((change_round IS NULL AND change_rate IS NULL)
+                                  OR (change_round IS NOT NULL AND change_rate IS NOT NULL)),
+                              CONSTRAINT fk_calc_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
 );
 CREATE INDEX ix_calc_history_member ON calc_history (member_id);
 
@@ -451,27 +452,27 @@ COMMENT ON COLUMN calc_history.change_rate    IS '변동 후 연 금리. %';
 COMMENT ON COLUMN calc_history.calc_at        IS '계산일시 (SYSDATE)';
 
 CREATE TABLE change_calc_history (
-    change_id             NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id             NUMBER        NOT NULL,
-    current_repay_method  VARCHAR2(20)  NOT NULL,
-    current_balance       NUMBER(10)    NOT NULL,
-    current_rate          NUMBER(5,2)   NOT NULL,
-    current_months        NUMBER(4)     NOT NULL,
-    new_repay_method      VARCHAR2(20)  NOT NULL,
-    new_rate              NUMBER(5,2)   NOT NULL,
-    new_months            NUMBER(4)     NOT NULL,
-    fee_rate              NUMBER(5,2)   NOT NULL,
-    etc_cost              NUMBER(10)    DEFAULT 0 NOT NULL,
-    saving_amount         NUMBER(15)    NOT NULL,
-    new_first_payment     NUMBER(15)    NOT NULL,
-    new_total_interest    NUMBER(15)    NOT NULL,
-    calc_at               DATE          DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_change_calc     PRIMARY KEY (change_id),
-    CONSTRAINT ck_change_repay    CHECK (current_repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')
-                                     AND new_repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')),
-    CONSTRAINT ck_change_positive CHECK (current_balance > 0 AND current_rate >= 0 AND current_months > 0
-                                     AND new_rate >= 0 AND new_months > 0 AND fee_rate >= 0 AND etc_cost >= 0),
-    CONSTRAINT fk_change_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
+                                     change_id             NUMBER GENERATED ALWAYS AS IDENTITY,
+                                     member_id             NUMBER        NOT NULL,
+                                     current_repay_method  VARCHAR2(20)  NOT NULL,
+                                     current_balance       NUMBER(10)    NOT NULL,
+                                     current_rate          NUMBER(5,2)   NOT NULL,
+                                     current_months        NUMBER(4)     NOT NULL,
+                                     new_repay_method      VARCHAR2(20)  NOT NULL,
+                                     new_rate              NUMBER(5,2)   NOT NULL,
+                                     new_months            NUMBER(4)     NOT NULL,
+                                     fee_rate              NUMBER(5,2)   NOT NULL,
+                                     etc_cost              NUMBER(10)    DEFAULT 0 NOT NULL,
+                                     saving_amount         NUMBER(15)    NOT NULL,
+                                     new_first_payment     NUMBER(15)    NOT NULL,
+                                     new_total_interest    NUMBER(15)    NOT NULL,
+                                     calc_at               DATE          DEFAULT SYSDATE NOT NULL,
+                                     CONSTRAINT pk_change_calc     PRIMARY KEY (change_id),
+                                     CONSTRAINT ck_change_repay    CHECK (current_repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')
+                                         AND new_repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')),
+                                     CONSTRAINT ck_change_positive CHECK (current_balance > 0 AND current_rate >= 0 AND current_months > 0
+                                         AND new_rate >= 0 AND new_months > 0 AND fee_rate >= 0 AND etc_cost >= 0),
+                                     CONSTRAINT fk_change_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
 );
 CREATE INDEX ix_change_calc_member ON change_calc_history (member_id);
 
@@ -493,15 +494,15 @@ COMMENT ON COLUMN change_calc_history.new_total_interest   IS '갈아탈 대출�
 COMMENT ON COLUMN change_calc_history.calc_at              IS '계산일시 (SYSDATE)';
 
 CREATE TABLE dsr_calc_history (
-    dsr_id          NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id       NUMBER        NOT NULL,
-    annual_income   NUMBER(10)    NOT NULL,
-    dsr_rate        NUMBER(13,2)  NOT NULL,
-    yearly_payment  NUMBER(15)    NOT NULL,
-    calc_at         DATE          DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_dsr_calc     PRIMARY KEY (dsr_id),
-    CONSTRAINT ck_dsr_positive CHECK (annual_income > 0 AND dsr_rate >= 0 AND yearly_payment >= 0),
-    CONSTRAINT fk_dsr_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
+                                  dsr_id          NUMBER GENERATED ALWAYS AS IDENTITY,
+                                  member_id       NUMBER        NOT NULL,
+                                  annual_income   NUMBER(10)    NOT NULL,
+                                  dsr_rate        NUMBER(13,2)  NOT NULL,
+                                  yearly_payment  NUMBER(15)    NOT NULL,
+                                  calc_at         DATE          DEFAULT SYSDATE NOT NULL,
+                                  CONSTRAINT pk_dsr_calc     PRIMARY KEY (dsr_id),
+                                  CONSTRAINT ck_dsr_positive CHECK (annual_income > 0 AND dsr_rate >= 0 AND yearly_payment >= 0),
+                                  CONSTRAINT fk_dsr_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
 );
 CREATE INDEX ix_dsr_calc_member ON dsr_calc_history (member_id);
 
@@ -514,21 +515,21 @@ COMMENT ON COLUMN dsr_calc_history.yearly_payment IS '1년간 갚는 원리금 �
 COMMENT ON COLUMN dsr_calc_history.calc_at        IS '계산일시 (SYSDATE)';
 
 CREATE TABLE dsr_loan (
-    dsr_loan_id    NUMBER GENERATED ALWAYS AS IDENTITY,
-    dsr_id         NUMBER        NOT NULL,
-    sort_no        NUMBER(2)     NOT NULL,
-    loan_kind      VARCHAR2(20)  NOT NULL,
-    repay_method   VARCHAR2(20)  NOT NULL,
-    loan_amount    NUMBER(10)    NOT NULL,
-    interest_rate  NUMBER(5,2)   NOT NULL,
-    loan_months    NUMBER(4)     NOT NULL,
-    CONSTRAINT pk_dsr_loan         PRIMARY KEY (dsr_loan_id),
-    CONSTRAINT uq_dsr_loan_sort    UNIQUE (dsr_id, sort_no),
-    CONSTRAINT ck_dsr_loan_sort    CHECK (sort_no BETWEEN 1 AND 10),
-    CONSTRAINT ck_dsr_loan_kind    CHECK (loan_kind IN ('CREDIT','MORTGAGE','OTHER')),
-    CONSTRAINT ck_dsr_loan_repay   CHECK (repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')),
-    CONSTRAINT ck_dsr_loan_positive CHECK (loan_amount > 0 AND interest_rate >= 0 AND loan_months > 0),
-    CONSTRAINT fk_dsr_loan_calc    FOREIGN KEY (dsr_id) REFERENCES dsr_calc_history (dsr_id)
+                          dsr_loan_id    NUMBER GENERATED ALWAYS AS IDENTITY,
+                          dsr_id         NUMBER        NOT NULL,
+                          sort_no        NUMBER(2)     NOT NULL,
+                          loan_kind      VARCHAR2(20)  NOT NULL,
+                          repay_method   VARCHAR2(20)  NOT NULL,
+                          loan_amount    NUMBER(10)    NOT NULL,
+                          interest_rate  NUMBER(5,2)   NOT NULL,
+                          loan_months    NUMBER(4)     NOT NULL,
+                          CONSTRAINT pk_dsr_loan         PRIMARY KEY (dsr_loan_id),
+                          CONSTRAINT uq_dsr_loan_sort    UNIQUE (dsr_id, sort_no),
+                          CONSTRAINT ck_dsr_loan_sort    CHECK (sort_no BETWEEN 1 AND 10),
+                          CONSTRAINT ck_dsr_loan_kind    CHECK (loan_kind IN ('CREDIT','MORTGAGE','OTHER')),
+                          CONSTRAINT ck_dsr_loan_repay   CHECK (repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')),
+                          CONSTRAINT ck_dsr_loan_positive CHECK (loan_amount > 0 AND interest_rate >= 0 AND loan_months > 0),
+                          CONSTRAINT fk_dsr_loan_calc    FOREIGN KEY (dsr_id) REFERENCES dsr_calc_history (dsr_id)
 );
 
 COMMENT ON TABLE  dsr_loan IS 'DSR 계산에 넣은 대출 목록. 대출 1건 = 1행, 계산 1번에 1건부터 10건. ON DELETE CASCADE를 쓰지 않으므로 dsr_calc_history보다 먼저 지울 것';
@@ -542,18 +543,18 @@ COMMENT ON COLUMN dsr_loan.interest_rate IS '연 %';
 COMMENT ON COLUMN dsr_loan.loan_months   IS '대출기간. 개월';
 
 CREATE TABLE reverse_calc_history (
-    reverse_id       NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id        NUMBER        NOT NULL,
-    repay_method     VARCHAR2(20)  NOT NULL,
-    monthly_payment  NUMBER(10)    NOT NULL,
-    interest_rate    NUMBER(5,2)   NOT NULL,
-    loan_months      NUMBER(4)     NOT NULL,
-    max_loan         NUMBER(15)    NOT NULL,
-    calc_at          DATE          DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_reverse_calc     PRIMARY KEY (reverse_id),
-    CONSTRAINT ck_reverse_repay    CHECK (repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')),
-    CONSTRAINT ck_reverse_positive CHECK (monthly_payment > 0 AND interest_rate >= 0 AND loan_months > 0 AND max_loan >= 0),
-    CONSTRAINT fk_reverse_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
+                                      reverse_id       NUMBER GENERATED ALWAYS AS IDENTITY,
+                                      member_id        NUMBER        NOT NULL,
+                                      repay_method     VARCHAR2(20)  NOT NULL,
+                                      monthly_payment  NUMBER(10)    NOT NULL,
+                                      interest_rate    NUMBER(5,2)   NOT NULL,
+                                      loan_months      NUMBER(4)     NOT NULL,
+                                      max_loan         NUMBER(15)    NOT NULL,
+                                      calc_at          DATE          DEFAULT SYSDATE NOT NULL,
+                                      CONSTRAINT pk_reverse_calc     PRIMARY KEY (reverse_id),
+                                      CONSTRAINT ck_reverse_repay    CHECK (repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')),
+                                      CONSTRAINT ck_reverse_positive CHECK (monthly_payment > 0 AND interest_rate >= 0 AND loan_months > 0 AND max_loan >= 0),
+                                      CONSTRAINT fk_reverse_member   FOREIGN KEY (member_id) REFERENCES member (member_id)
 );
 CREATE INDEX ix_reverse_calc_member ON reverse_calc_history (member_id);
 
@@ -568,30 +569,30 @@ COMMENT ON COLUMN reverse_calc_history.max_loan        IS '빌릴 수 있는 최
 COMMENT ON COLUMN reverse_calc_history.calc_at         IS '계산일시 (SYSDATE)';
 
 CREATE TABLE home_limit_calc_history (
-    home_id         NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id       NUMBER        NOT NULL,
-    house_price     NUMBER(10)    NOT NULL,
-    home_region     VARCHAR2(20)  NOT NULL,
-    first_home      CHAR(1)       DEFAULT 'N' NOT NULL,
-    annual_income   NUMBER(10)    NOT NULL,
-    other_interest  NUMBER(10)    DEFAULT 0 NOT NULL,
-    interest_rate   NUMBER(5,2)   NOT NULL,
-    loan_years      NUMBER(2)     NOT NULL,
-    repay_method    VARCHAR2(20)  NOT NULL,
-    max_loan        NUMBER(15)    NOT NULL,
-    ltv_limit       NUMBER(15)    NOT NULL,
-    dti_limit       NUMBER(15)    NOT NULL,
-    rate_type       VARCHAR2(20),
-    calc_at         DATE          DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_home_calc      PRIMARY KEY (home_id),
-    CONSTRAINT ck_home_region    CHECK (home_region IN ('OTHER','REGULATED')),
-    CONSTRAINT ck_home_first     CHECK (first_home IN ('Y','N')),
-    CONSTRAINT ck_home_repay     CHECK (repay_method IN ('EQUAL_PI','EQUAL_P')),
-    CONSTRAINT ck_home_rate_type CHECK (rate_type IN ('VARIABLE','MIXED','FIXED')),
-    CONSTRAINT ck_home_positive  CHECK (house_price > 0 AND annual_income > 0 AND other_interest >= 0
-                                    AND interest_rate >= 0 AND loan_years > 0
-                                    AND max_loan >= 0 AND ltv_limit >= 0 AND dti_limit >= 0),
-    CONSTRAINT fk_home_member    FOREIGN KEY (member_id) REFERENCES member (member_id)
+                                         home_id         NUMBER GENERATED ALWAYS AS IDENTITY,
+                                         member_id       NUMBER        NOT NULL,
+                                         house_price     NUMBER(10)    NOT NULL,
+                                         home_region     VARCHAR2(20)  NOT NULL,
+                                         first_home      CHAR(1)       DEFAULT 'N' NOT NULL,
+                                         annual_income   NUMBER(10)    NOT NULL,
+                                         other_interest  NUMBER(10)    DEFAULT 0 NOT NULL,
+                                         interest_rate   NUMBER(5,2)   NOT NULL,
+                                         loan_years      NUMBER(2)     NOT NULL,
+                                         repay_method    VARCHAR2(20)  NOT NULL,
+                                         rate_type       VARCHAR2(20),
+                                         max_loan        NUMBER(15)    NOT NULL,
+                                         ltv_limit       NUMBER(15)    NOT NULL,
+                                         dti_limit       NUMBER(15)    NOT NULL,
+                                         calc_at         DATE          DEFAULT SYSDATE NOT NULL,
+                                         CONSTRAINT pk_home_calc      PRIMARY KEY (home_id),
+                                         CONSTRAINT ck_home_region    CHECK (home_region IN ('OTHER','REGULATED')),
+                                         CONSTRAINT ck_home_first     CHECK (first_home IN ('Y','N')),
+                                         CONSTRAINT ck_home_repay     CHECK (repay_method IN ('EQUAL_PI','EQUAL_P')),
+                                         CONSTRAINT ck_home_rate_type CHECK (rate_type IN ('VARIABLE','MIXED','FIXED')),
+                                         CONSTRAINT ck_home_positive  CHECK (house_price > 0 AND annual_income > 0 AND other_interest >= 0
+                                             AND interest_rate >= 0 AND loan_years > 0
+                                             AND max_loan >= 0 AND ltv_limit >= 0 AND dti_limit >= 0),
+                                         CONSTRAINT fk_home_member    FOREIGN KEY (member_id) REFERENCES member (member_id)
 );
 CREATE INDEX ix_home_calc_member ON home_limit_calc_history (member_id);
 
@@ -613,21 +614,21 @@ COMMENT ON COLUMN home_limit_calc_history.rate_type      IS 'VARIABLE 변동형 
 COMMENT ON COLUMN home_limit_calc_history.calc_at        IS '계산일시 (SYSDATE)';
 
 CREATE TABLE home_other_loan (
-    home_other_loan_id  NUMBER GENERATED ALWAYS AS IDENTITY,
-    home_id             NUMBER        NOT NULL,
-    sort_no             NUMBER(2)     NOT NULL,
-    loan_kind           VARCHAR2(20)  NOT NULL,
-    repay_method        VARCHAR2(20)  NOT NULL,
-    loan_amount         NUMBER(10)    NOT NULL,
-    interest_rate       NUMBER(5,2)   NOT NULL,
-    loan_months         NUMBER(4)     NOT NULL,
-    CONSTRAINT pk_home_other_loan          PRIMARY KEY (home_other_loan_id),
-    CONSTRAINT uq_home_other_loan_sort     UNIQUE (home_id, sort_no),
-    CONSTRAINT ck_home_other_loan_sort     CHECK (sort_no BETWEEN 1 AND 10),
-    CONSTRAINT ck_home_other_loan_kind     CHECK (loan_kind IN ('CREDIT','MORTGAGE','OTHER')),
-    CONSTRAINT ck_home_other_loan_repay    CHECK (repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')),
-    CONSTRAINT ck_home_other_loan_positive CHECK (loan_amount > 0 AND interest_rate >= 0 AND loan_months > 0),
-    CONSTRAINT fk_home_other_loan_calc     FOREIGN KEY (home_id) REFERENCES home_limit_calc_history (home_id)
+                                 home_other_loan_id  NUMBER GENERATED ALWAYS AS IDENTITY,
+                                 home_id             NUMBER        NOT NULL,
+                                 sort_no             NUMBER(2)     NOT NULL,
+                                 loan_kind           VARCHAR2(20)  NOT NULL,
+                                 repay_method        VARCHAR2(20)  NOT NULL,
+                                 loan_amount         NUMBER(10)    NOT NULL,
+                                 interest_rate       NUMBER(5,2)   NOT NULL,
+                                 loan_months         NUMBER(4)     NOT NULL,
+                                 CONSTRAINT pk_home_other_loan          PRIMARY KEY (home_other_loan_id),
+                                 CONSTRAINT uq_home_other_loan_sort     UNIQUE (home_id, sort_no),
+                                 CONSTRAINT ck_home_other_loan_sort     CHECK (sort_no BETWEEN 1 AND 10),
+                                 CONSTRAINT ck_home_other_loan_kind     CHECK (loan_kind IN ('CREDIT','MORTGAGE','OTHER')),
+                                 CONSTRAINT ck_home_other_loan_repay    CHECK (repay_method IN ('EQUAL_PI','EQUAL_P','BULLET')),
+                                 CONSTRAINT ck_home_other_loan_positive CHECK (loan_amount > 0 AND interest_rate >= 0 AND loan_months > 0),
+                                 CONSTRAINT fk_home_other_loan_calc     FOREIGN KEY (home_id) REFERENCES home_limit_calc_history (home_id)
 );
 
 COMMENT ON TABLE  home_other_loan IS '집 살 때 대출한도 계산에 넣은 다른 대출 목록. 대출 1건 = 1행, 계산 1번에 0건부터 10건. ON DELETE CASCADE를 쓰지 않으므로 home_limit_calc_history보다 먼저 지울 것';
@@ -641,16 +642,16 @@ COMMENT ON COLUMN home_other_loan.interest_rate      IS '연 %';
 COMMENT ON COLUMN home_other_loan.loan_months        IS '남은 기간. 개월';
 
 CREATE TABLE diagnosis_report (
-    report_id    NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id    NUMBER        NOT NULL,
-    report_type  VARCHAR2(10)  DEFAULT 'CREDIT' NOT NULL,
-    credit_band  VARCHAR2(10)  NOT NULL,
-    created_at   DATE          DEFAULT SYSDATE  NOT NULL,
-    CONSTRAINT pk_diagnosis_report PRIMARY KEY (report_id),
-    CONSTRAINT uq_diag_member      UNIQUE (member_id),                      
-    CONSTRAINT ck_diag_type        CHECK (report_type IN ('CREDIT')),
-    CONSTRAINT ck_diag_band        CHECK (credit_band IN ('BAND1','BAND2','BAND3','BAND4','BAND5')),
-    CONSTRAINT fk_diag_member      FOREIGN KEY (member_id) REFERENCES member (member_id)
+                                  report_id    NUMBER GENERATED ALWAYS AS IDENTITY,
+                                  member_id    NUMBER        NOT NULL,
+                                  report_type  VARCHAR2(10)  DEFAULT 'CREDIT' NOT NULL,
+                                  credit_band  VARCHAR2(10)  NOT NULL,
+                                  created_at   DATE          DEFAULT SYSDATE  NOT NULL,
+                                  CONSTRAINT pk_diagnosis_report PRIMARY KEY (report_id),
+                                  CONSTRAINT uq_diag_member      UNIQUE (member_id),
+                                  CONSTRAINT ck_diag_type        CHECK (report_type IN ('CREDIT')),
+                                  CONSTRAINT ck_diag_band        CHECK (credit_band IN ('BAND1','BAND2','BAND3','BAND4','BAND5')),
+                                  CONSTRAINT fk_diag_member      FOREIGN KEY (member_id) REFERENCES member (member_id)
 );
 
 COMMENT ON TABLE  diagnosis_report IS '신용 진단 최신 결과 (회원당 1개만 보관. 설문 답변은 저장하지 않고 구간 + 시각만). 다시 진단하면 덮어씀';
@@ -663,18 +664,18 @@ COMMENT ON COLUMN diagnosis_report.created_at  IS '진단일시 (SYSDATE)';
 CREATE SEQUENCE seq_recommend_save START WITH 1 INCREMENT BY 1 NOCYCLE;
 
 CREATE TABLE recommend_result (
-    result_id        NUMBER GENERATED ALWAYS AS IDENTITY,
-    member_id        NUMBER              NOT NULL,
-    save_id          NUMBER              NOT NULL,                          
-    product_id       NUMBER              NOT NULL,
-    rank_no          NUMBER(2)           NOT NULL,
-    condition_label  VARCHAR2(200 CHAR)  NOT NULL,
-    created_at       DATE                DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_recommend_result PRIMARY KEY (result_id),
-    CONSTRAINT uq_recres_save_rank      UNIQUE (save_id, rank_no),        
-    CONSTRAINT ck_recres_rank           CHECK (rank_no BETWEEN 1 AND 30),   
-    CONSTRAINT fk_recres_member         FOREIGN KEY (member_id)  REFERENCES member (member_id),
-    CONSTRAINT fk_recres_product        FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
+                                  result_id        NUMBER GENERATED ALWAYS AS IDENTITY,
+                                  member_id        NUMBER              NOT NULL,
+                                  save_id          NUMBER              NOT NULL,
+                                  product_id       NUMBER              NOT NULL,
+                                  rank_no          NUMBER(2)           NOT NULL,
+                                  condition_label  VARCHAR2(200 CHAR)  NOT NULL,
+                                  created_at       DATE                DEFAULT SYSDATE NOT NULL,
+                                  CONSTRAINT pk_recommend_result PRIMARY KEY (result_id),
+                                  CONSTRAINT uq_recres_save_rank      UNIQUE (save_id, rank_no),
+                                  CONSTRAINT ck_recres_rank           CHECK (rank_no BETWEEN 1 AND 30),
+                                  CONSTRAINT fk_recres_member         FOREIGN KEY (member_id)  REFERENCES member (member_id),
+                                  CONSTRAINT fk_recres_product        FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
 );
 
 COMMENT ON TABLE  recommend_result IS '저장한 대출 추천 결과 (상품명·금리가 아닌 상품 번호와 라벨만 저장. 소득·신용 같은 입력값은 저장하지 않음). 회원당 저장 10개 제한, 오래된 저장 삭제는 앱 로직';
@@ -691,33 +692,33 @@ COMMENT ON COLUMN recommend_result.created_at      IS '저장일시 (SYSDATE)';
 -- 5. 상품 신고 (관리자는 신고자 확인 가능, 일반 이용자 화면에는 신고자 비공개)
 -- ============================================================
 CREATE TABLE loan_report (
-    report_id      NUMBER GENERATED ALWAYS AS IDENTITY,
-    product_id     NUMBER              NOT NULL,
-    member_id      NUMBER              NOT NULL,
-    report_key     VARCHAR2(64)        NOT NULL,
-    report_type    VARCHAR2(20)        NOT NULL,
-    content        VARCHAR2(1000 CHAR),                                    
-    report_status  VARCHAR2(10)        DEFAULT 'RECEIVED' NOT NULL,
-    report_result  VARCHAR2(10),                                            
-    handled_by     NUMBER,
-    admin_memo     VARCHAR2(500 CHAR),
-    created_at     DATE                DEFAULT SYSDATE NOT NULL,
-    handled_at     DATE,
-    CONSTRAINT pk_loan_report      PRIMARY KEY (report_id),
-    CONSTRAINT uq_report_once      UNIQUE (report_key, product_id),
-    CONSTRAINT ck_report_key_len   CHECK (LENGTH(report_key) = 64),
-    CONSTRAINT ck_report_type      CHECK (report_type IN ('RATE_ERROR','LIMIT_ERROR','DISCONTINUED','CONDITION','ILLEGAL_AD','ETC')),
-    CONSTRAINT ck_report_content   CHECK (report_type <> 'ETC' OR content IS NOT NULL),
-    CONSTRAINT ck_report_status    CHECK (report_status IN ('RECEIVED','DONE')),
-    CONSTRAINT ck_report_result    CHECK (report_result IN ('OK','FIX','CLOSE')),
+                             report_id      NUMBER GENERATED ALWAYS AS IDENTITY,
+                             product_id     NUMBER              NOT NULL,
+                             member_id      NUMBER              NOT NULL,
+                             report_key     VARCHAR2(64)        NOT NULL,
+                             report_type    VARCHAR2(20)        NOT NULL,
+                             content        VARCHAR2(1000 CHAR),
+                             report_status  VARCHAR2(10)        DEFAULT 'RECEIVED' NOT NULL,
+                             report_result  VARCHAR2(10),
+                             handled_by     NUMBER,
+                             admin_memo     VARCHAR2(500 CHAR),
+                             created_at     DATE                DEFAULT SYSDATE NOT NULL,
+                             handled_at     DATE,
+                             CONSTRAINT pk_loan_report      PRIMARY KEY (report_id),
+                             CONSTRAINT uq_report_once      UNIQUE (report_key, product_id),
+                             CONSTRAINT ck_report_key_len   CHECK (LENGTH(report_key) = 64),
+                             CONSTRAINT ck_report_type      CHECK (report_type IN ('RATE_ERROR','LIMIT_ERROR','DISCONTINUED','CONDITION','ILLEGAL_AD','ETC')),
+                             CONSTRAINT ck_report_content   CHECK (report_type <> 'ETC' OR content IS NOT NULL),
+                             CONSTRAINT ck_report_status    CHECK (report_status IN ('RECEIVED','DONE')),
+                             CONSTRAINT ck_report_result    CHECK (report_result IN ('OK','FIX','CLOSE')),
     -- 완료는 처리자·처리일시·결과 필수, 접수 상태면 비어 있어도 됨
-    CONSTRAINT ck_report_handled   CHECK (
-           report_status = 'RECEIVED'
-        OR (handled_by IS NOT NULL AND handled_at IS NOT NULL AND report_result IS NOT NULL)
-    ),
-    CONSTRAINT fk_report_product   FOREIGN KEY (product_id) REFERENCES loan_product (product_id),
-    CONSTRAINT fk_report_member    FOREIGN KEY (member_id)  REFERENCES member (member_id),
-    CONSTRAINT fk_report_handler   FOREIGN KEY (handled_by) REFERENCES admin (admin_id)
+                             CONSTRAINT ck_report_handled   CHECK (
+                                 report_status = 'RECEIVED'
+                                     OR (handled_by IS NOT NULL AND handled_at IS NOT NULL AND report_result IS NOT NULL)
+                                 ),
+                             CONSTRAINT fk_report_product   FOREIGN KEY (product_id) REFERENCES loan_product (product_id),
+                             CONSTRAINT fk_report_member    FOREIGN KEY (member_id)  REFERENCES member (member_id),
+                             CONSTRAINT fk_report_handler   FOREIGN KEY (handled_by) REFERENCES admin (admin_id)
 );
 
 COMMENT ON TABLE loan_report IS '대출 상품 정보 오류 신고. 관리자는 신고자(member_id)를 확인할 수 있고, 일반 이용자 API/화면에는 신고자 정보를 내려주지 않음. 1인 1회 제한은 report_key + product_id unique로 처리';
@@ -741,27 +742,27 @@ COMMENT ON COLUMN loan_report.handled_at    IS '처리일시. 완료 시 필수'
 --    버전 = history_id. 되돌리기도 새 이력(ROLLBACK)으로 남고 대상 이력을 가리켜요
 -- ============================================================
 CREATE TABLE product_update_history (
-    history_id         NUMBER GENERATED ALWAYS AS IDENTITY,
-    admin_id           NUMBER,                                             
-    action_type        VARCHAR2(10)        DEFAULT 'PUBLISH' NOT NULL,
-    target_history_id  NUMBER,
-    source             VARCHAR2(20),                                        
-    added_count        NUMBER(6)           DEFAULT 0 NOT NULL,
-    changed_count      NUMBER(6)           DEFAULT 0 NOT NULL,
-    removed_count      NUMBER(6)           DEFAULT 0 NOT NULL,
-    memo               VARCHAR2(500 CHAR),
-    count_json         CLOB,                                               
-    updated_at         DATE                DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_product_update_history PRIMARY KEY (history_id),
-    CONSTRAINT ck_puh_source             CHECK (source IN ('KINFA','FSS','KINFA,FSS')),
-    CONSTRAINT ck_puh_action             CHECK (action_type IN ('INIT','PUBLISH','AUTO_CLOSE','HIDE','SHOW','ROLLBACK')),
+                                        history_id         NUMBER GENERATED ALWAYS AS IDENTITY,
+                                        admin_id           NUMBER,
+                                        action_type        VARCHAR2(10)        DEFAULT 'PUBLISH' NOT NULL,
+                                        target_history_id  NUMBER,
+                                        source             VARCHAR2(20),
+                                        added_count        NUMBER(6)           DEFAULT 0 NOT NULL,
+                                        changed_count      NUMBER(6)           DEFAULT 0 NOT NULL,
+                                        removed_count      NUMBER(6)           DEFAULT 0 NOT NULL,
+                                        memo               VARCHAR2(500 CHAR),
+                                        count_json         CLOB,
+                                        updated_at         DATE                DEFAULT SYSDATE NOT NULL,
+                                        CONSTRAINT pk_product_update_history PRIMARY KEY (history_id),
+                                        CONSTRAINT ck_puh_source             CHECK (source IN ('KINFA','FSS','KINFA,FSS')),
+                                        CONSTRAINT ck_puh_action             CHECK (action_type IN ('INIT','PUBLISH','AUTO_CLOSE','HIDE','SHOW','ROLLBACK')),
     -- ROLLBACK만 대상 이력 필수, 나머지는 모두 NULL
-    CONSTRAINT ck_puh_target             CHECK (
-           (action_type  = 'ROLLBACK' AND target_history_id IS NOT NULL)
-        OR (action_type <> 'ROLLBACK' AND target_history_id IS NULL)
-    ),
-    CONSTRAINT fk_puh_admin              FOREIGN KEY (admin_id)          REFERENCES admin (admin_id),
-    CONSTRAINT fk_puh_target             FOREIGN KEY (target_history_id) REFERENCES product_update_history (history_id)
+                                        CONSTRAINT ck_puh_target             CHECK (
+                                            (action_type  = 'ROLLBACK' AND target_history_id IS NOT NULL)
+                                                OR (action_type <> 'ROLLBACK' AND target_history_id IS NULL)
+                                            ),
+                                        CONSTRAINT fk_puh_admin              FOREIGN KEY (admin_id)          REFERENCES admin (admin_id),
+                                        CONSTRAINT fk_puh_target             FOREIGN KEY (target_history_id) REFERENCES product_update_history (history_id)
 );
 
 COMMENT ON TABLE  product_update_history IS '상품 데이터 반영 이력 (첫 적재 / 불러오기 반영 / 자동 내림 / 숨김 / 다시 보이기 / 되돌리기)';
@@ -778,27 +779,27 @@ COMMENT ON COLUMN product_update_history.count_json        IS '출처별·칩별
 COMMENT ON COLUMN product_update_history.updated_at        IS '반영일시 (SYSDATE)';
 
 CREATE TABLE product_snapshot (
-    snapshot_id   NUMBER GENERATED ALWAYS AS IDENTITY,
-    history_id    NUMBER        NOT NULL,
-    product_id    NUMBER        NOT NULL,
-    change_type   VARCHAR2(10)  NOT NULL,
-    before_data   CLOB,
-    check_result  VARCHAR2(10),                                           
-    checked_by    NUMBER,                                                   
-    checked_at    DATE,                                                   
-    CONSTRAINT pk_product_snapshot PRIMARY KEY (snapshot_id),
-    CONSTRAINT uq_snapshot_item    UNIQUE (history_id, product_id),
-    CONSTRAINT ck_snapshot_type    CHECK (change_type IN ('ADD','CHANGE','REMOVE','HIDE','SHOW')),
-    CONSTRAINT ck_snapshot_before  CHECK (change_type = 'ADD' OR before_data IS NOT NULL),
-    CONSTRAINT ck_snapshot_check   CHECK (check_result IN ('KEEP','REOPEN')),
+                                  snapshot_id   NUMBER GENERATED ALWAYS AS IDENTITY,
+                                  history_id    NUMBER        NOT NULL,
+                                  product_id    NUMBER        NOT NULL,
+                                  change_type   VARCHAR2(10)  NOT NULL,
+                                  before_data   CLOB,
+                                  check_result  VARCHAR2(10),
+                                  checked_by    NUMBER,
+                                  checked_at    DATE,
+                                  CONSTRAINT pk_product_snapshot PRIMARY KEY (snapshot_id),
+                                  CONSTRAINT uq_snapshot_item    UNIQUE (history_id, product_id),
+                                  CONSTRAINT ck_snapshot_type    CHECK (change_type IN ('ADD','CHANGE','REMOVE','HIDE','SHOW')),
+                                  CONSTRAINT ck_snapshot_before  CHECK (change_type = 'ADD' OR before_data IS NOT NULL),
+                                  CONSTRAINT ck_snapshot_check   CHECK (check_result IN ('KEEP','REOPEN')),
     -- 확인 결과·확인자·확인일시는 함께 채우거나 함께 비움 (비면 확인 전)
-    CONSTRAINT ck_snapshot_checked CHECK (
-           (check_result IS NULL     AND checked_by IS NULL     AND checked_at IS NULL)
-        OR (check_result IS NOT NULL AND checked_by IS NOT NULL AND checked_at IS NOT NULL)
-    ),
-    CONSTRAINT fk_snapshot_history FOREIGN KEY (history_id) REFERENCES product_update_history (history_id),
-    CONSTRAINT fk_snapshot_product FOREIGN KEY (product_id) REFERENCES loan_product (product_id),
-    CONSTRAINT fk_snapshot_checker FOREIGN KEY (checked_by) REFERENCES admin (admin_id)
+                                  CONSTRAINT ck_snapshot_checked CHECK (
+                                      (check_result IS NULL     AND checked_by IS NULL     AND checked_at IS NULL)
+                                          OR (check_result IS NOT NULL AND checked_by IS NOT NULL AND checked_at IS NOT NULL)
+                                      ),
+                                  CONSTRAINT fk_snapshot_history FOREIGN KEY (history_id) REFERENCES product_update_history (history_id),
+                                  CONSTRAINT fk_snapshot_product FOREIGN KEY (product_id) REFERENCES loan_product (product_id),
+                                  CONSTRAINT fk_snapshot_checker FOREIGN KEY (checked_by) REFERENCES admin (admin_id)
 );
 
 COMMENT ON TABLE  product_snapshot IS '되돌리기용 변경 전 내용 (반영 때 바뀐 상품의 반영 전 모습). 자동 내림 상품 확인 목록에도 사용';
@@ -816,21 +817,21 @@ COMMENT ON COLUMN product_snapshot.checked_at   IS '확인일시';
 -- 7. 도움말 (FAQ · 용어 · TIP 모두 엑셀 → CSV → DB 적재)
 -- ============================================================
 CREATE TABLE help_content (
-    help_id     NUMBER GENERATED ALWAYS AS IDENTITY,
-    help_type   VARCHAR2(10)        NOT NULL,
-    help_no     NUMBER(6)           NOT NULL,
-    category    VARCHAR2(30 CHAR),
-    keyword1    VARCHAR2(30 CHAR),
-    keyword2    VARCHAR2(30 CHAR),
-    keyword3    VARCHAR2(30 CHAR),
-    keyword4    VARCHAR2(30 CHAR),
-    keyword5    VARCHAR2(30 CHAR),
-    title       VARCHAR2(200 CHAR)  NOT NULL,
-    content     CLOB                NOT NULL,
-    summary     VARCHAR2(200 CHAR),
-    CONSTRAINT pk_help_content PRIMARY KEY (help_id),
-    CONSTRAINT uq_help_content UNIQUE (help_type, help_no),
-    CONSTRAINT ck_help_type    CHECK (help_type IN ('FAQ','TERM','TIP'))
+                              help_id     NUMBER GENERATED ALWAYS AS IDENTITY,
+                              help_type   VARCHAR2(10)        NOT NULL,
+                              help_no     NUMBER(6)           NOT NULL,
+                              category    VARCHAR2(30 CHAR),
+                              keyword1    VARCHAR2(30 CHAR),
+                              keyword2    VARCHAR2(30 CHAR),
+                              keyword3    VARCHAR2(30 CHAR),
+                              keyword4    VARCHAR2(30 CHAR),
+                              keyword5    VARCHAR2(30 CHAR),
+                              title       VARCHAR2(200 CHAR)  NOT NULL,
+                              content     CLOB                NOT NULL,
+                              summary     VARCHAR2(200 CHAR),
+                              CONSTRAINT pk_help_content PRIMARY KEY (help_id),
+                              CONSTRAINT uq_help_content UNIQUE (help_type, help_no),
+                              CONSTRAINT ck_help_type    CHECK (help_type IN ('FAQ','TERM','TIP'))
 );
 
 COMMENT ON TABLE  help_content IS '도움말 콘텐츠 (FAQ / 용어 / TIP). 원본은 엑셀, CSV(UTF-8)로 내보내 DB에 적재. DB 직접 수정 금지(다음 적재 때 덮어써짐)';
@@ -847,16 +848,16 @@ COMMENT ON COLUMN help_content.content    IS 'FAQ 답변 / 용어 설명 / TIP �
 COMMENT ON COLUMN help_content.summary    IS 'TIP 한 줄 짧은 설명. FAQ, TERM은 NULL';
 
 CREATE TABLE help_stat (
-    stat_id          NUMBER GENERATED ALWAYS AS IDENTITY,
-    target_type      VARCHAR2(10)  NOT NULL,
-    target_key       VARCHAR2(50)  NOT NULL,
-    open_count       NUMBER(10)    DEFAULT 0 NOT NULL,
-    helpful_count    NUMBER(10)    DEFAULT 0 NOT NULL,
-    unhelpful_count  NUMBER(10)    DEFAULT 0 NOT NULL,
-    CONSTRAINT pk_help_stat     PRIMARY KEY (stat_id),
-    CONSTRAINT uq_help_stat     UNIQUE (target_type, target_key),
-    CONSTRAINT ck_stat_type     CHECK (target_type IN ('FAQ','TERM','TIP')),
-    CONSTRAINT ck_stat_counts   CHECK (open_count >= 0 AND helpful_count >= 0 AND unhelpful_count >= 0)
+                           stat_id          NUMBER GENERATED ALWAYS AS IDENTITY,
+                           target_type      VARCHAR2(10)  NOT NULL,
+                           target_key       VARCHAR2(50)  NOT NULL,
+                           open_count       NUMBER(10)    DEFAULT 0 NOT NULL,
+                           helpful_count    NUMBER(10)    DEFAULT 0 NOT NULL,
+                           unhelpful_count  NUMBER(10)    DEFAULT 0 NOT NULL,
+                           CONSTRAINT pk_help_stat     PRIMARY KEY (stat_id),
+                           CONSTRAINT uq_help_stat     UNIQUE (target_type, target_key),
+                           CONSTRAINT ck_stat_type     CHECK (target_type IN ('FAQ','TERM','TIP')),
+                           CONSTRAINT ck_stat_counts   CHECK (open_count >= 0 AND helpful_count >= 0 AND unhelpful_count >= 0)
 );
 
 COMMENT ON TABLE  help_stat IS '도움말 통계 (FAQ 연 횟수 + 도움돼요/아니에요 수). 엑셀을 다시 적재해도 help_id가 유지되므로 통계가 끊기지 않음';
@@ -867,15 +868,35 @@ COMMENT ON COLUMN help_stat.open_count      IS 'FAQ를 연 횟수. 기본 0';
 COMMENT ON COLUMN help_stat.helpful_count   IS '도움돼요 횟수. 기본 0';
 COMMENT ON COLUMN help_stat.unhelpful_count IS '아니에요 횟수. 기본 0';
 
+CREATE TABLE help_vote (
+                           vote_id     NUMBER GENERATED ALWAYS AS IDENTITY,
+                           member_id   NUMBER       NOT NULL,
+                           help_id     NUMBER       NOT NULL,
+                           vote_type   VARCHAR2(4)  NOT NULL,
+                           created_at  DATE         DEFAULT SYSDATE NOT NULL,
+                           CONSTRAINT pk_help_vote        PRIMARY KEY (vote_id),
+                           CONSTRAINT uq_help_vote        UNIQUE (member_id, help_id),
+                           CONSTRAINT fk_help_vote_member FOREIGN KEY (member_id) REFERENCES member (member_id),
+                           CONSTRAINT fk_help_vote_help   FOREIGN KEY (help_id)   REFERENCES help_content (help_id) ON DELETE CASCADE,
+                           CONSTRAINT ck_help_vote_type   CHECK (vote_type IN ('UP', 'DOWN'))
+);
+
+COMMENT ON TABLE  help_vote IS '회원별 도움말 평가. 개수 합계는 help_stat';
+COMMENT ON COLUMN help_vote.vote_id    IS '자동 증가(IDENTITY)';
+COMMENT ON COLUMN help_vote.member_id  IS '누가 눌렀는지. 탈퇴하면 앱에서 삭제';
+COMMENT ON COLUMN help_vote.help_id    IS '대상 help_content.help_id (FAQ, TERM, TIP 공통). unique(member_id, help_id) 글마다 1개';
+COMMENT ON COLUMN help_vote.vote_type  IS 'UP 도움돼요 / DOWN 별로예요';
+COMMENT ON COLUMN help_vote.created_at IS '처음 누른 일시';
+
 CREATE TABLE help_question (
-    question_id      NUMBER GENERATED ALWAYS AS IDENTITY,
-    content          VARCHAR2(300 CHAR)  NOT NULL,
-    member_yn        CHAR(1)             DEFAULT 'N'       NOT NULL,
-    question_status  VARCHAR2(12)        DEFAULT 'PENDING' NOT NULL,
-    created_at       DATE                DEFAULT SYSDATE   NOT NULL,
-    CONSTRAINT pk_help_question PRIMARY KEY (question_id),
-    CONSTRAINT ck_question_yn   CHECK (member_yn IN ('Y','N')),
-    CONSTRAINT ck_question_stat CHECK (question_status IN ('PENDING','FAQ_PLANNED','DONE','HOLD'))
+                               question_id      NUMBER GENERATED ALWAYS AS IDENTITY,
+                               content          VARCHAR2(300 CHAR)  NOT NULL,
+                               member_yn        CHAR(1)             DEFAULT 'N'       NOT NULL,
+                               question_status  VARCHAR2(12)        DEFAULT 'PENDING' NOT NULL,
+                               created_at       DATE                DEFAULT SYSDATE   NOT NULL,
+                               CONSTRAINT pk_help_question PRIMARY KEY (question_id),
+                               CONSTRAINT ck_question_yn   CHECK (member_yn IN ('Y','N')),
+                               CONSTRAINT ck_question_stat CHECK (question_status IN ('PENDING','FAQ_PLANNED','DONE','HOLD'))
 );
 
 COMMENT ON TABLE  help_question IS '이용자 질문 보관함 (회원 번호는 저장하지 않고 회원 여부만)';
@@ -886,14 +907,14 @@ COMMENT ON COLUMN help_question.question_status IS 'PENDING 확인 전 / FAQ_PLA
 COMMENT ON COLUMN help_question.created_at      IS '질문 일시 (SYSDATE)';
 
 CREATE TABLE term_request (
-    request_id         NUMBER GENERATED ALWAYS AS IDENTITY,
-    term_word          VARCHAR2(30 CHAR)  NOT NULL,
-    request_count      NUMBER(8)          DEFAULT 1       NOT NULL,
-    created_at         DATE               DEFAULT SYSDATE NOT NULL,
-    last_requested_at  DATE               DEFAULT SYSDATE NOT NULL,
-    CONSTRAINT pk_term_request  PRIMARY KEY (request_id),
-    CONSTRAINT uq_term_word     UNIQUE (term_word),
-    CONSTRAINT ck_term_count    CHECK (request_count >= 1)
+                              request_id         NUMBER GENERATED ALWAYS AS IDENTITY,
+                              term_word          VARCHAR2(30 CHAR)  NOT NULL,
+                              request_count      NUMBER(8)          DEFAULT 1       NOT NULL,
+                              created_at         DATE               DEFAULT SYSDATE NOT NULL,
+                              last_requested_at  DATE               DEFAULT SYSDATE NOT NULL,
+                              CONSTRAINT pk_term_request  PRIMARY KEY (request_id),
+                              CONSTRAINT uq_term_word     UNIQUE (term_word),
+                              CONSTRAINT ck_term_count    CHECK (request_count >= 1)
 );
 
 COMMENT ON TABLE  term_request IS '용어 추가 요청';
@@ -910,19 +931,19 @@ COMMENT ON COLUMN term_request.last_requested_at IS '가장 최근 요청 일시
 --    불러오기는 1.5~5분 걸려서, 작업 번호를 먼저 돌려주고 결과는 이 표에 24시간 보관
 -- ============================================================
 CREATE TABLE import_job (
-    job_id         NUMBER GENERATED ALWAYS AS IDENTITY,
-    job_status     VARCHAR2(10)        DEFAULT 'RUNNING' NOT NULL,
-    sources        VARCHAR2(20)        NOT NULL,
-    base_version   NUMBER,
-    source_result  CLOB,
-    error_msg      VARCHAR2(500 CHAR),
-    requested_by   NUMBER              NOT NULL,
-    created_at     DATE                DEFAULT SYSDATE NOT NULL,
-    finished_at    DATE,
-    CONSTRAINT pk_import_job     PRIMARY KEY (job_id),
-    CONSTRAINT ck_ijob_status    CHECK (job_status IN ('RUNNING','DONE','FAILED','PUBLISHED','EXPIRED')),
-    CONSTRAINT ck_ijob_sources   CHECK (sources IN ('KINFA','FSS','KINFA,FSS')),
-    CONSTRAINT fk_ijob_admin     FOREIGN KEY (requested_by) REFERENCES admin (admin_id)
+                            job_id         NUMBER GENERATED ALWAYS AS IDENTITY,
+                            job_status     VARCHAR2(10)        DEFAULT 'RUNNING' NOT NULL,
+                            sources        VARCHAR2(20)        NOT NULL,
+                            base_version   NUMBER,
+                            source_result  CLOB,
+                            error_msg      VARCHAR2(500 CHAR),
+                            requested_by   NUMBER              NOT NULL,
+                            created_at     DATE                DEFAULT SYSDATE NOT NULL,
+                            finished_at    DATE,
+                            CONSTRAINT pk_import_job     PRIMARY KEY (job_id),
+                            CONSTRAINT ck_ijob_status    CHECK (job_status IN ('RUNNING','DONE','FAILED','PUBLISHED','EXPIRED')),
+                            CONSTRAINT ck_ijob_sources   CHECK (sources IN ('KINFA','FSS','KINFA,FSS')),
+                            CONSTRAINT fk_ijob_admin     FOREIGN KEY (requested_by) REFERENCES admin (admin_id)
 );
 
 COMMENT ON TABLE  import_job IS '상품 불러오기 작업 (불러오기 1번 = 1행). 외부 API 수집, 정제, 비교 결과를 관리자가 고를 때까지 24시간 보관. 서버를 다시 켜도 결과가 남고, 누가 언제 불러왔고 어떻게 끝났는지 확인 가능. FastAPI만 읽고 씀 (기능명세서 ADMIN-04, EXT-05). 행은 지우지 않음';
@@ -937,23 +958,23 @@ COMMENT ON COLUMN import_job.created_at    IS '시작 시각 (SYSDATE)';
 COMMENT ON COLUMN import_job.finished_at   IS 'DONE 또는 FAILED가 된 시각. 24시간 보관은 이 시각부터 셈';
 
 CREATE TABLE import_item (
-    item_id        NUMBER GENERATED ALWAYS AS IDENTITY,
-    job_id         NUMBER              NOT NULL,
-    diff_type      VARCHAR2(10)        NOT NULL,
-    product_id     NUMBER,
-    source         VARCHAR2(10)        NOT NULL,
-    product_name   VARCHAR2(200 CHAR),
-    company_name   VARCHAR2(100 CHAR),
-    changed_fields VARCHAR2(1000 CHAR),
-    check_reasons  VARCHAR2(500 CHAR),
-    hidden_yn      CHAR(1)             DEFAULT 'N' NOT NULL,
-    after_data     CLOB,
-    CONSTRAINT pk_import_item     PRIMARY KEY (item_id),
-    CONSTRAINT ck_iitem_diff      CHECK (diff_type IN ('NEW','CHANGE','REMOVE','REOPEN','CHECK')),
-    CONSTRAINT ck_iitem_source    CHECK (source IN ('KINFA','FSS')),
-    CONSTRAINT ck_iitem_hidden    CHECK (hidden_yn IN ('Y','N')),
-    CONSTRAINT fk_iitem_job       FOREIGN KEY (job_id)     REFERENCES import_job (job_id),
-    CONSTRAINT fk_iitem_product   FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
+                             item_id        NUMBER GENERATED ALWAYS AS IDENTITY,
+                             job_id         NUMBER              NOT NULL,
+                             diff_type      VARCHAR2(10)        NOT NULL,
+                             product_id     NUMBER,
+                             source         VARCHAR2(10)        NOT NULL,
+                             product_name   VARCHAR2(200 CHAR),
+                             company_name   VARCHAR2(100 CHAR),
+                             changed_fields VARCHAR2(1000 CHAR),
+                             check_reasons  VARCHAR2(500 CHAR),
+                             hidden_yn      CHAR(1)             DEFAULT 'N' NOT NULL,
+                             after_data     CLOB,
+                             CONSTRAINT pk_import_item     PRIMARY KEY (item_id),
+                             CONSTRAINT ck_iitem_diff      CHECK (diff_type IN ('NEW','CHANGE','REMOVE','REOPEN','CHECK')),
+                             CONSTRAINT ck_iitem_source    CHECK (source IN ('KINFA','FSS')),
+                             CONSTRAINT ck_iitem_hidden    CHECK (hidden_yn IN ('Y','N')),
+                             CONSTRAINT fk_iitem_job       FOREIGN KEY (job_id)     REFERENCES import_job (job_id),
+                             CONSTRAINT fk_iitem_product   FOREIGN KEY (product_id) REFERENCES loan_product (product_id)
 );
 
 CREATE INDEX idx_import_item_job ON import_item (job_id);
