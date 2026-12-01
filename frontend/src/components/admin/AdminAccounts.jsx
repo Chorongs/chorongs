@@ -59,8 +59,6 @@ const Note = styled.p`
   line-height: 1.65;
 `
 
-// 확인 창 본문: 이메일, 역할 고르기, 안내를 묶음
-
 const Hint = styled.p`
   color: var(--cocoa);
   font-size: var(--fs-sm);
@@ -257,15 +255,13 @@ function AdminAccounts({ onChanged }) {
 
       <ConfirmDialog
         isOpen={dialog !== null}
-        onClose={() => {
-          if (!isPending) setDialog(null)
-        }}
+        onClose={() => setDialog(null)}
         label={dialogTitle}
         title={dialogTitle}
         titleSize="lg"
         confirmLabel={dialogText?.button}
         onConfirm={handleConfirm}
-        isConfirmDisabled={isPending}
+        isPending={isPending}
         width={480}
       >
         {dialog !== null && (

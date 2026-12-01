@@ -124,7 +124,7 @@ const Name = styled.span`
   }
 `
 
-// 줄 끝 버튼 칸 (찜). 720 이하에서는 1행 오른쪽
+// 줄 끝 버튼 칸 (찜 + action). 720 이하에서는 1행 오른쪽
 const RowActions = styled.div`
   display: flex;
   align-items: center;

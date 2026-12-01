@@ -270,17 +270,20 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
 
   // 진행 확인 (API-33): 1초마다, 갱신 시작부터 MAX_WAIT_MS까지. 앞 요청이 안 끝났으면 그 번은 건너뜀
   //   기다리지 않기 중에 끝나면 ②에 넣지 않고 'ready' (버튼 옆에 [최신 상품 불러오기] 안내)
+  //   시간이 지나면 멈추고 다시 갱신 안내: 서버가 오래 멈춘 작업을 다음 갱신을 시작할 때 실패로 정리함 (그 전이면 '이미 갱신하는 중' 409)
   useEffect(() => {
     if (!isPolling || jobId === null) return undefined
     // 제한 시간은 갱신 시작 시각부터 셈 ([기다리지 않기]로 진행 확인을 다시 시작해도 처음부터 세지 않게)
     const limitFrom = startedAt ?? Date.now()
     let isWaiting = false
+    // 서버에 한 번은 물어본 뒤에만 시간 초과로 멈춤 (화면을 열 때 이미 시간이 지난 작업도 그사이 끝났을 수 있음)
+    let hasChecked = false
     const timer = setInterval(async () => {
       setSeconds(Math.max(0, Math.round((Date.now() - limitFrom) / 1000)))
-      if (Date.now() - limitFrom > MAX_WAIT_MS) {
+      if (hasChecked && Date.now() - limitFrom > MAX_WAIT_MS) {
         clearInterval(timer)
         setJobStatus('failed')
-        setError('진행 확인 시간이 지났어요. 잠시 뒤 화면을 다시 열어 주세요')
+        setError('진행 확인 시간이 지났어요. 잠시 뒤 다시 갱신해 주세요')
         return
       }
       if (isWaiting) return
@@ -317,6 +320,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         else if (adminApi.isServiceDown(err)) setError(adminApi.SERVICE_DOWN_TEXT)
       } finally {
         isWaiting = false
+        hasChecked = true
       }
     }, POLL_MS)
     return () => clearInterval(timer)

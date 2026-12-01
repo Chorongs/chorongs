@@ -209,15 +209,13 @@ function AutoClosedList({ onChanged }) {
 
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        onClose={() => {
-          if (!isPending) setIsConfirmOpen(false)
-        }}
+        onClose={() => setIsConfirmOpen(false)}
         label="다시 게시"
         title={`${selectedIds.length}개를 다시 게시할까요?`}
         titleSize="lg"
         confirmLabel="다시 게시"
         onConfirm={() => handleAction('REOPEN')}
-        isConfirmDisabled={isPending}
+        isPending={isPending}
         width={460}
       >
         <DialogNote $isAlone>

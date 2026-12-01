@@ -412,15 +412,13 @@ function PublishHistory({ onChanged }) {
 
       <ConfirmDialog
         isOpen={target !== null}
-        onClose={() => {
-          if (!isPending) setTarget(null)
-        }}
+        onClose={() => setTarget(null)}
         label="이 시점으로 되돌리기"
         title={target !== null ? `v${target.item.historyId} 시점으로 되돌릴까요?` : ''}
         titleSize="lg"
         confirmLabel="되돌리기"
         onConfirm={handleRollback}
-        isConfirmDisabled={isPending}
+        isPending={isPending}
         width={480}
       >
         {target !== null && (

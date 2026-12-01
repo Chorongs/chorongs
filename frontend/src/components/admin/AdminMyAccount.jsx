@@ -221,15 +221,14 @@ function AdminMyAccount() {
 
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        onClose={() => {
-          if (!isRemoving) setIsConfirmOpen(false)
-        }}
+        onClose={() => setIsConfirmOpen(false)}
         label="관리자 탈퇴"
         title="관리자에서 탈퇴할까요?"
         titleSize="lg"
         confirmLabel="탈퇴하기"
         onConfirm={handleRemove}
-        isConfirmDisabled={!isEmailMatched || isRemoving}
+        isConfirmDisabled={!isEmailMatched}
+        isPending={isRemoving}
         width={460}
       >
         <DialogBody>

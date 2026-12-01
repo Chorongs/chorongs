@@ -23,6 +23,7 @@ import {
   DialogTitle,
   EmptyBox,
   InlineError,
+  RowEnd,
   Tag,
   Textarea,
 } from '../../styles/common'
@@ -164,13 +165,6 @@ const toMemo = (text) => {
   return trimmed === '' ? null : trimmed
 }
 
-// 오른쪽 버튼
-const RowActions = styled.span`
-  display: flex;
-  flex: none;
-  gap: 6px;
-`
-
 function MemoField({ id, label, value, onChange }) {
   return (
     <Field>
@@ -253,7 +247,7 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
   const reports = detail?.reports ?? []
   const canSubmit = status === 'done' && reports.length > 0
 
-  // 보내는 중에는 닫지 않음 ([취소], Esc, 바깥 누르기): 실패 글이 창 안에 남게
+  // 보내는 중에는 닫지 않음 ([취소] 잠김, Esc, 바깥 누르기도 막음): 실패 글이 창 안에 남게 (ConfirmDialog isPending과 같음)
   const handleClose = () => {
     if (!isPending) onClose()
   }
@@ -341,7 +335,7 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
       )}
       <DialogActions>
         {/* 처리할 수 있을 때만 [취소], 할 일이 없는 창(불러오는 중, 실패, 미처리 0건)은 [닫기] */}
-        <Button $variant="outline" onClick={handleClose}>
+        <Button $variant="outline" onClick={handleClose} disabled={isPending}>
           {canSubmit ? '취소' : '닫기'}
         </Button>
         {canSubmit && (
@@ -379,15 +373,13 @@ function ShowDialog({ item, onDone, onConflict, onClose }) {
   return (
     <ConfirmDialog
       isOpen
-      onClose={() => {
-        if (!isPending) onClose()
-      }}
+      onClose={onClose}
       label="다시 보이기"
       title={`${item.productName}을(를) 다시 보이게 할까요?`}
       titleSize="lg"
       confirmLabel="다시 보이기"
       onConfirm={handleShow}
-      isConfirmDisabled={isPending}
+      isPending={isPending}
       width={460}
     >
       <DialogNote $isAlone>사이트에 다시 보여요. 반영 이력에 남아 되돌릴 수 있어요.</DialogNote>
@@ -496,15 +488,13 @@ function HideFinder({ onDone, onConflict }) {
 
       <ConfirmDialog
         isOpen={target !== null}
-        onClose={() => {
-          if (!isPending) setTarget(null)
-        }}
+        onClose={() => setTarget(null)}
         label="상품 숨기기"
         title={target !== null ? `${target.product.productName}을(를) 숨길까요?` : ''}
         titleSize="lg"
         confirmLabel="숨기기"
         onConfirm={handleHide}
-        isConfirmDisabled={isPending}
+        isPending={isPending}
         width={460}
       >
         {target !== null && (
@@ -648,7 +638,7 @@ function ReportedList({ onChanged }) {
               }
               sub={sub.filter(Boolean).join(', ')}
               action={
-                <RowActions>
+                <RowEnd>
                   {item.receivedCount > 0 && (
                     <Button $size="sm" onClick={() => setHandleItem(item)}>
                       처리하기
@@ -659,7 +649,7 @@ function ReportedList({ onChanged }) {
                       다시 보이기
                     </Button>
                   )}
-                </RowActions>
+                </RowEnd>
               }
             />
           )

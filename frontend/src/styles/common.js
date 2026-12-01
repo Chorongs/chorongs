@@ -573,8 +573,16 @@ export const CountBadge = styled.span`
   text-align: center;
 `
 
+// 구역 제목 줄 오른쪽 버튼 묶음 ([선택 삭제], [취소] [모두 선택] [N개 삭제] 등): 다시 받는 중이면 흐리게 (busyStyle, 누르기는 쓰는 쪽이 inert로 막음)
+// MY 구역 (MY-03)과 관리자 지우기 목록 (AdminDeleteList)이 같이 씀
+export const SectionActions = styled.div`
+  display: flex;
+  gap: 4px;
+  ${busyStyle}
+`
+
 // 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (쓰는 쪽이 inert), 0.3초가 넘으면 흐리게 (busyStyle)
-// 관리자 목록 (반영 이력, 신고 상품, 관리자 계정, 활동 기록, 자동 판매 종료, 용어 추가 요청)이 같이 씀
+// 관리자 목록 (반영 이력, 신고 상품, 관리자 계정, 활동 기록, 자동 판매 종료, 용어 추가 요청, 이용자 의견, 도움말 평가)이 같이 씀
 export const BusyList = styled.div`
   display: flex;
   flex-direction: column;

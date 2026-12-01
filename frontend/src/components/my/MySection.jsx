@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, IconButton, ScreenReaderText, Tag, busyStyle } from '../../styles/common'
+import { Button, EmptyBox, IconButton, ScreenReaderText, SectionActions, Tag, busyStyle } from '../../styles/common'
 import { getGoneText, isGoneError, REMOVE_FAIL_TEXT, withObjectParticle } from '../../utils/removeText'
 import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
@@ -50,13 +50,6 @@ const List = styled.ul`
 const SelectSpot = styled.div`
   flex: none;
   margin-top: 10px;
-`
-
-// 제목 줄 오른쪽 버튼 묶음
-const HeadActions = styled.div`
-  display: flex;
-  gap: 4px;
-  ${busyStyle}
 `
 
 const Item = styled.li`
@@ -352,7 +345,7 @@ function MySection({
     <section>
       <SectionHeader title={title} description={description} size="md">
         {(onRemove || onClearAll) && (status === 'done' || isBusy) && items.length > 0 && (
-          <HeadActions $isBusy={isBusy} inert={isBusy}>
+          <SectionActions $isBusy={isBusy} inert={isBusy}>
             {isSelecting ? (
               <>
                 <Button $size="sm" $variant="ghost" onClick={stopSelecting}>
@@ -379,7 +372,7 @@ function MySection({
                 )}
               </>
             )}
-          </HeadActions>
+          </SectionActions>
         )}
       </SectionHeader>
 
