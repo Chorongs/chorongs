@@ -111,13 +111,13 @@ describe('hasItemName', () => {
 })
 
 describe('capInput', () => {
-  it('상한을 넘는 실수령액은 10조원으로 맞춘다', () => {
+  it('상한을 넘는 실수령액은 100억원으로 맞춘다', () => {
     // Given
-    const input = makeInput({ income: 20000000000000 })
+    const input = makeInput({ income: 20000000000 })
     // When
     const result = capInput(input)
     // Then
-    expect(result.income).toBe(10000000000000)
+    expect(result.income).toBe(10000000000)
   })
 
   it('빈 목표는 그대로 둔다', () => {
@@ -129,22 +129,22 @@ describe('capInput', () => {
     expect(result.goal).toBe('')
   })
 
-  it('상한을 넘는 항목 금액은 10조로 맞춘다', () => {
+  it('상한을 넘는 항목 금액은 100억원으로 맞춘다', () => {
     // Given
-    const input = makeInput({ variable: [{ id: 4, name: '식비', amount: 20000000000000 }] })
+    const input = makeInput({ variable: [{ id: 4, name: '식비', amount: 20000000000 }] })
     // When
     const result = capInput(input)
     // Then
-    expect(result.variable[0].amount).toBe(10000000000000)
+    expect(result.variable[0].amount).toBe(10000000000)
   })
 
-  it('상한을 넘는 목표는 10조로 맞춘다', () => {
+  it('상한을 넘는 목표는 100억원으로 맞춘다', () => {
     // Given
-    const input = makeInput({ goal: 20000000000000 })
+    const input = makeInput({ goal: 20000000000 })
     // When
     const result = capInput(input)
     // Then
-    expect(result.goal).toBe(10000000000000)
+    expect(result.goal).toBe(10000000000)
   })
 })
 

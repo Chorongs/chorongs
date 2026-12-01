@@ -7,7 +7,6 @@ import { formatAmount, getAxis, sortByAmount, toAmount } from '../../utils/habit
 // items: [{ id, name, amount }] / selectedId, onSelect(id) / 막대 길이 = 금액 눈금 기준 (눈금은 utils/habit.js getAxis)
 // 눈금 단위 (size는 원 기준, 큰 것부터)
 const TICK_UNITS = [
-  { size: 1000000000000, label: '조원' },
   { size: 100000000, label: '억원' },
   { size: 10000, label: '만원' },
   { size: 1, label: '원' },
@@ -144,7 +143,7 @@ function HabitAdjustList({ items, selectedId, onSelect, children }) {
   const sorted = sortByAmount(items)
   const largest = toAmount(sorted[0]?.amount)
   const axis = getAxis(largest)
-  // 눈금 숫자가 길어 겹치지 않게 만원, 억원, 조원 단위로 줄여 적음
+  // 눈금 숫자가 길어 겹치지 않게 만원, 억원 단위로 줄여 적음
   const unit = TICK_UNITS.find(({ size }) => axis.max >= size)
 
   return (

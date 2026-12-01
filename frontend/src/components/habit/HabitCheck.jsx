@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import useUiStore from '../../store/useUiStore'
 import { Chip, FormField, FormLabel, Panel, SegmentedFull } from '../../styles/common'
+import { formatNumber } from '../../utils/format'
 import {
   AMOUNT_CAP_MESSAGE,
   capInput,
@@ -176,6 +177,15 @@ const Columns = styled.div`
 // 고정지출 + 비고정지출 합계 (비고정지출 상자 아래, 두 상자의 합이라 따로 둠)
 const GrandTotal = styled.div`
   display: flex;
+  flex-wrap: wrap;
+  & > small {
+    width: 100%;
+    color: var(--cocoa);
+    font-family: var(--f-num);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-align: right;
+  }
   align-items: baseline;
   justify-content: space-between;
   padding: 18px 22px;
@@ -199,6 +209,15 @@ const GrandTotal = styled.div`
 
 const Result = styled.div`
   min-width: 0;
+`
+
+// '다음에 해 볼 것' 아래: 저장 안 함 안내 (목표를 안 넣었을 때도 보임)
+const PrivacyNote = styled.p`
+  margin-top: 20px;
+  color: var(--cocoa);
+  font-size: var(--fs-sm);
+  text-align: center;
+  word-break: keep-all;
 `
 
 const Block = styled.section`
@@ -292,7 +311,7 @@ const Donut = styled.div`
     font-size: var(--fs-sm);
     font-weight: 700;
   }
-  /* 긴 금액('9조9999억9999만원')은 구멍 안에서 두 줄로 */
+  /* 긴 금액('99억 9999만 9999원')은 구멍 안에서 두 줄로 */
   & > p > b {
     max-width: 130px;
     color: var(--ink);
@@ -443,7 +462,7 @@ const LegendButton = styled.button`
     font-weight: 600;
     white-space: nowrap;
   }
-  /* 금액은 항상 한 줄 ('9조9999억9999만원') */
+  /* 금액은 항상 한 줄 ('99억 9999만 9999원') */
   & > b {
     margin-left: auto;
     color: ${({ $isShort }) => ($isShort ? 'var(--bad)' : 'inherit')};
@@ -863,7 +882,8 @@ function HabitCheck() {
           />
           <GrandTotal>
             <span>총 지출 합계</span>
-            <b>{formatAmount(fixedTotal + variableTotal)}</b>
+            <b>{formatNumber(fixedTotal + variableTotal)}원</b>
+            {fixedTotal + variableTotal >= 10000 && <small>{formatReadableWon(fixedTotal + variableTotal)}</small>}
           </GrandTotal>
         </Columns>
       </Form>
@@ -1063,6 +1083,11 @@ function HabitCheck() {
         {/* TODO(CM-18): [이미지로 저장]은 공통 부품 SaveImageButton(CHORONG-51)이 올라온 뒤 이 자리에 연결한다. */}
           </>
         )}
+        <PrivacyNote>
+          입력한 정보는 탭을 닫거나 로그아웃하면 사라져요!
+          <br />
+          따로 기록해두는걸 추천해요.
+        </PrivacyNote>
       </Result>
     </Layout>
   )

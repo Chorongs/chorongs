@@ -5,7 +5,6 @@ import { Button, IconButton } from '../../styles/common'
 import { formatNumber } from '../../utils/format'
 import {
   AMOUNT_CAP_MESSAGE,
-  formatAmount,
   formatReadableWon,
   hasItemName,
   MAX_AMOUNT,
@@ -89,10 +88,10 @@ const List = styled.div`
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* 조 단위 원 금액(13자리)이 잘리지 않게 숫자를 작게 하고 여백을 줄임 */
+  /* 100억원(10,000,000,000)이 잘리지 않게 숫자를 조금 작게 하고 여백을 줄임 */
   & input {
     padding: 0 4px 0 8px;
-    font-size: var(--fs-md);
+    font-size: var(--fs-lg);
   }
   & input + span {
     padding: 0 8px 0 0;
@@ -191,6 +190,15 @@ const NoLabel = styled.div`
 
 const Total = styled.div`
   display: flex;
+  flex-wrap: wrap;
+  & > small {
+    width: 100%;
+    color: var(--cocoa);
+    font-family: var(--f-num);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-align: right;
+  }
   align-items: baseline;
   justify-content: space-between;
   margin-top: auto;
@@ -333,7 +341,8 @@ function HabitExpenseForm({
 
       <Total>
         <span>{title} 합계</span>
-        <b>{formatAmount(total)}</b>
+        <b>{formatNumber(total)}원</b>
+        {total >= 10000 && <small>{formatReadableWon(total)}</small>}
       </Total>
     </Wrap>
   )

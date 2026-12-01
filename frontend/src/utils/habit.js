@@ -6,9 +6,9 @@ export const MAX_ITEMS = 20
 export const MAX_NAME_LENGTH = 12
 
 // 금액 상한 (원). 넘는 숫자는 입력칸에 들어가지 않음
-// 모든 입력칸(실수령액, 목표, 지출 항목): 10조원
-export const MAX_AMOUNT = 10000000000000
-export const AMOUNT_CAP_MESSAGE = '10조원(10,000,000,000,000원)까지 입력할 수 있어요'
+// 모든 입력칸(실수령액, 목표, 지출 항목): 100억원
+export const MAX_AMOUNT = 10000000000
+export const AMOUNT_CAP_MESSAGE = '100억원(10,000,000,000원)까지 입력할 수 있어요'
 // 금액은 1,000원 이상 (소수 없음)
 export const MIN_AMOUNT = 1000
 
@@ -232,7 +232,7 @@ export const getGoalMessage = (plan) => {
     case 'need':
       return {
         title: `${formatAmount(plan.shortfall)}을 줄여야 해요!`,
-        note: '아래 꿀팁에서 아낄 곳을 찾아 보세요.',
+        note: '아래 절약 포인트에서 아낄 곳을 찾아 보세요.',
         tone: 'plain',
       }
     default:
