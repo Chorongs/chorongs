@@ -1,6 +1,7 @@
 package chorong.help.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -19,15 +20,17 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import chorong.common.dto.LoginMemberDTO;
 import chorong.common.exception.BusinessException;
 import chorong.common.exception.ErrorCode;
 import chorong.common.exception.GlobalExceptionHandler;
 import chorong.common.util.RequestLimiter;
-import chorong.help.dto.FeedbackRequestDTO;
+import chorong.common.util.SessionConst;
 import chorong.help.dto.HelpContentResponseDTO;
 import chorong.help.dto.QuestionRequestDTO;
 import chorong.help.dto.TermAddRequestDTO;
@@ -431,15 +434,28 @@ class HelpControllerTest {
 				.andExpect(status().isTooManyRequests());
 	}
 
-	// ========== HELP-06 POST /api/help/feedback (204, 권한: 모두, 반복 429) ==========
+	// ========== HELP-06 POST /api/help/feedback (204, 권한: 회원 (CHORONG-94 담당자 결정), 반복 429) ==========
 	// 입력 검사 기대값: be_common.md B2, 코드 값 타입 (빠진 값, 모르는 코드는 400)
 
-	private static MockHttpServletRequestBuilder feedbackRequest(String json) {
+	private static final Long MEMBER_ID = 7L;
+	private final MockHttpSession member = memberSession();   // 반복 제한은 같은 세션으로 셈
+
+	private static MockHttpSession memberSession() {
+		MockHttpSession session = new MockHttpSession();
+		session.setAttribute(SessionConst.LOGIN_MEMBER, new LoginMemberDTO(MEMBER_ID, "회원", "1990", "01-01"));
+		return session;
+	}
+
+	private static MockHttpServletRequestBuilder anonymousFeedback(String json) {
 		return post("/api/help/feedback").contentType(MediaType.APPLICATION_JSON).content(json);
 	}
 
+	private MockHttpServletRequestBuilder feedbackRequest(String json) {
+		return anonymousFeedback(json).session(member);
+	}
+
 	private static final String FEEDBACK_JSON =
-			"{\"type\":\"FAQ\",\"targetKey\":201,\"vote\":\"UP\",\"cancel\":false}";
+			"{\"type\":\"FAQ\",\"targetKey\":201,\"vote\":\"UP\"}";
 
 	private void expectBadFeedback(String json) throws Exception {
 		mockMvc.perform(feedbackRequest(json))
@@ -447,10 +463,19 @@ class HelpControllerTest {
 	}
 
 	@Test
-	void 평가는_로그인하지_않아도_204이다() throws Exception {
+	void 비회원의_평가는_401이다() throws Exception {
 		// Given (세션 없음), When, Then
-		mockMvc.perform(feedbackRequest(FEEDBACK_JSON))
-				.andExpect(status().isNoContent());
+		mockMvc.perform(anonymousFeedback(FEEDBACK_JSON))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 비회원의_평가는_Service를_부르지_않는다() throws Exception {
+		// Given, When
+		mockMvc.perform(anonymousFeedback(FEEDBACK_JSON));
+
+		// Then
+		verify(helpService, never()).addFeedback(any(), any());
 	}
 
 	@Test
@@ -459,14 +484,17 @@ class HelpControllerTest {
 		mockMvc.perform(feedbackRequest(FEEDBACK_JSON));
 
 		// Then
-		verify(helpService).addFeedback(new FeedbackRequestDTO(HelpType.FAQ, 201L, Vote.UP, false));
+		verify(helpService).addFeedback(argThat(body -> body.getType() == HelpType.FAQ
+				&& body.getTargetKey() == 201L && body.getVote() == Vote.UP), eq(MEMBER_ID));
 	}
 
 	@Test
-	void cancel이_없어도_204이다() throws Exception {
-		// Given, When, Then (없는 cancel을 취소 아님으로 처리하는지는 Service 테스트에서 확인)
-		mockMvc.perform(feedbackRequest("{\"type\":\"FAQ\",\"targetKey\":201,\"vote\":\"UP\"}"))
-				.andExpect(status().isNoContent());
+	void 요청_주소에_다른_회원_번호를_붙여도_세션의_번호를_쓴다() throws Exception {
+		// Given, When
+		mockMvc.perform(feedbackRequest(FEEDBACK_JSON).param("memberId", "99"));
+
+		// Then
+		verify(helpService).addFeedback(any(), eq(MEMBER_ID));
 	}
 
 	@Test

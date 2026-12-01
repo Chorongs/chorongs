@@ -2,6 +2,8 @@ package chorong.help.controller;
 
 import java.util.List;
 
+import chorong.common.util.LoginUtil;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -81,9 +83,10 @@ public class HelpController {
 
     // HELP-06 도움말 평가 (204): 같은 사람이 1분에 10회 넘게 보내면 429 (B10)
     @PostMapping("/feedback")
-    public ResponseEntity<Void> addFeedback(@Valid @RequestBody FeedbackRequestDTO body, HttpServletRequest request) {
+    public ResponseEntity<Void> addFeedback(@Valid @RequestBody FeedbackRequestDTO body,
+                                            HttpServletRequest request, HttpSession session) {
         requestLimiter.check("helpFeedback", request);
-        helpService.addFeedback(body);
+        helpService.addFeedback(body, LoginUtil.getMemberId(session));
         return ResponseEntity.noContent().build();
     }
 }

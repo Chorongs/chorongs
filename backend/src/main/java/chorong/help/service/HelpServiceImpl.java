@@ -11,10 +11,9 @@ import chorong.common.exception.ErrorCode;
 import chorong.common.util.LoginUtil;
 import chorong.common.util.MemoryCache;
 import chorong.help.entity.*;
-import chorong.help.repository.HelpContentRepository;
-import chorong.help.repository.HelpQuestionRepository;
-import chorong.help.repository.HelpStatRepository;
-import chorong.help.repository.TermRequestRepository;
+import chorong.help.repository.*;
+import chorong.member.entity.Member;
+import chorong.member.repository.MemberRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,8 +36,10 @@ public class HelpServiceImpl implements HelpService {
     private static final String CACHE_TERM_KEY = "terms";
     private static final String CACHE_TIP_KEY = "tips";
     private static final String CACHE_FAQ_KEY = "faqs";
+    private final MemberRepository memberRepository;
+    private final HelpVoteRepository helpVoteRepository;
 
-//    HELP-02
+    //    HELP-02
     @Override
     @Transactional(readOnly = true)
     public List<HelpContentResponseDTO> getTerms() {
@@ -191,38 +192,71 @@ public class HelpServiceImpl implements HelpService {
 
     @Override
     @Transactional
-    public void addFeedback(FeedbackRequestDTO request) {
+    public void addFeedback(FeedbackRequestDTO request, Long memberId) {
+        Member member = memberRepository.findById(memberId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
         //help_content에 type과 type_key가 매칭되는 행이 있는지 확인
         helpContentRepository.findByHelpTypeAndHelpId(request.getType(), request.getTargetKey())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        //행이 없을 경우 추가, 있을 경우 값 변경
-        Optional<HelpStat> helpStat = helpStatRepository
-                .findByTargetKeyAndTargetType(request.getTargetKey().toString(), request.getType());
-        if(request.getCancel() == null) request.setCancel(false);
-        if(helpStat.isEmpty()) {
-                //행 추가
-            HelpStat addHelpStat;
-                 addHelpStat = HelpStat.builder()
-                        .targetType(request.getType())
-                        .targetKey(request.getTargetKey().toString())
-                        .openCount(0L)
-                        .helpfulCount(request.getVote().equals(Vote.UP) && !request.getCancel() ? 1L : 0L)
-                        .unhelpfulCount(request.getVote().equals(Vote.DOWN) && !request.getCancel() ? 1L : 0L)
-                        .build();
+        boolean cancel = Boolean.TRUE.equals(request.getCancel());   // cancel을 안 보내면 취소 아님
 
+        //집계 행 준비: 없으면 0, 0, 0으로 저장 (횟수는 아래에서만 바꿈)
+        HelpStat stat = helpStatRepository
+                .findByTargetKeyAndTargetType(request.getTargetKey().toString(), request.getType())
+                .orElse(null);
+        if (stat == null) {
+            stat = HelpStat.builder()
+                    .targetType(request.getType())
+                    .targetKey(request.getTargetKey().toString())
+                    .openCount(0L)
+                    .helpfulCount(0L)
+                    .unhelpfulCount(0L)
+                    .build();
             try {
-                helpStatRepository.save(addHelpStat);
-            }catch (DataIntegrityViolationException e) {
+                helpStatRepository.save(stat);
+            } catch (DataIntegrityViolationException e) {
                 throw new BusinessException(ErrorCode.CONFLICT);
             }
-        }else {
-            //업 다운
-            if(request.getVote().equals(Vote.UP)) {
-                helpStat.get().requestHelpfulCount(1, request.getCancel());
-            }else{
-                helpStat.get().requestUnhelpfulCount(1, request.getCancel());
+        }
+
+        //내 기록에 따라 기록과 횟수를 같이 바꿈
+        Optional<HelpVote> helpVote = helpVoteRepository.findByMemberIdAndHelpId(memberId, request.getTargetKey());
+        if (helpVote.isEmpty()) {
+            if (!cancel) {                                   // 처음 누름: 기록 저장, +1
+                HelpVote addHelpVote = HelpVote.builder()
+                        .helpId(request.getTargetKey())
+                        .memberId(member.getMemberId())
+                        .voteType(request.getVote())
+                        .createdAt(LocalDateTime.now().withNano(0))
+                        .build();
+                try {
+                    helpVoteRepository.save(addHelpVote);
+                } catch (DataIntegrityViolationException e) {
+                    throw new BusinessException(ErrorCode.CONFLICT);
+                }
+                changeCount(stat, request.getVote(), false);
             }
+        } else {
+            HelpVote myVote = helpVote.get();
+            boolean isSameVote = myVote.getVoteType() == request.getVote();
+            if (isSameVote && cancel) {                      // 취소: 기록 삭제, -1
+                helpVoteRepository.delete(myVote);
+                changeCount(stat, request.getVote(), true);
+            } else if (!isSameVote && !cancel) {             // 다른 값: 이전 -1, 새 값 +1, 기록 변경
+                changeCount(stat, myVote.getVoteType(), true);
+                changeCount(stat, request.getVote(), false);
+                myVote.updateHelpVote(request.getVote(), LocalDateTime.now().withNano(0));
+            }
+            // 같은 값을 또 누름(중복), 누르지 않은 값의 취소: 아무것도 안 함
+        }
+    }
+
+    // 누른 값(UP, DOWN)에 맞는 횟수를 1 더하거나(cancel = false) 뺌(true)
+    private void changeCount(HelpStat stat, Vote vote, boolean cancel) {
+        if (vote == Vote.UP) {
+            stat.requestHelpfulCount(1, cancel);
+        } else {
+            stat.requestUnhelpfulCount(1, cancel);
         }
     }
 }
