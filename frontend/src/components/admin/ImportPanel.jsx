@@ -220,7 +220,7 @@ const hasResult = (job) => ['DONE', 'PUBLISHED', 'EXPIRED'].includes(job?.jobSta
 // onDone(작업, 스크롤 여부): 반영 전 결과를 ②에 넘김 (null이면 ②를 비움). AdminPage에서 useCallback으로 고정
 function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const [sources, setSources] = useState(IMPORT_SOURCE_OPTIONS.map((option) => option.value))
-  // 갱신 작업: idle 대기 / running 진행 중 / done 끝 / failed 실패 (진행 확인 시간 초과 포함)
+  // 갱신 작업: idle 대기 / running 진행 중 / done 끝 / failed 실패 (반영할 수 없는 결과, 시작 실패, 진행 확인 시간 초과 포함)
   //   detached 기다리지 않기 (서버 갱신은 계속, 잠금 없이 초만 셈) / ready 기다리지 않기 중에 끝남 ([최신 상품 불러오기] 안내)
   const [jobStatus, setJobStatus] = useState('idle')
   const [jobId, setJobId] = useState(null)
@@ -309,6 +309,8 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         stop()
         setJobStatus('failed')
         setError(isDown ? adminApi.SERVICE_DOWN_TEXT : WAIT_OVER_TEXT)
+        // [최신 상품 불러오기]의 '진행 중이에요' 안내도 기본 글로 (진행 확인이 끝남)
+        setLoadHint(LOAD_HINT)
         return
       }
       if (isWaiting) return
@@ -322,6 +324,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         setError('')
         if (job?.jobStatus === 'RUNNING') return
         stop()
+        setLoadHint(LOAD_HINT)
         if (hasResult(job) && job.finishedAt) setLastRefreshedAt(job.finishedAt)
         if (job?.jobStatus === 'DONE' && isDetached) {
           setJobStatus('ready')
@@ -413,8 +416,9 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   // [최신 상품 갱신하기]: 다시 쓸 수 있는 결과가 있으면 확인 창, 없으면(작업 없음, 읽기 실패 포함) 바로 갱신
   //   서버에서 아직 갱신 중이면 (기다리지 않기 뒤 등) 새로 시작하지 않고 진행 확인을 이어서
   const handleRefresh = async () => {
-    // [최신 상품 불러오기]가 남긴 안내 글은 지움 (같은 글이 두 버튼 아래에 겹쳐 보이지 않게)
+    // [최신 상품 불러오기]가 남긴 안내, 오류 글은 기본으로 (같은 글이 두 버튼 아래에 겹치거나 지난 상태가 남지 않게)
     setLoadError('')
+    setLoadHint(LOAD_HINT)
     setIsChecking(true)
     const job = await adminApi.getLatestImport().catch(() => null)
     setIsChecking(false)
@@ -431,12 +435,16 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const handleStopWaiting = () => {
     if (jobId !== null) rememberWait({ jobId, startedAt: startedAt ?? Date.now(), isDetached: true })
     else isDetachedBeforeIdRef.current = true
+    // 불러오기의 '끝나면 ②에 바로 보여 줘요' 안내는 기다리지 않기와 맞지 않아 기본 글로
+    setLoadHint(LOAD_HINT)
     setJobStatus('detached')
   }
 
   // 서버에서 갱신 중인 작업을 다시 지켜봄 ([불러오기], [갱신하기]를 직접 눌렀을 때. 기다리지 않기는 풂)
+  //   시작 응답 전에 누른 [기다리지 않기]도 풂 (늦게 온 시작 응답이 기다리지 않기로 덮어 기억하지 않게)
   const watchAgain = (job) => {
     const jobStartedAt = startedAtOf(job)
+    isDetachedBeforeIdRef.current = false
     rememberWait({ jobId: job.jobId, startedAt: jobStartedAt, isDetached: false })
     setError('')
     setJobId(job.jobId)
