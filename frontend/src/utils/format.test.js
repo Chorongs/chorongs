@@ -13,6 +13,7 @@ import {
   formatTagValues,
   formatTime,
   formatWonReadable,
+  labelOf,
 } from './format'
 
 describe('formatNumber', () => {
@@ -452,6 +453,53 @@ describe('formatWonReadable', () => {
     const value = ''
     // When
     const text = formatWonReadable(value)
+    // Then
+    expect(text).toBe('-')
+  })
+})
+
+describe('labelOf', () => {
+  it('이름 표에 있는 코드는 화면 글이다', () => {
+    // Given
+    const labels = { KINFA: '서민금융진흥원' }
+    // When
+    const text = labelOf(labels, 'KINFA')
+    // Then
+    expect(text).toBe('서민금융진흥원')
+  })
+
+  it('이름 표에 없는 코드는 기타다', () => {
+    // Given
+    const labels = { KINFA: '서민금융진흥원' }
+    // When
+    const text = labelOf(labels, 'NEW_SOURCE')
+    // Then
+    expect(text).toBe('기타')
+  })
+
+  it('표에 없을 때 쓸 글을 정할 수 있다', () => {
+    // Given
+    const labels = {}
+    // When
+    const text = labelOf(labels, 'NEW_REASON', '확인이 필요한 값')
+    // Then
+    expect(text).toBe('확인이 필요한 값')
+  })
+
+  it('객체 기본 속성 이름도 표에 없는 코드로 본다', () => {
+    // Given
+    const labels = { KINFA: '서민금융진흥원' }
+    // When
+    const text = labelOf(labels, 'toString')
+    // Then
+    expect(text).toBe('기타')
+  })
+
+  it('값이 없으면 하이픈이다', () => {
+    // Given
+    const labels = { KINFA: '서민금융진흥원' }
+    // When
+    const text = labelOf(labels, null)
     // Then
     expect(text).toBe('-')
   })

@@ -5,7 +5,7 @@ import * as myApi from '../../api/myApi'
 import { CREDIT_BAND_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox } from '../../styles/common'
-import { formatDate } from '../../utils/format'
+import { formatDate, labelOf } from '../../utils/format'
 import { recommendWithBand } from '../../utils/recommend'
 import { REMOVE_FAIL_TEXT } from '../../utils/removeText'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -140,7 +140,7 @@ function DiagnosisReport() {
       <ReportBox>
         <BoxLabel>신용 셀프 진단</BoxLabel>
         <Band>
-          {CREDIT_BAND_LABEL[result.report.creditBand] ?? result.report.creditBand}
+          {labelOf(CREDIT_BAND_LABEL, result.report.creditBand)}
           <small>구간</small>
         </Band>
         <Meta>{formatDate(result.report.createdAt)} 진단</Meta>
