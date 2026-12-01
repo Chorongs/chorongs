@@ -19,8 +19,9 @@ import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 import Pager from '../ui/Pager'
-import { AdminItem, AdminList, SelectBar, StepHead } from './AdminList'
-import PreviewFields from './PreviewFields'
+import LoadingText from '../ui/LoadingText'
+import { AdminItem, AdminList, AdminSection, RetryStatus, SelectBar, StepHead } from './AdminList'
+import PreviewFields, { PreviewBody } from './PreviewFields'
 
 // AD-05 바뀐 상품 확인, 반영 (② 바뀐 내용 확인 후 반영)
 // job: ①이 넘긴 작업 (ImportStatusResponseDTO. 없으면 안내만). AdminPage가 key={jobId}로 그려 작업마다 새로 시작
@@ -48,10 +49,8 @@ const CHANGE_TYPE_VARIANT = { NEW: 'good', CHANGE: 'acc', REMOVE: 'default', REO
 // 반영 바, 확인 창의 구분별 수 순서
 const COUNT_TYPES = ['NEW', 'CHANGE', 'REOPEN', 'REMOVE']
 
-const Wrap = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+// 갱신 뒤 이 구역으로 스크롤할 때 위쪽 머리 줄에 가리지 않게
+const Wrap = styled(AdminSection)`
   scroll-margin-top: 88px;
 `
 
@@ -189,19 +188,6 @@ const DoneLinks = styled.div`
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
-`
-
-// 미리 보기 창: 불러오는 중, 실패 안내
-const PreviewStatus = styled.p`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 36px 20px;
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
 `
 
 // 확인 창 숫자 4칸
@@ -382,8 +368,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
       if (code === 422) setError('확인 필요 항목을 빼고 다시 반영해 주세요')
       else if (code === 409 && errorCode === 'VERSION_CONFLICT') {
         setError('그사이 다른 관리자가 상품을 반영하거나 되돌렸어요. ①에서 다시 갱신해 검토한 뒤 반영해 주세요')
-      }
-      else if (code === 409) setError(err.response.data?.message ?? adminApi.IMPORT_EXPIRED_TEXT)
+      } else if (code === 409) setError(err.response.data?.message ?? adminApi.IMPORT_EXPIRED_TEXT)
       else if (code !== 401) setError(adminApi.adminErrorText(err, '반영하지 못했어요. 다시 시도해 주세요'))
     } finally {
       setIsPublishing(false)
@@ -569,16 +554,16 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
                 {labelOf(IMPORT_CHANGE_TYPE_LABEL, preview.item.diffType)}
               </Tag>
             </DialogTitle>
-            {preview.status === 'loading' && <PreviewStatus role="status">불러오는 중이에요</PreviewStatus>}
-            {preview.status === 'error' && (
-              <PreviewStatus>
-                {adminApi.productValueFailText(preview.isDown)}
-                <Button $size="sm" $variant="outline" onClick={() => handlePreview(preview.item)}>
-                  다시 시도
-                </Button>
-              </PreviewStatus>
-            )}
-            {preview.status === 'done' && <PreviewFields data={preview.data} />}
+            <PreviewBody>
+              {preview.status === 'loading' && <LoadingText />}
+              {preview.status === 'error' && (
+                <RetryStatus
+                  text={adminApi.productValueFailText(preview.isDown)}
+                  onRetry={() => handlePreview(preview.item)}
+                />
+              )}
+              {preview.status === 'done' && <PreviewFields data={preview.data} />}
+            </PreviewBody>
             <DialogActions>
               <Button $variant="outline" onClick={() => setPreview(null)}>
                 닫기

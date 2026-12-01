@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { AUTO_CLOSED_STATUS_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
@@ -12,7 +11,7 @@ import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Pager from '../ui/Pager'
-import { AdminItem, AdminList, SelectBar } from './AdminList'
+import { AdminItem, AdminList, AdminSection, RetryStatus, SelectBar } from './AdminList'
 
 // AD-11 자동 판매 종료 확인: 칩 (확인 전 (기본) / 확인함 / 다시 게시함) / 선택 바 (전체 선택, n개 선택, [확인, 판매 종료 유지] [다시 게시]) / 줄 (MY 줄 모양: 체크 / 위 상품명 / 아래 기관, 종료일, 판매 종료한 날 / 오른쪽 상태)
 // 확인 전 줄은 줄을 눌러도 체크
@@ -22,7 +21,7 @@ import { AdminItem, AdminList, SelectBar } from './AdminList'
 // 끝나면 목록 다시 불러옴 + onChanged() (메뉴 개수) / 0건 선택 → 버튼 잠금 / 409 → 서버 문구 ('다른 관리자가 먼저 처리했어요') + 다시 불러오기 / 연타 방지 (E5)
 // 20건씩 쪽 넘김 (Pager, E7, PageInfo) / 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈)
 //   표가 사라졌다 다시 그려지며 높이가 출렁이는 깜빡임이 없음. 이전 목록이 없을 때(처음)만 '불러오는 중' 글 (0.3초가 넘을 때만, LoadingText)
-// 0건 → 빈 상태 (관리자 목록 안은 테두리 없는 작은 글씨) / 판매 종료는 매일 06:00 서버가 자동으로
+// 0건 → 빈 상태 상자 (EmptyBox) / 판매 종료는 매일 06:00 서버가 자동으로
 // AutoClosedResponseDTO: productId, productName, companyName, discloseEnd (다시 게시하면 null), closedAt, checkResult (null 확인 전, KEEP, REOPEN)
 const MAX_SELECT = 100
 const PAGE_SIZE = 20
@@ -30,12 +29,6 @@ const PAGE_SIZE = 20
 const CHIP_OPTIONS = Object.entries(AUTO_CLOSED_STATUS_LABEL).map(([value, label]) => ({ value, label }))
 
 const STATUS_VARIANT = { UNCHECKED: 'bad', KEEP: 'default', REOPEN: 'good' }
-
-const Wrap = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`
 
 const statusOf = (item) => item.checkResult ?? 'UNCHECKED'
 
@@ -146,14 +139,7 @@ function AutoClosedList({ onChanged }) {
   if (result.status === 'loading' && !isBusy) {
     body = <LoadingText />
   } else if (result.status === 'error') {
-    body = (
-      <EmptyBox>
-        자동 판매 종료 목록을 불러오지 못했어요
-        <Button $size="sm" $variant="outline" onClick={reload}>
-          다시 시도
-        </Button>
-      </EmptyBox>
-    )
+    body = <RetryStatus text="자동 판매 종료 목록을 불러오지 못했어요" onRetry={reload} />
   } else if (result.items.length === 0) {
     body = <EmptyBox>이 상태의 상품이 없어요</EmptyBox>
   } else {
@@ -201,7 +187,7 @@ function AutoClosedList({ onChanged }) {
   }
 
   return (
-    <Wrap>
+    <AdminSection>
       <SectionHeader
         title="자동 판매 종료 확인"
         description="매일 06:00에 공시 종료일이 지난 상품을 판매 종료로 바꿔요. 확인하고 그대로 두거나, 판매가 계속되면 다시 게시하세요."
@@ -237,7 +223,7 @@ function AutoClosedList({ onChanged }) {
           출처에서 상품이 아예 빠지면 그때는 판매 종료 항목으로 떠요. 판매가 계속되는 걸 확인한 경우에만 눌러 주세요.
         </DialogNote>
       </ConfirmDialog>
-    </Wrap>
+    </AdminSection>
   )
 }
 

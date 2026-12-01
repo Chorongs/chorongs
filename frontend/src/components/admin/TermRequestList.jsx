@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import useUiStore from '../../store/useUiStore'
-import { Button, DialogNote, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { BusyList, Button, DialogNote, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
 import { formatDateTime } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import { REMOVE_FAIL_TEXT } from '../../utils/removeText'
@@ -10,7 +10,7 @@ import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
 import LoadingText from '../ui/LoadingText'
 import Pager from '../ui/Pager'
-import { AdminItem, AdminList } from './AdminList'
+import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
 
 // AD-14 용어 추가 요청: 이용자가 용어 사전에 없는 단어를 요청한 기록 (HELP-07) / 요청 많은 순 20건씩 (API-66 GET, PageInfo, Pager E7)
 // 줄 (MY 줄 모양): 맨 위 '사전에 있음' 딱지 줄 (그사이 사전에 넣은 단어, inDictionary) / 위 단어 / 아래 처음 요청, 마지막 요청 / 오른쪽 요청 횟수
@@ -18,12 +18,6 @@ import { AdminItem, AdminList } from './AdminList'
 // 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert) / 처음 열 때만 '불러오는 중' 글 (0.3초가 넘을 때만, LoadingText)
 // 사전에 단어를 넣는 일은 이 화면 밖 (도움말 적재)
 const PAGE_SIZE = 20
-
-const Wrap = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`
 
 const HeadActions = styled.div`
   display: flex;
@@ -38,11 +32,6 @@ const Count = styled.span`
   font-size: var(--fs-md);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-`
-
-// 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
-const Body = styled.div`
-  ${busyStyle}
 `
 
 function TermRequestList() {
@@ -129,14 +118,7 @@ function TermRequestList() {
   if (result.status === 'loading' && !isBusy) {
     body = <LoadingText />
   } else if (result.status === 'error') {
-    body = (
-      <EmptyBox>
-        용어 추가 요청을 불러오지 못했어요
-        <Button $size="sm" $variant="outline" onClick={reload}>
-          다시 시도
-        </Button>
-      </EmptyBox>
-    )
+    body = <RetryStatus text="용어 추가 요청을 불러오지 못했어요" onRetry={reload} />
   } else if (result.items.length === 0) {
     body = <EmptyBox>용어 추가 요청이 없어요</EmptyBox>
   } else {
@@ -164,7 +146,7 @@ function TermRequestList() {
   const hasItems = (result.status === 'done' || isBusy) && result.items.length > 0
 
   return (
-    <Wrap>
+    <AdminSection>
       <SectionHeader
         title="용어 추가 요청"
         description="이용자가 용어 사전에서 찾지 못해 추가를 요청한 단어예요. 많이 요청한 순으로 보여요. 사전에 넣었거나 넣지 않을 단어는 골라 삭제해 주세요."
@@ -189,9 +171,9 @@ function TermRequestList() {
           </HeadActions>
         )}
       </SectionHeader>
-      <Body $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
+      <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}
-      </Body>
+      </BusyList>
       <Pager
         page={page}
         pageCount={Math.ceil(result.total / PAGE_SIZE)}
@@ -214,7 +196,7 @@ function TermRequestList() {
       >
         <DialogNote $isAlone>목록에서만 삭제해요. 같은 단어를 이용자가 다시 요청하면 1회부터 새로 쌓여요.</DialogNote>
       </ConfirmDialog>
-    </Wrap>
+    </AdminSection>
   )
 }
 

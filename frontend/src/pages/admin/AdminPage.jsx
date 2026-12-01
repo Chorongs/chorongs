@@ -27,7 +27,7 @@ import { formatTime, labelOf } from '../../utils/format'
 // 관리자 계정, 활동 기록 메뉴는 승인권자에게만 보임 (화면 숨김용, 권한 확인은 서버)
 // 메뉴 옆 개수는 현황(API-31 CatalogResponseDTO): autoClosedUncheckedCount, reportedProductCount, pendingAdminCount (관리자는 null → 안 보임)
 // 'reported' 항목은 신고 상품 관리 ReportedList (AD-07), 'terms' 항목은 용어 추가 요청 TermRequestList (AD-14)
-// TODO(AD-08 2차, CHORONG-55 Tong B): 질문 남기기 관리가 올라오면 'questions' 항목에 연결. 그 전에는 '아직 준비 중인 메뉴예요'
+// 'questions' 항목은 질문 남기기 관리 (AD-08)가 붙기 전에는 '아직 준비 중인 메뉴예요'
 const SECTIONS = ADMIN_MENU_GROUPS.flatMap((group) => group.items)
 
 const Head = styled.div`

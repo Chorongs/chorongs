@@ -40,7 +40,7 @@ describe('pagerRange', () => {
     expect(range).toEqual({ start: 21, end: 25 })
   })
 
-  it('전체 쪽이 줄어 기억한 첫 번호를 넘으면 마지막 10개다', () => {
+  it('전체 쪽 수가 기억한 첫 번호보다 작아지면 마지막 10개다', () => {
     // Given: 21부터 보다가 전체가 15쪽으로 줄고 지금 15쪽
     const savedStart = 21
     // When

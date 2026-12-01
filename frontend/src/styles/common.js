@@ -381,6 +381,28 @@ export const SegmentedFull = styled.div`
   }
 `
 
+// 여러 줄 입력칸 (상품 신고 기타 내용, 신고 처리 메모, 숨기는 이유): $minHeight 처음 높이 (기본 96px)
+export const Textarea = styled.textarea`
+  width: 100%;
+  min-height: ${({ $minHeight = 96 }) => `${$minHeight}px`};
+  padding: 12px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-lg);
+  resize: none;
+`
+
+// 입력 글자 수 '12/100': 입력칸 아래 오른쪽 끝
+export const CharCount = styled.span`
+  align-self: flex-end;
+  color: var(--muted);
+  font-family: var(--f-num);
+  font-size: var(--fs-xs);
+`
+
 // UI-17 입력 오류 문구: 비어 있으면 자리 차지 안 함
 export const InlineError = styled.p.attrs({ role: 'alert' })`
   margin: 0;
@@ -544,7 +566,7 @@ export const CountBadge = styled.span`
 `
 
 // 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (쓰는 쪽이 inert), 0.3초가 넘으면 흐리게 (busyStyle)
-// 관리자 목록 (반영 이력, 신고 상품, 관리자 계정, 활동 기록, 자동 판매 종료)이 같이 씀
+// 관리자 목록 (반영 이력, 신고 상품, 관리자 계정, 활동 기록, 자동 판매 종료, 용어 추가 요청)이 같이 씀
 export const BusyList = styled.div`
   display: flex;
   flex-direction: column;
@@ -566,7 +588,7 @@ export const DialogActions = styled.div`
   gap: 8px;
 `
 
-// 확인 창 안내 상자: 연한 주황 바탕 글 (관리자 반영, 되돌리기, 승인, 삭제 등 확인 창 본문)
+// 창 안내 상자: 연한 주황 바탕 글 (관리자 반영, 되돌리기, 승인, 삭제 등 확인 창 본문, 상품 신고 결과 창 안내)
 // $isAlone: 창 아래 버튼 줄 바로 위에 혼자 올 때 아래 20px 띄움 (다른 글과 묶음 안에 있으면 묶음이 간격을 줌)
 export const DialogNote = styled.p`
   margin-bottom: ${({ $isAlone }) => ($isAlone ? '20px' : '0')};

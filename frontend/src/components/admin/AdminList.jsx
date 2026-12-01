@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { ScreenReaderText } from '../../styles/common'
+import { Button, EmptyBox, ScreenReaderText } from '../../styles/common'
 import { RecordRow } from '../my/MySection'
 import Checkbox from '../ui/Checkbox'
 
@@ -11,6 +11,30 @@ import Checkbox from '../ui/Checkbox'
 // SelectBar: 늘 보이는 선택 바 (전체 선택 체크 + 안내 글 + 오른쪽 버튼): 확인이 주 작업인 목록(자동 판매 종료, 갱신 비교)에서
 //   지우기만 있는 목록은 MY처럼 제목 줄 [선택 삭제] → 체크칸 (SelectBar 안 씀)
 // StepHead: 상품 업데이트 화면의 단계 머리 (① 불러오기, 갱신 / ② 확인 후 반영)
+// AdminSection: 관리자 목록 화면 한 구역 (제목 줄, 칩, 목록, 쪽 넘김을 세로로 12px 간격)
+// RetryStatus: 불러오지 못했을 때 빈 상태 상자 안에 실패 글 + [다시 시도]
+
+const Section = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`
+
+// 나머지 속성(aria-labelledby, className 등)은 section에 그대로 넘김
+export function AdminSection({ children, ...props }) {
+  return <Section {...props}>{children}</Section>
+}
+
+export function RetryStatus({ text, onRetry }) {
+  return (
+    <EmptyBox>
+      {text}
+      <Button $size="sm" $variant="outline" onClick={onRetry}>
+        다시 시도
+      </Button>
+    </EmptyBox>
+  )
+}
 
 const ListBox = styled.ul`
   display: flex;

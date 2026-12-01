@@ -2,7 +2,7 @@ import api from './axiosInstance'
 
 // 관리자 API (API-29~36, 39, 45~49, 54, 60~66). 본문 { success, data }의 data만 꺼내 돌려준다. 204는 본문 없음
 // TODO(API-41 AD-08 2차, CHORONG-55 Tong B): 질문 남기기 관리 API 함수는 그 작업에서 여기에 추가한다
-// 목록 응답은 PageInfo { list, total, page, size } (page는 1부터, 더 보기 = page * size < total)
+// 목록 응답은 PageInfo { list, total, page, size } (page는 1부터, 화면은 total로 쪽 수를 셈)
 
 // 데이터 서버(FastAPI)가 꺼져 Spring이 503을 줄 때 관리자 화면 안내 (갱신, 불러오기, 미리 보기, 반영, 되돌리기, 상품 전체 값)
 export const SERVICE_DOWN_TEXT = '잠시 뒤 다시 시도해 주세요. 계속 안 되면 관계자에게 알려 주세요'

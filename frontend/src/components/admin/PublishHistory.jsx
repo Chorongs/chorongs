@@ -13,7 +13,7 @@ import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Modal from '../ui/Modal'
 import Pager from '../ui/Pager'
-import { AdminItem, AdminList } from './AdminList'
+import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-06 반영 이력: 종류 칩 (전체 + 6종) / 최신순 12건씩 쪽 넘김 (Pager, E7, PageInfo) / v번호, 언제, 종류, 무엇, 누가 ('자동', '탈퇴한 관리자' 포함) / '이 시점으로'
@@ -34,12 +34,6 @@ const ACTION_VARIANT = { INIT: 'default', PUBLISH: 'acc', AUTO_CLOSE: 'warn', HI
 const CHIP_OPTIONS = [{ value: 'ALL', label: '전체' }, ...Object.entries(HISTORY_ACTION_TYPE_LABEL).map(([value, label]) => ({ value, label }))]
 
 const PAGE_SIZE = 12 // 한 쪽 12건 (서버 ADMIN-05와 같음)
-
-const Wrap = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`
 
 const DialogBody = styled.div`
   display: flex;
@@ -280,14 +274,7 @@ function PublishHistory({ onChanged }) {
   if (result.status === 'loading' && !isBusy) {
     body = <LoadingText />
   } else if (result.status === 'error') {
-    body = (
-      <EmptyBox>
-        반영 이력을 불러오지 못했어요
-        <Button $size="sm" $variant="outline" onClick={reload}>
-          다시 시도
-        </Button>
-      </EmptyBox>
-    )
+    body = <RetryStatus text="반영 이력을 불러오지 못했어요" onRetry={reload} />
   } else if (result.items.length === 0) {
     body = <EmptyBox>반영 이력이 없어요</EmptyBox>
   } else {
@@ -330,12 +317,10 @@ function PublishHistory({ onChanged }) {
         </p>
         {status === 'loading' && <LoadingText />}
         {status === 'error' && (
-          <EmptyBox>
-            {adminApi.productValueFailText(detail.product.isDown)}
-            <Button $size="sm" $variant="outline" onClick={() => handleOpenProduct(row)}>
-              다시 시도
-            </Button>
-          </EmptyBox>
+          <RetryStatus
+            text={adminApi.productValueFailText(detail.product.isDown)}
+            onRetry={() => handleOpenProduct(row)}
+          />
         )}
         {status === 'done' && (
           <>
@@ -357,12 +342,7 @@ function PublishHistory({ onChanged }) {
     if (detail.status === 'loading') detailBody = <LoadingText />
     else if (detail.status === 'error') {
       detailBody = (
-        <EmptyBox>
-          바뀐 상품을 불러오지 못했어요
-          <Button $size="sm" $variant="outline" onClick={() => handleOpenDetail(detail.item)}>
-            다시 시도
-          </Button>
-        </EmptyBox>
+        <RetryStatus text="바뀐 상품을 불러오지 못했어요" onRetry={() => handleOpenDetail(detail.item)} />
       )
     } else if (detail.products.length === 0) {
       detailBody = (
@@ -372,8 +352,7 @@ function PublishHistory({ onChanged }) {
             : '이 기록에는 상품별로 남긴 내용이 없어요'}
         </EmptyBox>
       )
-    }
-    else {
+    } else {
       detailBody = (
         <>
           <p>상품을 누르면 바뀌기 전 값과 지금 값을 비교해 볼 수 있어요.</p>
@@ -400,7 +379,7 @@ function PublishHistory({ onChanged }) {
   }
 
   return (
-    <Wrap>
+    <AdminSection>
       <SectionHeader
         title="반영 이력"
         description="반영, 자동 판매 종료, 숨기기, 다시 보이기, 다시 게시, 되돌리기를 모두 여기에 남겨요. 원하는 시점을 골라 그때 상태로 되돌릴 수 있어요. 버전 번호(v)는 기록마다 붙는 고유 번호라 중간 번호가 비어 있을 수 있어요."
@@ -471,7 +450,7 @@ function PublishHistory({ onChanged }) {
           </DialogBody>
         )}
       </ConfirmDialog>
-    </Wrap>
+    </AdminSection>
   )
 }
 

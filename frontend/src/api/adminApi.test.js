@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SERVICE_DOWN_TEXT, adminErrorText, productValueFailText } from './adminApi'
+import { adminErrorText, productValueFailText } from './adminApi'
 
 // 서버 오류 응답 모양 (axios error.response)
 const errorOf = (status, message) => ({ response: { status, data: message ? { message } : {} } })
@@ -11,7 +11,7 @@ describe('adminErrorText', () => {
     // When
     const text = adminErrorText(error, '불러오지 못했어요')
     // Then
-    expect(text).toBe(SERVICE_DOWN_TEXT)
+    expect(text).toBe('잠시 뒤 다시 시도해 주세요. 계속 안 되면 관계자에게 알려 주세요')
   })
 
   it('503이 아니면 서버 문구다', () => {
@@ -40,7 +40,7 @@ describe('productValueFailText', () => {
     // When
     const text = productValueFailText(isDown)
     // Then
-    expect(text).toBe(`상품 값을 불러오지 못했어요. ${SERVICE_DOWN_TEXT}`)
+    expect(text).toBe('상품 값을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요. 계속 안 되면 관계자에게 알려 주세요')
   })
 
   it('그 밖의 실패면 불러오지 못했다는 글만이다', () => {

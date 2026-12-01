@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { IMPORT_KEEP_HOURS, IMPORT_SOURCE_OPTIONS } from '../../constants/options'
-import { Button, DialogActions, DialogNote, DialogTitle, EmptyBox, InlineError } from '../../styles/common'
+import { Button, DialogActions, DialogNote, DialogTitle, InlineError } from '../../styles/common'
 import { formatDateTime, formatDeadline, formatNumber } from '../../utils/format'
 import { hasBaseVersion, isReusable } from '../../utils/importJob'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Modal from '../ui/Modal'
-import { StepHead } from './AdminList'
+import { RetryStatus, StepHead } from './AdminList'
 
 // AD-04 최신 상품 불러오기, 갱신 (①): 현황 4칸 (API-31) / [최신 상품 불러오기] + 안내 / 출처 카드 2개 / [최신 상품 갱신하기] + 진행 문구
 // [최신 상품 불러오기] → API-33 latest (갱신해 둔 결과를 서버 DB에서 읽기만, 외부 API 안 부름, 몇 초): 갱신을 눌러 놓고 2분을 기다리지 않거나
@@ -435,14 +435,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   if (catalogStatus === 'loading') {
     tiles = <LoadingText />
   } else if (catalogStatus === 'error') {
-    tiles = (
-      <EmptyBox>
-        현황을 불러오지 못했어요
-        <Button $size="sm" $variant="outline" onClick={onReloadCatalog}>
-          다시 시도
-        </Button>
-      </EmptyBox>
-    )
+    tiles = <RetryStatus text="현황을 불러오지 못했어요" onRetry={onReloadCatalog} />
   } else {
     tiles = (
       <Tiles>
@@ -488,8 +481,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   else if (isDetached) {
     progressText = '갱신은 서버에서 계속돼요… 끝나면 여기에 알려 드릴게요'
     secondsText = ` (${seconds}초)`
-  }
-  else if (jobStatus === 'ready') progressText = '갱신이 끝났어요. [최신 상품 불러오기]를 누르면 결과를 아래 ②에 보여 줘요'
+  } else if (jobStatus === 'ready') progressText = '갱신이 끝났어요. [최신 상품 불러오기]를 누르면 결과를 아래 ②에 보여 줘요'
   else if (sources.length === 0) progressText = '출처를 하나 이상 골라 주세요'
   else progressText = '출처에서 상품을 새로 받아와요. 2분 안팎 걸려요'
 
@@ -503,7 +495,8 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
           이 단계에서는 사이트가 바뀌지 않아요. 갱신한 결과는 24시간 동안 반영할 수 있어요.
         </StepHead>
         <ActionRow>
-          <Button onClick={handleLoad} disabled={isLoading || isRunning}>
+          {/* 불러오기와 갱신은 서로 잠금: 늦게 온 불러오기 응답이 갱신을 시작해 비운 ②에 옛 결과를 넣지 않게 */}
+          <Button onClick={handleLoad} disabled={isLoading || isRunning || isChecking}>
             <Icon name="search" />
             최신 상품 불러오기
           </Button>
@@ -533,7 +526,11 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
           })}
         </Sources>
         <ActionRow>
-          <Button $variant="outline" onClick={handleRefresh} disabled={sources.length === 0 || isRunning || isChecking}>
+          <Button
+            $variant="outline"
+            onClick={handleRefresh}
+            disabled={sources.length === 0 || isRunning || isChecking || isLoading}
+          >
             <Icon name="refresh" />
             최신 상품 갱신하기
           </Button>

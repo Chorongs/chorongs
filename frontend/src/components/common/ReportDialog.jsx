@@ -6,6 +6,7 @@ import { REPORT_CONTENT_MAX, REPORT_TYPE_OPTIONS } from '../../constants/options
 import useUiStore from '../../store/useUiStore'
 import {
   Button,
+  CharCount,
   ChipGrid,
   DialogActions,
   DialogNote,
@@ -13,6 +14,7 @@ import {
   FormField,
   FormLabel,
   InlineError,
+  Textarea,
 } from '../../styles/common'
 import ChipGroup from '../ui/ChipGroup'
 import Modal from '../ui/Modal'
@@ -28,27 +30,6 @@ const Fields = styled.div`
   flex-direction: column;
   gap: 16px;
   margin-bottom: 20px;
-`
-
-const Textarea = styled.textarea`
-  width: 100%;
-  min-height: 96px;
-  padding: 12px 16px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--fs-lg);
-  resize: none;
-`
-
-// 글자 수: 입력칸 아래 오른쪽 끝
-const Count = styled.span`
-  align-self: flex-end;
-  color: var(--muted);
-  font-family: var(--f-num);
-  font-size: var(--fs-xs);
 `
 
 // 안쪽 회색 칸 (안내 칸 16px 18px)
@@ -93,6 +74,11 @@ function ReportDialog({ productId, onClose, onReported }) {
 
   const isEtc = reportType === 'ETC'
 
+  // 보내는 중에는 닫지 않음 ([닫기], Esc, 바깥 누르기): 닫은 뒤 성공 응답이 오면 [신고함]으로 바뀌지 않으므로
+  const handleClose = () => {
+    if (!isPending) onClose()
+  }
+
   const handleType = (value) => {
     setReportType(value)
     setError('')
@@ -134,7 +120,8 @@ function ReportDialog({ productId, onClose, onReported }) {
     const { title, note, isReported } = RESULT[result]
     const handleDone = isReported ? onReported : onClose
     return (
-      <Modal isOpen onClose={handleDone} label={title} width={380} isTop showClose={false}>
+      // key: 신고 창과 다른 창으로 새로 그려야 [확인]에 초점이 가고 화면 낭독기가 새 제목을 읽음
+      <Modal key="result" isOpen onClose={handleDone} label={title} width={380} isTop showClose={false}>
         <DialogTitle>{title}</DialogTitle>
         {note && <DialogNote $isAlone>{note}</DialogNote>}
         <DialogActions>
@@ -145,7 +132,7 @@ function ReportDialog({ productId, onClose, onReported }) {
   }
 
   return (
-    <Modal isOpen onClose={onClose} label="상품 신고" width={460} isTop showClose={false}>
+    <Modal key="form" isOpen onClose={handleClose} label="상품 신고" width={460} isTop showClose={false}>
       <DialogTitle>어떤 점이 이상한가요?</DialogTitle>
       <Fields>
         <ChipGrid>
@@ -164,9 +151,9 @@ function ReportDialog({ productId, onClose, onReported }) {
               placeholder="이상한 점을 적어 주세요"
               onChange={(event) => setContent(event.target.value)}
             />
-            <Count>
+            <CharCount>
               {content.length}/{REPORT_CONTENT_MAX}
-            </Count>
+            </CharCount>
             <Hint>이름, 연락처 같은 개인정보는 적지 마세요.</Hint>
           </FormField>
         )}
@@ -191,7 +178,7 @@ function ReportDialog({ productId, onClose, onReported }) {
         <Button onClick={handleSubmit} disabled={isPending}>
           신고하기
         </Button>
-        <Button $variant="outline" onClick={onClose}>
+        <Button $variant="outline" onClick={handleClose} disabled={isPending}>
           닫기
         </Button>
       </DialogActions>

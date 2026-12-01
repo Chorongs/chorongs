@@ -344,7 +344,7 @@ export const CHECK_REASON_LABEL = {
   NEW_PHRASE: '칩에 넣지 못한 새 문구가 있어요',
 }
 
-// 바뀐 칸 이름 (API-33 items[].changedFields, API-60 before, after의 키. DB 칼럼 이름 → 관리자에게 보이는 이름. 없는 칸은 칼럼 이름 그대로)
+// 바뀐 칸 이름 (API-33 items[].changedFields, API-60 before, after의 키. DB 칼럼 이름 → 관리자에게 보이는 이름. 표에 없는 칸은 labelOf가 '기타')
 export const PRODUCT_FIELD_LABEL = {
   source: '정보 출처',
   source_code: '출처 상품 코드',
@@ -378,7 +378,7 @@ export const PRODUCT_FIELD_LABEL = {
   dcls_month: '금감원 공시월',
 }
 
-// 미리 보기(API-60) 코드 값 → 화면 글 (칸 이름별, 뜻은 db/schema.sql 칼럼 설명. 없는 값은 코드 그대로)
+// 미리 보기(API-60) 코드 값 → 화면 글 (칸 이름별, 뜻은 db/schema.sql 칼럼 설명. 표에 없는 값은 labelOf가 '기타')
 export const PRODUCT_CODE_LABEL = {
   loan_type: { CREDIT: '신용', RENT: '전세', MORTGAGE: '주택담보', BIZ: '개인사업자', KINFA: '서민금융' },
   rate_type: { FIXED: '고정', VARIABLE: '변동', BOTH: '고정, 변동 둘 다' },

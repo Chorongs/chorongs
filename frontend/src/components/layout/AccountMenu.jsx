@@ -126,19 +126,10 @@ const MenuLink = styled(Link)`
   }
 `
 
-// 로그아웃 창 (LY-08, MY-02 같이 씀). Layout이 한 번만 그림
-export function LogoutDialog() {
-  const logoutOpen = useUiStore((state) => state.logoutOpen)
-  const closeLogout = useUiStore((state) => state.closeLogout)
-  const logout = useAuthStore((state) => state.logout)
-  const showToast = useUiStore((state) => state.showToast)
+// 로그아웃 확인 창 틀 (회원, 관리자 로그아웃이 같이 씀): signOut → 새로고침하며 메인(/)으로 → 메인에서 doneText 알림
+// 새로고침하면 메모리의 스토어 값(추천 결과, 비교 화면 상품, 찜 등)이 한꺼번에 비워짐
+function LogoutConfirm({ isOpen, onClose, label, title, signOut, doneText }) {
   const [isPending, setIsPending] = useState(false)
-
-  // 새로고침 전에 적어 둔 알림 (로그아웃, 탈퇴)이 있으면 한 번 보임
-  useEffect(() => {
-    const message = takeReloadToast()
-    if (message) showToast(message)
-  }, [showToast])
 
   const handleLogout = async (event) => {
     // 대출 비교에 담은 상품이 있으면 확인 창을 먼저. [예]면 상품을 비우고 이 버튼을 다시 눌러 로그아웃 (Layout)
@@ -149,17 +140,16 @@ export function LogoutDialog() {
       return
     }
     setIsPending(true)
-    await logout()
-    // 새로고침하며 메인으로: 메모리의 스토어 값(추천 결과, 비교 화면 상품, 찜 등)이 한꺼번에 비워짐
-    reloadToMainWithToast('로그아웃했어요')
+    await signOut()
+    reloadToMainWithToast(doneText)
   }
 
   return (
     <ConfirmDialog
-      isOpen={logoutOpen}
-      onClose={closeLogout}
-      label="로그아웃 확인"
-      title="로그아웃할까요?"
+      isOpen={isOpen}
+      onClose={onClose}
+      label={label}
+      title={title}
       confirmLabel="로그아웃"
       onConfirm={handleLogout}
       isConfirmDisabled={isPending}
@@ -167,35 +157,45 @@ export function LogoutDialog() {
   )
 }
 
-// 관리자 로그아웃 창 (LY-08 관리자 메뉴, AD-03 [로그아웃] 같이 씀). Layout이 한 번만 그림
-// '관리자에서 로그아웃할까요?' → API-30 DELETE → 새로고침하며 메인(/)으로 → 메인에서 알림 (회원 로그아웃과 같은 흐름)
+// 로그아웃 창 (LY-08, MY-02 같이 씀). Layout이 한 번만 그림
+export function LogoutDialog() {
+  const logoutOpen = useUiStore((state) => state.logoutOpen)
+  const closeLogout = useUiStore((state) => state.closeLogout)
+  const logout = useAuthStore((state) => state.logout)
+  const showToast = useUiStore((state) => state.showToast)
+
+  // 새로고침 전에 적어 둔 알림 (로그아웃, 탈퇴)이 있으면 한 번 보임
+  useEffect(() => {
+    const message = takeReloadToast()
+    if (message) showToast(message)
+  }, [showToast])
+
+  return (
+    <LogoutConfirm
+      isOpen={logoutOpen}
+      onClose={closeLogout}
+      label="로그아웃 확인"
+      title="로그아웃할까요?"
+      signOut={logout}
+      doneText="로그아웃했어요"
+    />
+  )
+}
+
+// 관리자 로그아웃 창 (LY-08 관리자 메뉴, AD-03 [로그아웃] 같이 씀). Layout이 한 번만 그림. API-30 DELETE
 export function AdminLogoutDialog() {
   const adminLogoutOpen = useUiStore((state) => state.adminLogoutOpen)
   const closeAdminLogout = useUiStore((state) => state.closeAdminLogout)
   const signOut = useAdminStore((state) => state.signOut)
-  const [isPending, setIsPending] = useState(false)
-
-  const handleLogout = async (event) => {
-    // 대출 비교에 담은 상품이 있으면 확인 창을 먼저 (회원 로그아웃과 같음)
-    if (isComparing(window.location.pathname)) {
-      event.currentTarget.blur()
-      useUiStore.getState().openCompareLeave('/', null, event.currentTarget)
-      return
-    }
-    setIsPending(true)
-    await signOut()
-    reloadToMainWithToast('관리자에서 로그아웃했어요')
-  }
 
   return (
-    <ConfirmDialog
+    <LogoutConfirm
       isOpen={adminLogoutOpen}
       onClose={closeAdminLogout}
       label="관리자 로그아웃 확인"
       title="관리자에서 로그아웃할까요?"
-      confirmLabel="로그아웃"
-      onConfirm={handleLogout}
-      isConfirmDisabled={isPending}
+      signOut={signOut}
+      doneText="관리자에서 로그아웃했어요"
     />
   )
 }

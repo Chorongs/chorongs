@@ -12,7 +12,7 @@ export function isRecent(finishedAt, hours, now = Date.now()) {
   return !Number.isNaN(time) && now - time < hours * 60 * 60 * 1000
 }
 
-// 다시 갱신하지 않고 써도 되는 결과인지: 반영 전(DONE, 24시간 안), 기준 버전 = 지금 사이트 버전, 고른 출처를 모두 받아 옴
+// 다시 갱신하지 않고 써도 되는 결과인지: 반영 전(DONE, 24시간이 지나면 서버가 EXPIRED로 바꿈), 기준 버전 = 지금 사이트 버전, 고른 출처를 모두 받아 옴
 //   또는 반영까지 마친 결과(PUBLISHED)라도 갱신한 지 24시간 안이고 고른 출처를 모두 받아 옴 (그 뒤로 출처가 그대로면 새로 받을 게 없음)
 export function isReusable(job, currentVersion, sources, now = Date.now()) {
   const hasAllSources = sources.every((source) =>

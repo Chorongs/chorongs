@@ -5,11 +5,12 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, DialogNote, EmptyBox, InlineError } from '../../styles/common'
+import { Button, DialogNote, InlineError } from '../../styles/common'
 import { approvedByText, formatDateTime, formatTime, labelOf } from '../../utils/format'
 import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
 import LoadingText from '../ui/LoadingText'
+import { RetryStatus } from './AdminList'
 
 // AD-10 내 계정: 이름, 이메일, 역할, 로그인 끝나는 시각, 승인 일시, 승인한 사람, 마지막 로그인 (API-47 GET) / [관리자 탈퇴]
 // [관리자 탈퇴] → 확인 창 (되돌릴 수 없음, 내 이메일 다시 입력. 다르면 버튼 잠금) → API-47 DELETE → 스토어 guest → /admin/login
@@ -188,14 +189,7 @@ function AdminMyAccount() {
   if (result.status === 'loading') {
     body = <LoadingText />
   } else if (result.status === 'error' || !me) {
-    body = (
-      <EmptyBox>
-        내 계정 정보를 불러오지 못했어요
-        <Button $size="sm" $variant="outline" onClick={reload}>
-          다시 시도
-        </Button>
-      </EmptyBox>
-    )
+    body = <RetryStatus text="내 계정 정보를 불러오지 못했어요" onRetry={reload} />
   } else {
     body = (
       <>

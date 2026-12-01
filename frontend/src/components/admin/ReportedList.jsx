@@ -13,7 +13,18 @@ import {
   REPORT_TYPE_LABEL,
 } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { BusyList, Button, DialogActions, DialogTitle, EmptyBox, InlineError, Tag } from '../../styles/common'
+import {
+  BusyList,
+  Button,
+  CharCount,
+  DialogActions,
+  DialogNote,
+  DialogTitle,
+  EmptyBox,
+  InlineError,
+  Tag,
+  Textarea,
+} from '../../styles/common'
 import { formatDate, formatDateTime, formatMoney, formatRateRange, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import SectionHeader from '../common/SectionHeader'
@@ -24,8 +35,9 @@ import LoadingText from '../ui/LoadingText'
 import Modal from '../ui/Modal'
 import Pager from '../ui/Pager'
 import SearchField from '../ui/SearchField'
-import { AdminItem, AdminList } from './AdminList'
-import PreviewFields from './PreviewFields'
+import ConfirmDialog from '../common/ConfirmDialog'
+import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
+import PreviewFields, { PreviewBody } from './PreviewFields'
 
 // AD-07 신고 상품 관리: '상품 찾아 숨기기' / 칩 3개 (처리 대기 (기본, 우선 확인 먼저 → 미처리 많은 순, 정렬은 서버) / 처리 완료 / 숨김 중) / 상품별 줄 / 20건씩 쪽 넘김
 // 줄 (MY 줄 모양): 맨 위 상태, 우선 확인, 유예 딱지 줄 / 위 상품명 / 아래 기관, 신고 수, 사유별 건수, 마지막 신고, 이전 처리 / 오른쪽 [처리하기] [다시 보이기]
@@ -39,19 +51,13 @@ import PreviewFields from './PreviewFields'
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈)
 //   표가 사라졌다 다시 그려지며 높이가 출렁이는 깜빡임이 없음. 이전 목록이 없을 때(처음)만 '불러오는 중' 글 (0.3초가 넘을 때만, LoadingText)
 // 401은 공통 처리(E4)가 관리자 상태를 guest로 바꿔 RequireAdmin이 /admin/login으로 보내므로 여기서 오류 화면을 그리지 않음
-// 409 (같은 상품을 다른 관리자가 먼저 처리함) → 서버 문구 + 목록 다시 불러오기 / 처리, 숨기기, 다시 보이기 뒤 onChanged() (메뉴 옆 개수) / 연타 방지 (E5)
+// 409 (같은 상품을 다른 관리자가 먼저 처리함) → 고정 안내 ALREADY_DONE_TEXT + 목록 다시 불러오기 / 처리, 숨기기, 다시 보이기 뒤 onChanged() (메뉴 옆 개수) / 연타 방지 (E5)
 const PAGE_SIZE = 20
 const SEARCH_SIZE = 10 // 찾아 숨기기 검색 결과: 금리 탭마다 10개
 const LOADING = { status: 'loading', items: [], total: 0 }
 const ALREADY_DONE_TEXT = '다른 관리자가 먼저 처리했거나 상품 상태가 바뀌었어요. 목록을 다시 불러왔어요'
 
 const PRODUCT_STATUS_VARIANT = { ON: 'good', HIDDEN: 'bad', CLOSED: 'warn' }
-
-const Wrap = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`
 
 // 찾아 숨기기 판: 안쪽 회색 칸
 const FindBox = styled.div`
@@ -78,7 +84,6 @@ const DialogBody = styled.div`
   gap: 16px;
   margin-bottom: 20px;
 `
-
 // 상품 현재 값 표
 const Kv = styled.dl`
   display: grid;
@@ -139,27 +144,6 @@ const FieldLabel = styled.label`
   font-weight: 700;
 `
 
-const Textarea = styled.textarea`
-  width: 100%;
-  min-height: 72px;
-  padding: 12px 16px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--fs-lg);
-  resize: none;
-`
-
-// 글자 수: 입력칸 아래 오른쪽 끝
-const Count = styled.span`
-  align-self: flex-end;
-  color: var(--muted);
-  font-family: var(--f-num);
-  font-size: var(--fs-xs);
-`
-
 const Field = styled.div`
   display: flex;
   flex-direction: column;
@@ -195,23 +179,17 @@ function MemoField({ id, label, value, onChange }) {
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Textarea id={id} value={value} maxLength={REPORT_MEMO_MAX} onChange={(event) => onChange(event.target.value)} />
-      <Count>
+      <Textarea
+        id={id}
+        $minHeight={72}
+        value={value}
+        maxLength={REPORT_MEMO_MAX}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <CharCount>
         {value.length}/{REPORT_MEMO_MAX}
-      </Count>
+      </CharCount>
     </Field>
-  )
-}
-
-// 불러오기 실패 안내 + [다시 시도]
-function RetryStatus({ text, onRetry }) {
-  return (
-    <EmptyBox>
-      {text}
-      <Button $size="sm" $variant="outline" onClick={onRetry}>
-        다시 시도
-      </Button>
-    </EmptyBox>
   )
 }
 
@@ -251,13 +229,13 @@ function ProductValuesDialog({ item, onClose }) {
       <DialogTitle>
         {item.productName}, {item.companyName} <StatusTag status={item.productStatus} />
       </DialogTitle>
-      <DialogBody>
+      <PreviewBody>
         {status === 'loading' && <LoadingText />}
         {status === 'error' && (
           <RetryStatus text={adminApi.productValueFailText(isDown)} onRetry={retry} />
         )}
         {status === 'done' && <PreviewFields data={{ before: data, after: null, changedFields: [] }} />}
-      </DialogBody>
+      </PreviewBody>
       <DialogActions>
         <Button $variant="outline" onClick={onClose}>
           닫기
@@ -297,7 +275,7 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
     } catch (err) {
       const code = err.response?.status
       if (code === 409 || code === 404) onConflict(err)
-      else if (code !== 401) setError(err.response?.data?.message ?? '처리하지 못했어요. 다시 시도해 주세요')
+      else if (code !== 401) setError(adminApi.adminErrorText(err, '처리하지 못했어요. 다시 시도해 주세요'))
     } finally {
       setIsPending(false)
     }
@@ -389,7 +367,7 @@ function ShowDialog({ item, onDone, onConflict, onClose }) {
       if (code === 409 || code === 404) onConflict(err)
       else {
         onClose()
-        if (code !== 401) showToast(err.response?.data?.message ?? '다시 보이게 하지 못했어요. 다시 시도해 주세요')
+        if (code !== 401) showToast(adminApi.adminErrorText(err, '다시 보이게 하지 못했어요. 다시 시도해 주세요'))
       }
     } finally {
       setIsPending(false)
@@ -397,20 +375,19 @@ function ShowDialog({ item, onDone, onConflict, onClose }) {
   }
 
   return (
-    <Modal isOpen onClose={onClose} label="다시 보이기" width={460} showClose={false}>
-      <DialogTitle>{item.productName}을(를) 다시 보이게 할까요?</DialogTitle>
-      <DialogBody>
-        <p>사이트에 다시 보여요. 반영 이력에 남아 되돌릴 수 있어요.</p>
-      </DialogBody>
-      <DialogActions>
-        <Button $variant="outline" onClick={onClose}>
-          취소
-        </Button>
-        <Button onClick={handleShow} disabled={isPending}>
-          다시 보이기
-        </Button>
-      </DialogActions>
-    </Modal>
+    <ConfirmDialog
+      isOpen
+      onClose={onClose}
+      label="다시 보이기"
+      title={`${item.productName}을(를) 다시 보이게 할까요?`}
+      titleSize="lg"
+      confirmLabel="다시 보이기"
+      onConfirm={handleShow}
+      isConfirmDisabled={isPending}
+      width={460}
+    >
+      <DialogNote $isAlone>사이트에 다시 보여요. 반영 이력에 남아 되돌릴 수 있어요.</DialogNote>
+    </ConfirmDialog>
   )
 }
 
@@ -439,8 +416,8 @@ function HideFinder({ onDone, onConflict }) {
       )
       if (searchSeq.current === seq) setFound([...(num?.list ?? []), ...(memo?.list ?? [])])
     } catch (err) {
+      // 실패는 '찾는 상품이 없어요'(0건)로 보이지 않게 이전 결과를 그대로 두고 알림만
       if (searchSeq.current === seq && err.response?.status !== 401) {
-        setFound([])
         showToast('상품을 찾지 못했어요. 다시 시도해 주세요')
       }
     }
@@ -466,7 +443,7 @@ function HideFinder({ onDone, onConflict }) {
         setTarget(null)
         onConflict(err)
       } else if (code !== 401) {
-        setError(err.response?.data?.message ?? '숨기지 못했어요. 다시 시도해 주세요')
+        setError(adminApi.adminErrorText(err, '숨기지 못했어요. 다시 시도해 주세요'))
       }
     } finally {
       setIsPending(false)
@@ -513,31 +490,30 @@ function HideFinder({ onDone, onConflict }) {
           ))}
       </FindBox>
 
-      <Modal isOpen={target !== null} onClose={() => setTarget(null)} label="상품 숨기기" width={460} showClose={false}>
+      <ConfirmDialog
+        isOpen={target !== null}
+        onClose={() => setTarget(null)}
+        label="상품 숨기기"
+        title={target !== null ? `${target.product.productName}을(를) 숨길까요?` : ''}
+        titleSize="lg"
+        confirmLabel="숨기기"
+        onConfirm={handleHide}
+        isConfirmDisabled={isPending}
+        width={460}
+      >
         {target !== null && (
-          <>
-            <DialogTitle>{target.product.productName}을(를) 숨길까요?</DialogTitle>
-            <DialogBody>
-              <p>사이트에서 보이지 않게 돼요. 반영 이력에 남아 되돌릴 수 있어요.</p>
-              <MemoField
-                id="report-hide-memo"
-                label="숨기는 이유 (필수, 관리자끼리만 봐요)"
-                value={target.memo}
-                onChange={(value) => setTarget((prev) => ({ ...prev, memo: value }))}
-              />
-              <InlineError>{error}</InlineError>
-            </DialogBody>
-            <DialogActions>
-              <Button $variant="outline" onClick={() => setTarget(null)}>
-                취소
-              </Button>
-              <Button onClick={handleHide} disabled={isPending}>
-                숨기기
-              </Button>
-            </DialogActions>
-          </>
+          <DialogBody>
+            <DialogNote>사이트에서 보이지 않게 돼요. 반영 이력에 남아 되돌릴 수 있어요.</DialogNote>
+            <MemoField
+              id="report-hide-memo"
+              label="숨기는 이유 (필수, 관리자끼리만 봐요)"
+              value={target.memo}
+              onChange={(value) => setTarget((prev) => ({ ...prev, memo: value }))}
+            />
+            <InlineError>{error}</InlineError>
+          </DialogBody>
         )}
-      </Modal>
+      </ConfirmDialog>
     </>
   )
 }
@@ -699,7 +675,7 @@ function ReportedList({ onChanged }) {
   }
 
   return (
-    <Wrap>
+    <AdminSection>
       <SectionHeader
         title="신고 상품 관리"
         description={`회원이 신고한 상품을 확인하고 처리해요. 신고가 ${REPORT_AUTO_HIDE_COUNT}건 이상 쌓이면 상품이 자동으로 숨겨지고, 숨길지 다시 보일지는 '처리 대기'에서 정해요. (처리한 신고는 다시 세지 않아요)`}
@@ -730,7 +706,7 @@ function ReportedList({ onChanged }) {
         <HandleDialog key={handleItem.productId} item={handleItem} {...closeThen(setHandleItem)} onClose={() => setHandleItem(null)} />
       )}
       {showItem && <ShowDialog key={showItem.productId} item={showItem} {...closeThen(setShowItem)} onClose={() => setShowItem(null)} />}
-    </Wrap>
+    </AdminSection>
   )
 }
 

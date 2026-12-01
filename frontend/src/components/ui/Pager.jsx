@@ -84,9 +84,9 @@ function Pager({ page, pageCount, onChange, label = '쪽 넘김', disabled = fal
   }
 
   // [<<] [>>]: 줄의 첫 번호에서 10쪽 앞뒤, 그 쪽부터 10개
-  const jumpTo = (nextStart) => {
-    setSavedStart(nextStart)
-    onChange(nextStart)
+  const jumpTo = (blockFirst) => {
+    setSavedStart(blockFirst)
+    onChange(blockFirst)
   }
   const hasPrevBlock = !disabled && start > 1
   const hasNextBlock = !disabled && start + PAGER_MAX_NUMBERS <= total

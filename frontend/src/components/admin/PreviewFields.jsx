@@ -70,6 +70,19 @@ function compareText(key, value) {
     .join(' / ')
 }
 
+// 상품 값 창 본문: 불러오는 중, 실패 상자, 표 중 하나를 담고 아래 버튼 줄과 20px (표의 아래 여백은 빼서 두 배로 벌어지지 않게)
+// 갱신 미리 보기(AD-05), 신고 상품 전체 값(AD-07)이 같이 씀
+const Body = styled.div`
+  margin-bottom: 20px;
+  & > :last-child {
+    margin-bottom: 0;
+  }
+`
+
+export function PreviewBody({ children }) {
+  return <Body>{children}</Body>
+}
+
 function PreviewFields({ data, labels }) {
   const { before, after } = data
   const isCompared = !data.changedFields && Boolean(before && after)

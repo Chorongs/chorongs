@@ -14,7 +14,7 @@ function fitStart(start, page) {
 }
 
 // 보일 줄 { start, end }: 기억한 첫 번호(savedStart), 전체 쪽 수(total), 지금 쪽(current)
-// 전체 쪽 수가 줄어 기억한 첫 번호를 넘으면 마지막 10개 묶음부터 (번호가 하나만 남지 않게)
+// 전체 쪽 수가 기억한 첫 번호보다 작아지면 마지막 10개 묶음부터 (번호가 하나만 남지 않게)
 export function pagerRange(savedStart, total, current) {
   const baseStart = savedStart > total ? Math.max(1, total - PAGER_MAX_NUMBERS + 1) : savedStart
   const start = fitStart(baseStart, current)

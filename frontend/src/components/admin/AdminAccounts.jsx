@@ -13,7 +13,7 @@ import SectionHeader from '../common/SectionHeader'
 import ChipGroup from '../ui/ChipGroup'
 import LoadingText from '../ui/LoadingText'
 import SelectField from '../ui/SelectField'
-import { AdminItem, AdminList } from './AdminList'
+import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
 
 // AD-09 관리자 계정 (승인권자만): 칩 (승인 대기 / 정상) / 줄 (MY 줄 모양): 맨 위 상태, 역할 딱지 줄 / 위 이름(+나) / 아래 이메일, 신청 시각 또는 마지막 로그인, 승인한 사람 / 오른쪽 처리 버튼
 // [승인] → 역할 고르기 (기본 관리자) → API-46 approve / [거절] → 확인 창 → API-46 reject / [해제] → 확인 창 → API-46 DELETE
@@ -43,12 +43,6 @@ const DIALOG_TEXT = {
     button: '해제하기',
   },
 }
-
-const Wrap = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`
 
 // 오른쪽 처리 버튼
 const Actions = styled.span`
@@ -183,14 +177,7 @@ function AdminAccounts({ onChanged }) {
   if (result.status === 'loading' && !isBusy) {
     body = <LoadingText />
   } else if (result.status === 'error') {
-    body = (
-      <EmptyBox>
-        관리자 목록을 불러오지 못했어요
-        <Button $size="sm" $variant="outline" onClick={reload}>
-          다시 시도
-        </Button>
-      </EmptyBox>
-    )
+    body = <RetryStatus text="관리자 목록을 불러오지 못했어요" onRetry={reload} />
   } else if (result.items.length === 0) {
     body = <EmptyBox>{filter === 'PENDING' ? '승인 대기 중인 신청이 없어요' : '정상 관리자가 없어요'}</EmptyBox>
   } else {
@@ -259,10 +246,12 @@ function AdminAccounts({ onChanged }) {
   }
 
   const dialogText = dialog ? DIALOG_TEXT[dialog.type] : null
+  // 창 제목 = 화면 낭독기가 읽는 창 이름 ('홍길동 님의 가입을 승인할까요?')
+  const dialogTitle = dialog !== null ? `${dialog.item.adminName} ${dialogText.title}` : ''
   const hasRoleSelect = dialog?.type === 'approve' || dialog?.type === 'role'
 
   return (
-    <Wrap>
+    <AdminSection>
       <SectionHeader
         title="관리자 계정"
         description="승인권자만 볼 수 있어요. 가입 신청을 승인하거나 거절하고, 역할 바꾸기, 잠금 풀기, 해제를 할 수 있어요."
@@ -277,8 +266,8 @@ function AdminAccounts({ onChanged }) {
       <ConfirmDialog
         isOpen={dialog !== null}
         onClose={() => setDialog(null)}
-        label={dialogText?.title ?? ''}
-        title={dialog !== null ? `${dialog.item.adminName} ${dialogText.title}` : ''}
+        label={dialogTitle}
+        title={dialogTitle}
         titleSize="lg"
         confirmLabel={dialogText?.button}
         onConfirm={handleConfirm}
@@ -302,7 +291,7 @@ function AdminAccounts({ onChanged }) {
           </DialogBody>
         )}
       </ConfirmDialog>
-    </Wrap>
+    </AdminSection>
   )
 }
 

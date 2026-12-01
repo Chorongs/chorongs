@@ -100,7 +100,8 @@ const DialogText = styled.p`
   word-break: keep-all;
 `
 
-const DialogNote = styled.p`
+// 비교 화면을 벗어날 때 확인 창의 작은 안내 (공통 DialogNote 상자와 다른 모양이라 이름을 따로 둠)
+const LeaveNote = styled.p`
   margin: -12px 0 24px;
   color: var(--cocoa);
   font-size: var(--fs-lg);
@@ -165,7 +166,7 @@ function CompareLeaveDialog() {
             )}
           </DialogText>
           {canSave && pathname === '/compare' && (
-            <DialogNote>내역을 저장하려면 [아니오]를 누른 뒤 [결과 저장]을 눌러 주세요.</DialogNote>
+            <LeaveNote>내역을 저장하려면 [아니오]를 누른 뒤 [결과 저장]을 눌러 주세요.</LeaveNote>
           )}
           <DialogActions>
             <Button onClick={handleLeave}>예</Button>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { ADMIN_ACTIVITY_RESULT_LABEL, ADMIN_ACTIVITY_TYPE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
@@ -11,7 +10,7 @@ import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Pager from '../ui/Pager'
-import { AdminItem, AdminList } from './AdminList'
+import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
 
 // 관리자 활동 기록 (승인권자만, /admin/activities): 종류 칩 (전체 + 7종) / 최신순 20건씩 (Pager) / [CSV 내려받기] (지금 칩 기준)
 // 줄 (MY 줄 모양): 위 무엇 (종류마다 대상과 결과) / 아래 언제, 누가 ('탈퇴한 관리자' 포함), 메모 / 오른쪽 종류 딱지. API-64 (기록 4곳을 모은 것: 반영 이력, 신고 처리, 자동 판매 종료 확인, 가입 승인)
@@ -24,12 +23,6 @@ const REMOVED_ADMIN = '탈퇴한 관리자'
 const CHIP_OPTIONS = [{ value: 'ALL', label: '전체' }, ...Object.entries(ADMIN_ACTIVITY_TYPE_LABEL).map(([value, label]) => ({ value, label }))]
 
 const TYPE_VARIANT = { PUBLISH: 'acc', ROLLBACK: 'default', HIDE: 'bad', SHOW: 'good', REPORT: 'warn', AUTO_CLOSE_CHECK: 'default', APPROVE: 'acc' }
-
-const Wrap = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`
 
 // 결과 글: 이름 표에 없는 코드는 '기타', 없으면 '-' (labelOf)
 const resultText = (item) => labelOf(ADMIN_ACTIVITY_RESULT_LABEL, item.resultCode)
@@ -109,14 +102,7 @@ function AdminActivityLog() {
   if (result.status === 'loading' && !isBusy) {
     body = <LoadingText />
   } else if (result.status === 'error') {
-    body = (
-      <EmptyBox>
-        활동 기록을 불러오지 못했어요
-        <Button $size="sm" $variant="outline" onClick={reload}>
-          다시 시도
-        </Button>
-      </EmptyBox>
-    )
+    body = <RetryStatus text="활동 기록을 불러오지 못했어요" onRetry={reload} />
   } else if (result.items.length === 0) {
     body = <EmptyBox>활동 기록이 없어요</EmptyBox>
   } else {
@@ -135,7 +121,7 @@ function AdminActivityLog() {
   }
 
   return (
-    <Wrap>
+    <AdminSection>
       <SectionHeader
         title="활동 기록"
         description="관리자가 반영, 되돌리기, 숨기기, 신고 처리, 자동 판매 종료 확인, 가입 승인을 한 기록을 최신순으로 보여 줘요. 승인권자만 볼 수 있어요."
@@ -157,7 +143,7 @@ function AdminActivityLog() {
         label="활동 기록 쪽"
         disabled={result.status !== 'done' && !isBusy}
       />
-    </Wrap>
+    </AdminSection>
   )
 }
 
