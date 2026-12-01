@@ -1,7 +1,11 @@
+import { useState } from 'react'
 import styled from 'styled-components'
+import * as adminApi from '../../api/adminApi'
+import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, ScreenReaderText } from '../../styles/common'
 import { RecordRow } from '../my/MySection'
 import Checkbox from '../ui/Checkbox'
+import Icon from '../ui/Icon'
 
 // 관리자 목록 공통 부품: MY 구역(MY-03)과 같은 줄 모양을 관리자 목록 7개가 같이 씀
 // AdminList: 목록 틀 (위 선 1px, MY 목록과 같음)
@@ -13,6 +17,7 @@ import Checkbox from '../ui/Checkbox'
 // StepHead: 상품 업데이트 화면의 단계 머리 (① 불러오기, 갱신 / ② 확인 후 반영)
 // AdminSection: 관리자 목록 화면 한 구역 (제목 줄, 칩, 목록, 쪽 넘김을 세로로 12px 간격)
 // RetryStatus: 불러오지 못했을 때 빈 상태 상자 안에 실패 글 + [다시 시도]
+// CsvButton: 제목 줄 오른쪽 [CSV 내려받기] (반영 이력, 신고 상품 관리, 활동 기록)
 
 const Section = styled.section`
   display: flex;
@@ -33,6 +38,30 @@ export function RetryStatus({ text, onRetry }) {
         다시 시도
       </Button>
     </EmptyBox>
+  )
+}
+
+// download: 지금 칩 기준으로 CSV를 받는 adminApi 함수 / 받는 동안 잠금 (E5), 실패하면 알림 (401은 공통 처리 E4)
+export function CsvButton({ download }) {
+  const showToast = useUiStore((state) => state.showToast)
+  const [isDownloading, setIsDownloading] = useState(false)
+
+  const handleClick = async () => {
+    setIsDownloading(true)
+    try {
+      await download()
+    } catch (err) {
+      if (err.response?.status !== 401) showToast(adminApi.CSV_FAIL_TEXT)
+    } finally {
+      setIsDownloading(false)
+    }
+  }
+
+  return (
+    <Button $size="sm" $variant="outline" onClick={handleClick} disabled={isDownloading}>
+      <Icon name="doc" size={14} />
+      CSV 내려받기
+    </Button>
   )
 }
 
@@ -143,7 +172,7 @@ const Bar = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  padding: 10px 12px;
+  padding: 12px 16px;
   border-radius: var(--r-sm);
   background: var(--mist);
 `

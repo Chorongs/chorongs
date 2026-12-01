@@ -74,6 +74,7 @@ function TermRequestList() {
   const stopSelecting = () => {
     setIsSelecting(false)
     setSelectedIds([])
+    setError('')
   }
 
   const reload = () => {
@@ -105,7 +106,7 @@ function TermRequestList() {
       reload()
     } catch (err) {
       setIsConfirmOpen(false)
-      if (err.response?.status !== 401) setError(err.response?.data?.message ?? REMOVE_FAIL_TEXT)
+      if (err.response?.status !== 401) setError(adminApi.adminErrorText(err, REMOVE_FAIL_TEXT))
     } finally {
       setIsPending(false)
     }
@@ -185,7 +186,9 @@ function TermRequestList() {
 
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        onClose={() => setIsConfirmOpen(false)}
+        onClose={() => {
+          if (!isPending) setIsConfirmOpen(false)
+        }}
         label="용어 추가 요청 선택 삭제"
         title={`선택한 단어 ${selectedIds.length}개를 삭제할까요?`}
         titleSize="lg"

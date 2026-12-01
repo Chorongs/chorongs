@@ -84,6 +84,21 @@ function ReportDialog({ productId, onClose, onReported }) {
     setError('')
   }
 
+  // 내용을 고치면 '내용을 적어 주세요' 같은 오류 글을 지움
+  const handleContent = (value) => {
+    setContent(value)
+    setError('')
+  }
+
+  // 도움말 링크: 상세 창까지 닫고 이동. 보내는 중에는 막음 (창이 닫히면 성공해도 [신고함]으로 안 바뀜)
+  const handleHelpLink = (event) => {
+    if (isPending) {
+      event.preventDefault()
+      return
+    }
+    closeProduct()
+  }
+
   const handleSubmit = async () => {
     // 보내기 전에 먼저 검사 (E2): 사유 없음, 기타인데 내용 없음 → 요청 안 보냄
     const trimmed = content.trim()
@@ -144,24 +159,27 @@ function ReportDialog({ productId, onClose, onReported }) {
             <FormLabel as="label" htmlFor="report-content">
               내용
             </FormLabel>
+            {/* 화면 낭독기가 글자 수와 개인정보 안내도 같이 읽게 aria-describedby로 이음 */}
             <Textarea
               id="report-content"
               value={content}
               maxLength={REPORT_CONTENT_MAX}
               placeholder="이상한 점을 적어 주세요"
-              onChange={(event) => setContent(event.target.value)}
+              aria-required="true"
+              aria-describedby="report-content-count report-content-hint"
+              onChange={(event) => handleContent(event.target.value)}
             />
-            <CharCount>
+            <CharCount id="report-content-count">
               {content.length}/{REPORT_CONTENT_MAX}
             </CharCount>
-            <Hint>이름, 연락처 같은 개인정보는 적지 마세요.</Hint>
+            <Hint id="report-content-hint">이름, 연락처 같은 개인정보는 적지 마세요.</Hint>
           </FormField>
         )}
 
         {reportType === 'ILLEGAL_AD' && (
           <Notice $variant="warn">
             불법 금융 피해는 공식 기관에 신고해야 해요.
-            <HelpLink to="/help/illegal" onClick={closeProduct}>
+            <HelpLink to="/help/illegal" onClick={handleHelpLink}>
               도움말 불법 금융 대응 보기
             </HelpLink>
           </Notice>

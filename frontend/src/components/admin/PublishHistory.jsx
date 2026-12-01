@@ -3,21 +3,31 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL, PRODUCT_STATUS_LABEL, SNAPSHOT_CHANGE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { BusyList, Button, DialogActions, DialogNote, DialogTitle, EmptyBox, InlineError, Tag } from '../../styles/common'
-import { formatDateTime, labelOf } from '../../utils/format'
+import {
+  BusyList,
+  Button,
+  DialogActions,
+  DialogBody,
+  DialogNote,
+  DialogTitle,
+  EmptyBox,
+  InlineError,
+  Tag,
+} from '../../styles/common'
+import { REMOVED_ADMIN_TEXT, formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
 import ChipGroup from '../ui/ChipGroup'
-import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Modal from '../ui/Modal'
 import Pager from '../ui/Pager'
-import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
+import { AdminItem, AdminList, AdminSection, CsvButton, RetryStatus } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-06 반영 이력: 종류 칩 (전체 + 6종) / 최신순 12건씩 쪽 넘김 (Pager, E7, PageInfo) / v번호, 언제, 종류, 무엇, 누가 ('자동', '탈퇴한 관리자' 포함) / '이 시점으로'
-// 줄 (MY 줄 모양): 맨 위 종류 딱지 줄 / 위 'v번호, 무엇' / 아래 언제, 누가, 메모 / 오른쪽 [이 시점으로] (맨 위 최신이면 '지금 상태'). 줄을 누르면 바뀐 상품 창
+// 줄 (MY 줄 모양): 맨 위 종류 딱지 줄 / 위 'v번호, 무엇' (모르는 종류면 'v번호'만) / 아래 언제, 누가, 메모
+//   오른쪽 [이 시점으로] (전체 칩 1쪽 맨 위 최신 줄은 되돌릴 게 없어 '지금 상태'). 줄을 누르면 바뀐 상품 창
 // 줄을 누르면 → API-62 → 그 기록에서 바뀐 상품 창 (20개씩) → 상품을 누르면 API-63 + API-61 → 바뀌기 전 | 지금 표 (상품 갱신 미리 보기 표)
 //   숨기기, 다시 보이기, 자동 판매 종료처럼 상태만 바뀐 기록은 '상품 상태: 바뀌기 전 → 지금' 한 줄만
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈)
@@ -34,15 +44,6 @@ const ACTION_VARIANT = { INIT: 'default', PUBLISH: 'acc', AUTO_CLOSE: 'warn', HI
 const CHIP_OPTIONS = [{ value: 'ALL', label: '전체' }, ...Object.entries(HISTORY_ACTION_TYPE_LABEL).map(([value, label]) => ({ value, label }))]
 
 const PAGE_SIZE = 12 // 한 쪽 12건 (서버 ADMIN-05와 같음)
-
-const DialogBody = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-  color: var(--ink-2);
-  font-size: var(--fs-md);
-`
 
 const Warn = styled.p`
   padding: 16px 18px;
@@ -81,7 +82,7 @@ function parseBefore(text) {
 // 누가: adminId 없으면 '자동', 이름 없으면 '탈퇴한 관리자'
 function actorText(item) {
   if (item.adminId === null || item.adminId === undefined) return '자동'
-  return item.adminName ?? '탈퇴한 관리자'
+  return item.adminName ?? REMOVED_ADMIN_TEXT
 }
 
 // 출처 글: 'KINFA,FSS'처럼 여러 개면 나눠서 이름으로 ('서민금융진흥원, 금융감독원')
@@ -127,19 +128,6 @@ function PublishHistory({ onChanged }) {
   const [error, setError] = useState('')
   // 바뀐 상품 창: { item (이력 줄), status, products, page, product (고른 상품 { row, status, before, now }) } (null이면 닫힘)
   const [detail, setDetail] = useState(null)
-  const [isDownloading, setIsDownloading] = useState(false)
-
-  // 지금 칩의 이력 전체를 CSV로 (API-65)
-  const handleDownload = async () => {
-    setIsDownloading(true)
-    try {
-      await adminApi.downloadVersionsCsv(actionType === 'ALL' ? undefined : actionType)
-    } catch (err) {
-      if (err.response?.status !== 401) showToast(adminApi.CSV_FAIL_TEXT)
-    } finally {
-      setIsDownloading(false)
-    }
-  }
 
   useEffect(() => {
     let isCancelled = false
@@ -284,7 +272,7 @@ function PublishHistory({ onChanged }) {
           <AdminItem
             key={item.historyId}
             onClick={() => handleOpenDetail(item)}
-            main={`v${item.historyId}, ${whatText(item)}`}
+            main={[`v${item.historyId}`, whatText(item)].filter(Boolean).join(', ')}
             tags={<Tag $variant={ACTION_VARIANT[item.actionType]}>{labelOf(HISTORY_ACTION_TYPE_LABEL, item.actionType)}</Tag>}
             sub={[formatDateTime(item.updatedAt), actorText(item), item.memo].filter(Boolean).join(', ')}
             action={
@@ -385,10 +373,8 @@ function PublishHistory({ onChanged }) {
         description="반영, 자동 판매 종료, 숨기기, 다시 보이기, 다시 게시, 되돌리기를 모두 여기에 남겨요. 원하는 시점을 골라 그때 상태로 되돌릴 수 있어요. 버전 번호(v)는 기록마다 붙는 고유 번호라 중간 번호가 비어 있을 수 있어요."
         size="md"
       >
-        <Button $size="sm" $variant="outline" onClick={handleDownload} disabled={isDownloading}>
-          <Icon name="doc" size={14} />
-          CSV 내려받기
-        </Button>
+        {/* 지금 칩의 이력 전체를 CSV로 (API-65) */}
+        <CsvButton download={() => adminApi.downloadVersionsCsv(actionType === 'ALL' ? undefined : actionType)} />
       </SectionHeader>
       <ChipGroup options={CHIP_OPTIONS} value={actionType} onChange={handleActionType} size="sm" label="종류" />
       <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
@@ -426,7 +412,9 @@ function PublishHistory({ onChanged }) {
 
       <ConfirmDialog
         isOpen={target !== null}
-        onClose={() => setTarget(null)}
+        onClose={() => {
+          if (!isPending) setTarget(null)
+        }}
         label="이 시점으로 되돌리기"
         title={target !== null ? `v${target.item.historyId} 시점으로 되돌릴까요?` : ''}
         titleSize="lg"

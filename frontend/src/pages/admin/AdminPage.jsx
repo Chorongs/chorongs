@@ -18,7 +18,7 @@ import { ADMIN_ROLE_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, Tag } from '../../styles/common'
-import { formatTime, labelOf } from '../../utils/format'
+import { formatTime, labelOf, parseDateTime } from '../../utils/format'
 
 // AD-03 관리자 화면 (/admin, /admin/:section, SCR-22, RequireAdmin 안): 관리자 배지, 이름, 역할, 끝나는 시각 ('14:32까지'), 로그아웃 / 왼쪽 메뉴 9개 (4묶음) / 고른 항목 하나
 // 항목은 MyPage(MY-01)처럼 useParams로 고른다 (Outlet 대신. 현황(API-31) 다시 불러오기 함수를 자식에 props로 넘기기 위해)
@@ -126,11 +126,6 @@ const SoonBand = styled.p`
 const SOON_MS = 10 * 60 * 1000 // 끝나기 10분 전부터 띠
 const EXPIRED_TEXT = '2시간이 지나 자동으로 로그아웃했어요'
 
-// 'yyyy-MM-dd HH:mm' → 밀리초 (브라우저마다 공백 구분을 다르게 읽어 T로 바꿔 읽음). 못 읽으면 NaN
-function parseExpiresAt(expiresAt) {
-  return expiresAt ? Date.parse(String(expiresAt).replace(' ', 'T')) : NaN
-}
-
 function AdminPage() {
   const admin = useAdminStore((state) => state.admin)
   const expiresAt = useAdminStore((state) => state.expiresAt)
@@ -144,6 +139,8 @@ function AdminPage() {
   // isImportScroll: 갱신이 끝나 넘겼을 때만 ②로 스크롤 (화면을 열 때 이어서 보여 줄 때는 안 함)
   const [importJob, setImportJob] = useState(null)
   const [isImportScroll, setIsImportScroll] = useState(false)
+  // ①이 작업을 넘길 때마다 늘림: 같은 작업을 다시 불러와도 ②를 새로 그려 반영 완료 상자 대신 목록과 선택을 다시 보여 줌
+  const [importSeq, setImportSeq] = useState(0)
   const [isEndingSoon, setIsEndingSoon] = useState(false)
 
   useEffect(() => {
@@ -166,12 +163,14 @@ function AdminPage() {
   const handleImportDone = useCallback((job, shouldScroll) => {
     setImportJob(job)
     setIsImportScroll(shouldScroll)
+    setImportSeq((seq) => seq + 1)
   }, [])
 
   // 1초마다 확인: 끝나기 10분 전부터 띠, 끝나는 시각이 되면 서버 세션도 끊고 (API-30 DELETE) 로그아웃 상태로 + 로그인 화면 알림창
   //   끝나는 시각은 분 단위로 와서 서버보다 최대 59초 이르므로, 서버 세션을 남겨 두면 로그인 화면이 세션을 확인해 다시 들어옴
   useEffect(() => {
-    const expireMs = parseExpiresAt(expiresAt)
+    // 'yyyy-MM-dd HH:mm' → 밀리초 (못 읽으면 NaN이라 확인하지 않음)
+    const expireMs = parseDateTime(expiresAt)
     if (Number.isNaN(expireMs)) return undefined
     const timer = setInterval(() => {
       const left = expireMs - Date.now()
@@ -220,7 +219,7 @@ function AdminPage() {
           onReloadCatalog={reloadCatalog}
           onDone={handleImportDone}
         />
-        <ImportDiff key={importJob?.jobId ?? 'none'} job={importJob} shouldScroll={isImportScroll} onPublished={handlePublished} />
+        <ImportDiff key={`${importJob?.jobId ?? 'none'}-${importSeq}`} job={importJob} shouldScroll={isImportScroll} onPublished={handlePublished} />
       </>
     )
   } else if (current.key === 'auto-closed') {

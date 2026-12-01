@@ -127,4 +127,13 @@ describe('isReusable', () => {
     // Then
     expect(result).toBe(false)
   })
+
+  it('작업이 없으면 출처를 고르지 않았어도 다시 쓰지 않는다', () => {
+    // Given
+    const value = null
+    // When
+    const result = isReusable(value, 62, [], NOW)
+    // Then
+    expect(result).toBe(false)
+  })
 })

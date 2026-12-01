@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
 import * as adminApi from '../../api/adminApi'
 import { ADMIN_ACTIVITY_RESULT_LABEL, ADMIN_ACTIVITY_TYPE_LABEL } from '../../constants/options'
-import useUiStore from '../../store/useUiStore'
-import { BusyList, Button, EmptyBox, Tag } from '../../styles/common'
-import { formatDateTime, labelOf } from '../../utils/format'
+import { BusyList, EmptyBox, Tag } from '../../styles/common'
+import { REMOVED_ADMIN_TEXT, formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import SectionHeader from '../common/SectionHeader'
 import ChipGroup from '../ui/ChipGroup'
-import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Pager from '../ui/Pager'
-import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
+import { AdminItem, AdminList, AdminSection, CsvButton, RetryStatus } from './AdminList'
 
 // 관리자 활동 기록 (승인권자만, /admin/activities): 종류 칩 (전체 + 7종) / 최신순 20건씩 (Pager) / [CSV 내려받기] (지금 칩 기준)
 // 줄 (MY 줄 모양): 위 무엇 (종류마다 대상과 결과) / 아래 언제, 누가 ('탈퇴한 관리자' 포함), 메모 / 오른쪽 종류 딱지. API-64 (기록 4곳을 모은 것: 반영 이력, 신고 처리, 자동 판매 종료 확인, 가입 승인)
@@ -18,7 +16,6 @@ import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈). 처음 열 때만 '불러오는 중' 글
 // 401은 공통 처리(E4), 403(승인권자 아님)은 AdminPage가 메뉴에서 막음
 const PAGE_SIZE = 20
-const REMOVED_ADMIN = '탈퇴한 관리자'
 
 const CHIP_OPTIONS = [{ value: 'ALL', label: '전체' }, ...Object.entries(ADMIN_ACTIVITY_TYPE_LABEL).map(([value, label]) => ({ value, label }))]
 
@@ -35,20 +32,18 @@ function whatText(item) {
     case 'AUTO_CLOSE_CHECK':
       return `상품 ${item.itemCount ?? 0}개, ${resultText(item)}`
     case 'APPROVE':
-      return `${item.targetAdminName ?? REMOVED_ADMIN} 님을 ${resultText(item)}(으)로 승인`
+      return `${item.targetAdminName ?? REMOVED_ADMIN_TEXT} 님을 ${resultText(item)}(으)로 승인`
     default:
       return `v${item.historyId ?? '-'}, 상품 ${item.itemCount ?? 0}개`
   }
 }
 
 function AdminActivityLog() {
-  const showToast = useUiStore((state) => state.showToast)
   const [filter, setFilter] = useState('ALL')
   const [page, setPage] = useState(1)
   const [attempt, setAttempt] = useState(0)
   // 목록: status loading / error / done, total = 이 칩의 전체 수
   const [result, setResult] = useState({ status: 'loading', items: [], total: 0 })
-  const [isDownloading, setIsDownloading] = useState(false)
   const type = filter === 'ALL' ? undefined : filter
 
   useEffect(() => {
@@ -85,17 +80,6 @@ function AdminActivityLog() {
     setPage(value)
   }
 
-  const handleDownload = async () => {
-    setIsDownloading(true)
-    try {
-      await adminApi.downloadActivitiesCsv(type)
-    } catch (err) {
-      if (err.response?.status !== 401) showToast(adminApi.CSV_FAIL_TEXT)
-    } finally {
-      setIsDownloading(false)
-    }
-  }
-
   const isBusy = result.status === 'loading' && Boolean(result.hasShown)
 
   let body
@@ -112,7 +96,7 @@ function AdminActivityLog() {
           <AdminItem
             key={`${item.activityType}-${item.actedAt}-${item.historyId ?? item.productId ?? item.targetAdminId ?? index}`}
             main={whatText(item)}
-            sub={[formatDateTime(item.actedAt), item.adminName ?? REMOVED_ADMIN, item.memo && `메모: ${item.memo}`].filter(Boolean).join(', ')}
+            sub={[formatDateTime(item.actedAt), item.adminName ?? REMOVED_ADMIN_TEXT, item.memo && `메모: ${item.memo}`].filter(Boolean).join(', ')}
             action={<Tag $variant={TYPE_VARIANT[item.activityType]}>{labelOf(ADMIN_ACTIVITY_TYPE_LABEL, item.activityType)}</Tag>}
           />
         ))}
@@ -127,10 +111,7 @@ function AdminActivityLog() {
         description="관리자가 반영, 되돌리기, 숨기기, 신고 처리, 자동 판매 종료 확인, 가입 승인을 한 기록을 최신순으로 보여 줘요. 승인권자만 볼 수 있어요."
         size="md"
       >
-        <Button $size="sm" $variant="outline" onClick={handleDownload} disabled={isDownloading}>
-          <Icon name="doc" size={14} />
-          CSV 내려받기
-        </Button>
+        <CsvButton download={() => adminApi.downloadActivitiesCsv(type)} />
       </SectionHeader>
       <ChipGroup options={CHIP_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="활동 종류" />
       <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>

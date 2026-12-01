@@ -5,7 +5,7 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL, ADMIN_STATUS_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { BusyList, Button, DialogNote, EmptyBox, InlineError, Tag } from '../../styles/common'
+import { BusyList, Button, DialogBody, DialogNote, EmptyBox, InlineError, Tag } from '../../styles/common'
 import { approvedByText, formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -60,14 +60,6 @@ const Note = styled.p`
 `
 
 // 확인 창 본문: 이메일, 역할 고르기, 안내를 묶음
-const DialogBody = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-  color: var(--ink-2);
-  font-size: var(--fs-md);
-`
 
 const Hint = styled.p`
   color: var(--cocoa);
@@ -150,7 +142,7 @@ function AdminAccounts({ onChanged }) {
         reload()
         onChanged()
       } else if (code !== 401) {
-        const text = err.response?.data?.message ?? '처리하지 못했어요. 다시 시도해 주세요'
+        const text = adminApi.adminErrorText(err, '처리하지 못했어요. 다시 시도해 주세요')
         if (dialog) setError(text)
         else showToast(text)
       }
@@ -265,7 +257,9 @@ function AdminAccounts({ onChanged }) {
 
       <ConfirmDialog
         isOpen={dialog !== null}
-        onClose={() => setDialog(null)}
+        onClose={() => {
+          if (!isPending) setDialog(null)
+        }}
         label={dialogTitle}
         title={dialogTitle}
         titleSize="lg"

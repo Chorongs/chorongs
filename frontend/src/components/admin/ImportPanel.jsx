@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { IMPORT_KEEP_HOURS, IMPORT_SOURCE_OPTIONS } from '../../constants/options'
 import { Button, DialogActions, DialogNote, DialogTitle, InlineError } from '../../styles/common'
-import { formatDateTime, formatDeadline, formatNumber } from '../../utils/format'
+import { formatDateTime, formatDeadline, formatNumber, parseDateTime } from '../../utils/format'
 import { hasBaseVersion, isReusable } from '../../utils/importJob'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
@@ -30,7 +30,7 @@ import { RetryStatus, StepHead } from './AdminList'
 // 이 단계는 사이트 안 바뀜. 매일 자동 수집 없음 (갱신 버튼으로만)
 // 현황은 AdminPage가 불러와 props로 (catalog, catalogStatus, onReloadCatalog). 메뉴 개수와 같은 응답 (CatalogResponseDTO)
 const POLL_MS = 1000
-const MAX_POLL = 900 // 15분 (금감원 공시 API를 쪽마다 받아 2분 안팎 걸림. 외부 API가 느린 날을 생각해 넉넉히)
+const MAX_WAIT_MS = 15 * 60 * 1000 // 15분 (금감원 공시 API를 쪽마다 받아 2분 안팎 걸림. 외부 API가 느린 날을 생각해 넉넉히)
 const FAILED_TEXT = '갱신에 실패했어요. 다시 갱신해 주세요'
 // 불러올 갱신 결과가 없을 때: 사이트에 이미 게시한 버전(현황 currentVersion)과 헷갈리지 않게 둘을 나눠 알림
 const noJobText = (version) =>
@@ -200,7 +200,7 @@ const rememberedWaitOf = (job) => (waitMemory.wait?.jobId === job.jobId ? waitMe
 function startedAtOf(job) {
   const wait = rememberedWaitOf(job)
   if (wait) return wait.startedAt
-  const time = typeof job.createdAt === 'string' ? new Date(job.createdAt.replace(' ', 'T')).getTime() : Number.NaN
+  const time = parseDateTime(job.createdAt)
   return Number.isNaN(time) ? Date.now() : time
 }
 
@@ -268,16 +268,16 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     }
   }, [onDone])
 
-  // 진행 확인 (API-33): 1초마다, 최대 MAX_POLL번. 앞 요청이 안 끝났으면 그 번은 건너뜀
+  // 진행 확인 (API-33): 1초마다, 갱신 시작부터 MAX_WAIT_MS까지. 앞 요청이 안 끝났으면 그 번은 건너뜀
   //   기다리지 않기 중에 끝나면 ②에 넣지 않고 'ready' (버튼 옆에 [최신 상품 불러오기] 안내)
   useEffect(() => {
     if (!isPolling || jobId === null) return undefined
-    let count = 0
+    // 제한 시간은 갱신 시작 시각부터 셈 ([기다리지 않기]로 진행 확인을 다시 시작해도 처음부터 세지 않게)
+    const limitFrom = startedAt ?? Date.now()
     let isWaiting = false
     const timer = setInterval(async () => {
-      count += 1
-      setSeconds(Math.max(0, Math.round((Date.now() - (startedAt ?? Date.now())) / 1000)))
-      if (count > MAX_POLL) {
+      setSeconds(Math.max(0, Math.round((Date.now() - limitFrom) / 1000)))
+      if (Date.now() - limitFrom > MAX_WAIT_MS) {
         clearInterval(timer)
         setJobStatus('failed')
         setError('진행 확인 시간이 지났어요. 잠시 뒤 화면을 다시 열어 주세요')
@@ -287,18 +287,20 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
       isWaiting = true
       try {
         const job = await adminApi.getImport(jobId)
-        if (job?.jobStatus === 'RUNNING') {
-          setError('')
-          return
-        }
+        // 다시 응답하면 503 안내를 지움 (끝난 응답이면 아래에서 상태별 글을 다시 넣음)
+        setError('')
+        if (job?.jobStatus === 'RUNNING') return
         clearInterval(timer)
         if (job?.finishedAt) setLastRefreshedAt(job.finishedAt)
         if (job?.jobStatus === 'DONE' && isDetached) {
           setJobStatus('ready')
-        } else if (job?.jobStatus === 'DONE') {
+        } else if (job?.jobStatus === 'DONE' && hasBaseVersion(job)) {
           setJobStatus('done')
-          if (hasBaseVersion(job)) onDone(job, true)
-          else setError(NO_BASE_VERSION_TEXT)
+          onDone(job, true)
+        } else if (job?.jobStatus === 'DONE') {
+          // 반영할 수 없는 결과: '끝났어요, ②에서 검토' 대신 실패 상태로 두고 다시 갱신 안내만
+          setJobStatus('failed')
+          setError(NO_BASE_VERSION_TEXT)
         } else if (job?.jobStatus === 'EXPIRED') {
           setJobStatus('failed')
           setError(adminApi.IMPORT_EXPIRED_TEXT)
@@ -355,10 +357,12 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         setLoadError(FAILED_TEXT)
       }
     } catch (err) {
-      onDone(null, false)
+      // 작업이 없을 때(404)만 ②를 비움. 다시 읽기만 실패했으면 보고 있던 ② 목록과 선택은 그대로
       setLoadHint(LOAD_HINT)
-      if (err.response?.status === 404) setLoadError(noJobText(catalog?.currentVersion))
-      else if (err.response?.status !== 401) setLoadError(adminApi.adminErrorText(err, LOAD_FAILED_TEXT))
+      if (err.response?.status === 404) {
+        onDone(null, false)
+        setLoadError(noJobText(catalog?.currentVersion))
+      } else if (err.response?.status !== 401) setLoadError(adminApi.adminErrorText(err, LOAD_FAILED_TEXT))
     } finally {
       setIsLoading(false)
     }

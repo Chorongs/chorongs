@@ -18,6 +18,7 @@ import {
   Button,
   CharCount,
   DialogActions,
+  DialogBody,
   DialogNote,
   DialogTitle,
   EmptyBox,
@@ -30,17 +31,16 @@ import { toLoading } from '../../utils/loadingState'
 import SectionHeader from '../common/SectionHeader'
 import Checkbox from '../ui/Checkbox'
 import ChipGroup from '../ui/ChipGroup'
-import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import Modal from '../ui/Modal'
 import Pager from '../ui/Pager'
 import SearchField from '../ui/SearchField'
 import ConfirmDialog from '../common/ConfirmDialog'
-import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
+import { AdminItem, AdminList, AdminSection, CsvButton, RetryStatus } from './AdminList'
 import PreviewFields, { PreviewBody } from './PreviewFields'
 
 // AD-07 신고 상품 관리: '상품 찾아 숨기기' / 칩 3개 (처리 대기 (기본, 우선 확인 먼저 → 미처리 많은 순, 정렬은 서버) / 처리 완료 / 숨김 중) / 상품별 줄 / 20건씩 쪽 넘김
-// 줄 (MY 줄 모양): 맨 위 상태, 우선 확인, 유예 딱지 줄 / 위 상품명 / 아래 기관, 신고 수, 사유별 건수, 마지막 신고, 이전 처리 / 오른쪽 [처리하기] [다시 보이기]
+// 줄 (MY 줄 모양): 맨 위 상태, 우선 확인, 유예 딱지 줄 / 위 상품명 / 아래 기관, 신고 수 (사유별 건수), 마지막 신고, 이전 처리 / 오른쪽 [처리하기] [다시 보이기]
 // 줄(상품명)을 누르면 → API-61 → 상품 전체 값 창 (상품 갱신 미리 보기와 같은 표, 숨김 상품도 다 보임)
 // [처리하기] (미처리 1건 이상인 줄만) → 상품 열기 (API-39 GET 상품) → 처리 창 (상품 현재 값 + 미처리 신고 목록 + 결과 + 메모 + 숨김 유지)
 //   → API-39 PATCH { result, memo, keepHidden (정보 오류만), lastReportId (창에 보인 마지막 신고 번호) }
@@ -51,7 +51,9 @@ import PreviewFields, { PreviewBody } from './PreviewFields'
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈)
 //   표가 사라졌다 다시 그려지며 높이가 출렁이는 깜빡임이 없음. 이전 목록이 없을 때(처음)만 '불러오는 중' 글 (0.3초가 넘을 때만, LoadingText)
 // 401은 공통 처리(E4)가 관리자 상태를 guest로 바꿔 RequireAdmin이 /admin/login으로 보내므로 여기서 오류 화면을 그리지 않음
-// 409 (같은 상품을 다른 관리자가 먼저 처리함) → 고정 안내 ALREADY_DONE_TEXT + 목록 다시 불러오기 / 처리, 숨기기, 다시 보이기 뒤 onChanged() (메뉴 옆 개수) / 연타 방지 (E5)
+// 409 (같은 상품을 다른 관리자가 먼저 처리함) → 고정 안내 ALREADY_DONE_TEXT + 목록 다시 불러오기
+//   (409 UNHANDLED_REPORTS: 미처리 신고가 있는 상품을 다시 보이려 함 → '미처리 신고를 먼저 처리해 주세요'만)
+// 처리, 숨기기, 다시 보이기 뒤 onChanged() (메뉴 옆 개수) / 연타 방지 (E5), 보내는 중에는 창을 닫지 않음
 const PAGE_SIZE = 20
 const SEARCH_SIZE = 10 // 찾아 숨기기 검색 결과: 금리 탭마다 10개
 const LOADING = { status: 'loading', items: [], total: 0 }
@@ -78,12 +80,6 @@ const FindBox = styled.div`
   }
 `
 
-const DialogBody = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-bottom: 20px;
-`
 // 상품 현재 값 표
 const Kv = styled.dl`
   display: grid;
@@ -257,6 +253,11 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
   const reports = detail?.reports ?? []
   const canSubmit = status === 'done' && reports.length > 0
 
+  // 보내는 중에는 닫지 않음 ([취소], Esc, 바깥 누르기): 실패 글이 창 안에 남게
+  const handleClose = () => {
+    if (!isPending) onClose()
+  }
+
   const handleSubmit = async () => {
     if (!result) {
       setError('처리 결과를 골라 주세요.')
@@ -282,13 +283,13 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
   }
 
   return (
-    <Modal isOpen onClose={onClose} label="신고 처리" width={560} showClose={false}>
+    <Modal isOpen onClose={handleClose} label="신고 처리" width={560} showClose={false}>
       <DialogTitle>{item.productName} 신고 처리</DialogTitle>
       {status === 'loading' && <LoadingText />}
       {status === 'error' && <RetryStatus text="신고 내용을 불러오지 못했어요" onRetry={retry} />}
       {status === 'done' && reports.length === 0 && <EmptyBox>처리할 미처리 신고가 없어요</EmptyBox>}
       {canSubmit && (
-        <DialogBody>
+        <DialogBody $gap={16}>
           <Kv>
             <dt>상태</dt>
             <dd>{labelOf(PRODUCT_STATUS_LABEL, detail.productStatus)}</dd>
@@ -339,8 +340,9 @@ function HandleDialog({ item, onDone, onConflict, onClose }) {
         </DialogBody>
       )}
       <DialogActions>
-        <Button $variant="outline" onClick={onClose}>
-          취소
+        {/* 처리할 수 있을 때만 [취소], 할 일이 없는 창(불러오는 중, 실패, 미처리 0건)은 [닫기] */}
+        <Button $variant="outline" onClick={handleClose}>
+          {canSubmit ? '취소' : '닫기'}
         </Button>
         {canSubmit && (
           <Button onClick={handleSubmit} disabled={isPending}>
@@ -377,7 +379,9 @@ function ShowDialog({ item, onDone, onConflict, onClose }) {
   return (
     <ConfirmDialog
       isOpen
-      onClose={onClose}
+      onClose={() => {
+        if (!isPending) onClose()
+      }}
       label="다시 보이기"
       title={`${item.productName}을(를) 다시 보이게 할까요?`}
       titleSize="lg"
@@ -492,7 +496,9 @@ function HideFinder({ onDone, onConflict }) {
 
       <ConfirmDialog
         isOpen={target !== null}
-        onClose={() => setTarget(null)}
+        onClose={() => {
+          if (!isPending) setTarget(null)
+        }}
         label="상품 숨기기"
         title={target !== null ? `${target.product.productName}을(를) 숨길까요?` : ''}
         titleSize="lg"
@@ -502,7 +508,7 @@ function HideFinder({ onDone, onConflict }) {
         width={460}
       >
         {target !== null && (
-          <DialogBody>
+          <DialogBody $gap={16}>
             <DialogNote>사이트에서 보이지 않게 돼요. 반영 이력에 남아 되돌릴 수 있어요.</DialogNote>
             <MemoField
               id="report-hide-memo"
@@ -529,7 +535,6 @@ function ReportedList({ onChanged }) {
   const [viewItem, setViewItem] = useState(null)
   const [handleItem, setHandleItem] = useState(null)
   const [showItem, setShowItem] = useState(null)
-  const [isDownloading, setIsDownloading] = useState(false)
 
   useEffect(() => {
     let isCancelled = false
@@ -604,18 +609,6 @@ function ReportedList({ onChanged }) {
     },
   })
 
-  // 지금 칩의 목록 전체를 CSV로 (API-65)
-  const handleDownload = async () => {
-    setIsDownloading(true)
-    try {
-      await adminApi.downloadReportsCsv(filter)
-    } catch (err) {
-      if (err.response?.status !== 401) showToast(adminApi.CSV_FAIL_TEXT)
-    } finally {
-      setIsDownloading(false)
-    }
-  }
-
   // 이전 결과(빈 목록 포함)를 보여 주고 있었으면 받는 동안 그대로 흐리게 (처음 열 때만 불러오는 중 글)
   const isBusy = result.status === 'loading' && Boolean(result.hasShown)
 
@@ -631,10 +624,11 @@ function ReportedList({ onChanged }) {
       <AdminList label="신고 상품">
         {result.items.map((item) => {
           const isOver = item.receivedCount >= REPORT_AUTO_HIDE_COUNT
+          // 사유별 건수는 신고 수 뒤 괄호로 묶어 다른 항목과 구분: '신고 수 3건 (금리 오류 2, 기타 1)'
+          const typeText = item.totalCount > 0 ? typeCountsText(item.typeCounts) : ''
           const sub = [
             item.companyName,
-            `신고 수 ${item.totalCount}건`,
-            item.totalCount > 0 && typeCountsText(item.typeCounts),
+            typeText ? `신고 수 ${item.totalCount}건 (${typeText})` : `신고 수 ${item.totalCount}건`,
             item.lastReportedAt && `마지막 신고 ${formatDateTime(item.lastReportedAt)}`,
             item.lastResult && `이전 처리: ${labelOf(REPORT_RESULT_LABEL, item.lastResult)} ${monthDay(item.lastHandledAt)}`,
           ]
@@ -681,15 +675,13 @@ function ReportedList({ onChanged }) {
         description={`회원이 신고한 상품을 확인하고 처리해요. 신고가 ${REPORT_AUTO_HIDE_COUNT}건 이상 쌓이면 상품이 자동으로 숨겨지고, 숨길지 다시 보일지는 '처리 대기'에서 정해요. (처리한 신고는 다시 세지 않아요)`}
         size="md"
       >
-        <Button $size="sm" $variant="outline" onClick={handleDownload} disabled={isDownloading}>
-          <Icon name="doc" size={14} />
-          CSV 내려받기
-        </Button>
+        {/* 지금 칩의 목록 전체를 CSV로 (API-65) */}
+        <CsvButton download={() => adminApi.downloadReportsCsv(filter)} />
       </SectionHeader>
 
       <HideFinder onDone={finish} onConflict={handleConflict} />
 
-      <ChipGroup options={REPORT_FILTER_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="신고 상품 칩" />
+      <ChipGroup options={REPORT_FILTER_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="처리 상태" />
       <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}
       </BusyList>

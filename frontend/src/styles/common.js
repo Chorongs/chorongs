@@ -581,6 +581,16 @@ export const DialogTitle = styled.h2`
   font-weight: 800;
 `
 
+// 창 본문 묶음: 제목과 버튼 줄 사이의 글, 안내 상자, 입력칸을 세로로 (아래 버튼 줄과 20px). $gap: 사이 간격 (기본 12)
+export const DialogBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ $gap = 12 }) => `${$gap}px`};
+  margin-bottom: 20px;
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+`
+
 // 창 버튼 줄: 오른쪽 끝에 버튼 ([취소] [동작], 확인 버튼 하나뿐인 창은 [닫기]나 [확인] 하나)
 export const DialogActions = styled.div`
   display: flex;

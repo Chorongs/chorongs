@@ -90,6 +90,7 @@ function AutoClosedList({ onChanged }) {
     if (value === page) return
     setResult(toLoading)
     setSelectedIds([])
+    setError('')
     setPage(value)
   }
 
@@ -123,7 +124,7 @@ function AutoClosedList({ onChanged }) {
         reload()
         onChanged()
       } else if (code !== 401) {
-        setError(err.response?.data?.message ?? '처리하지 못했어요. 다시 시도해 주세요')
+        setError(adminApi.adminErrorText(err, '처리하지 못했어요. 다시 시도해 주세요'))
       }
     } finally {
       setIsPending(false)
@@ -208,7 +209,9 @@ function AutoClosedList({ onChanged }) {
 
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        onClose={() => setIsConfirmOpen(false)}
+        onClose={() => {
+          if (!isPending) setIsConfirmOpen(false)
+        }}
         label="다시 게시"
         title={`${selectedIds.length}개를 다시 게시할까요?`}
         titleSize="lg"

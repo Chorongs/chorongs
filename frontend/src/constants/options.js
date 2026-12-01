@@ -467,11 +467,10 @@ export const ADMIN_ACTIVITY_TYPE_LABEL = {
   APPROVE: '가입 승인',
 }
 
-// 관리자 활동 기록 결과 (API-64 resultCode): 신고 처리 결과, 자동 판매 종료 확인 결과, 승인한 역할
+// 관리자 활동 기록 결과 (API-64 resultCode): 신고 처리 결과, 자동 판매 종료 확인 결과, 승인받은 관리자의 지금 역할
 export const ADMIN_ACTIVITY_RESULT_LABEL = {
   ...REPORT_RESULT_LABEL,
   KEEP: '판매 종료 유지',
   REOPEN: '다시 게시',
-  APPROVER: '승인권자',
-  MANAGER: '관리자',
+  ...ADMIN_ROLE_LABEL,
 }

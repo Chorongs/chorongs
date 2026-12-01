@@ -5,7 +5,7 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, DialogNote, InlineError } from '../../styles/common'
+import { Button, DialogBody, DialogNote, InlineError } from '../../styles/common'
 import { approvedByText, formatDateTime, formatTime, labelOf } from '../../utils/format'
 import ConfirmDialog from '../common/ConfirmDialog'
 import SectionHeader from '../common/SectionHeader'
@@ -77,15 +77,6 @@ const LockNote = styled.strong`
   color: var(--warn);
   font-size: var(--fs-sm);
   font-weight: 700;
-`
-
-const DialogBody = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-  color: var(--ink-2);
-  font-size: var(--fs-md);
 `
 
 const Field = styled.label`
@@ -179,7 +170,7 @@ function AdminMyAccount() {
       showToast('관리자에서 탈퇴했어요. 이메일과 이름을 지웠어요')
       navigate('/admin/login', { replace: true })
     } catch (err) {
-      if (err.response?.status !== 401) setError(err.response?.data?.message ?? '탈퇴하지 못했어요. 다시 시도해 주세요')
+      if (err.response?.status !== 401) setError(adminApi.adminErrorText(err, '탈퇴하지 못했어요. 다시 시도해 주세요'))
     } finally {
       setIsRemoving(false)
     }
@@ -224,13 +215,15 @@ function AdminMyAccount() {
   }
 
   return (
-    <Wrap>
+    <Wrap aria-label="내 계정">
       <SectionHeader title="내 계정" description="내 관리자 정보와 로그인 시간을 확인해요." size="md" />
       {body}
 
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        onClose={() => setIsConfirmOpen(false)}
+        onClose={() => {
+          if (!isRemoving) setIsConfirmOpen(false)
+        }}
         label="관리자 탈퇴"
         title="관리자에서 탈퇴할까요?"
         titleSize="lg"

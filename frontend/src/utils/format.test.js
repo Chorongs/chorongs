@@ -15,6 +15,7 @@ import {
   formatTime,
   formatWonReadable,
   labelOf,
+  parseDateTime,
 } from './format'
 
 describe('formatNumber', () => {
@@ -456,6 +457,35 @@ describe('formatWonReadable', () => {
     const text = formatWonReadable(value)
     // Then
     expect(text).toBe('-')
+  })
+})
+
+describe('parseDateTime', () => {
+  it('서버 시각 글을 그 시각의 밀리초로 읽는다', () => {
+    // Given
+    const value = '2026-11-30 14:20'
+    // When
+    const time = parseDateTime(value)
+    // Then
+    expect(time).toBe(new Date(2026, 10, 30, 14, 20).getTime())
+  })
+
+  it('글이 아니면 NaN이다', () => {
+    // Given
+    const value = null
+    // When
+    const time = parseDateTime(value)
+    // Then
+    expect(time).toBeNaN()
+  })
+
+  it('날짜로 읽을 수 없는 글이면 NaN이다', () => {
+    // Given
+    const value = 'abc'
+    // When
+    const time = parseDateTime(value)
+    // Then
+    expect(time).toBeNaN()
   })
 })
 

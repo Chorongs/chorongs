@@ -575,7 +575,9 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
 
       <ConfirmDialog
         isOpen={isConfirmOpen}
-        onClose={() => setIsConfirmOpen(false)}
+        onClose={() => {
+          if (!isPublishing) setIsConfirmOpen(false)
+        }}
         label="사이트에 반영"
         title={`${selectedItems.length}건을 사이트에 반영할까요?`}
         titleSize="lg"

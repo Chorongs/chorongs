@@ -27,7 +27,7 @@ const PreviewRow = styled.div`
   display: grid;
   grid-template-columns: ${({ $cols }) => ($cols === 3 ? '120px minmax(0, 1fr) minmax(0, 1fr)' : '120px minmax(0, 1fr)')};
   gap: 12px;
-  padding: 9px 8px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
   overflow-wrap: anywhere;
