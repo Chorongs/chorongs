@@ -41,11 +41,20 @@ class CsvUtilTest {
 	}
 
 	@Test
-	void null_칸은_빈칸이고_줄_끝은_CRLF() {
+	void null_칸은_빈칸() {
 		// Given, When
 		String line = CsvUtil.line(Arrays.asList("가", null, 3));
 
 		// Then
-		assertEquals("가,,3\r\n", line);
+		assertTrue(line.startsWith("가,,3"));
+	}
+
+	@Test
+	void 줄_끝은_CRLF() {
+		// Given, When
+		String line = CsvUtil.line(Arrays.asList("가", null, 3));
+
+		// Then
+		assertTrue(line.endsWith("3\r\n"));
 	}
 }

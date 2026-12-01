@@ -43,7 +43,6 @@ class AdminTermRequestServiceImplTest {
 	void setUp() {
 		termRequestRepository = mock(TermRequestRepository.class);
 		helpContentRepository = mock(HelpContentRepository.class);
-		when(helpContentRepository.findByHelpTypeOrderByHelpNoAsc(HelpType.TERM)).thenReturn(List.of());
 		service = new AdminTermRequestServiceImpl(termRequestRepository, helpContentRepository);
 	}
 

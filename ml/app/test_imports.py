@@ -467,7 +467,7 @@ def _current_rows(**changes):
     return product, tags, rates
 
 
-def test_read_item_이_작업에_없는_항목이면_None():
+def test_read_item_항목_행이_없으면_None():
     # Given
     conn = _FakeConn(None)
     # When

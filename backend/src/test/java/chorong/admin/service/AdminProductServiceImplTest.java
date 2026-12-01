@@ -82,7 +82,7 @@ class AdminProductServiceImplTest {
 	}
 
 	@Test
-	void 미처리_신고_없는_상품을_메모_없이_숨기면_이유를_적어_달라는_400() {
+	void 미처리_신고_없는_상품을_공백뿐인_메모로_숨기면_이유를_적어_달라는_문구() {
 		// Given: 처리가 끝난 신고만 있어도 미처리 0건
 		givenProduct(ProductStatus.ON);
 		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(0L);

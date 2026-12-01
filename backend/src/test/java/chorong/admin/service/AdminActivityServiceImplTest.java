@@ -41,7 +41,6 @@ class AdminActivityServiceImplTest {
 		adminRepository = mock(AdminRepository.class);
 		LoanProductRepository loanProductRepository = mock(LoanProductRepository.class);
 		service = new AdminActivityServiceImpl(adminRepository, loanProductRepository);
-		when(loanProductRepository.findAllById(any())).thenReturn(List.of());
 	}
 
 	@Test
@@ -90,7 +89,6 @@ class AdminActivityServiceImplTest {
 	void 오라클_DATE를_시각으로() {
 		// Given
 		givenRows(row("PUBLISH", 21L, null, null));
-		when(adminRepository.findAllById(any())).thenReturn(List.of());
 
 		// When
 		AdminActivityResponseDTO activity = service.getActivities("PUBLISH", 1).getList().get(0);

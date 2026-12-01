@@ -2,6 +2,7 @@ package chorong.admin.service;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,6 +23,7 @@ import chorong.common.exception.ErrorCode;
 import chorong.common.util.CsvUtil;
 import chorong.product.entity.LoanProduct;
 import chorong.product.repository.LoanProductRepository;
+import chorong.report.service.AdminReportServiceImpl;
 import lombok.RequiredArgsConstructor;
 
 /*
@@ -41,10 +43,8 @@ public class AdminActivityServiceImpl implements AdminActivityService {
 			"HIDE", historyLabel(ActionType.HIDE), "SHOW", historyLabel(ActionType.SHOW),
 			"REPORT", "신고 처리", "AUTO_CLOSE_CHECK", "자동 판매 종료 확인", "APPROVE", "가입 승인");
 
-	// 결과 코드 → CSV 글 (신고 처리, 자동 판매 종료 확인, 가입 승인 역할)
-	private static final Map<String, String> RESULT_LABEL = Map.of(
-			"OK", "문제 없음", "FIX", "정보 오류", "CLOSE", "판매 종료 의심",
-			"KEEP", "판매 종료 유지", "REOPEN", "다시 게시", "APPROVER", "승인권자", "MANAGER", "관리자");
+	// 결과 코드 → CSV 글 (신고 처리는 신고 상품 목록 CSV와 같은 표, 자동 판매 종료 확인, 가입 승인 역할)
+	private static final Map<String, String> RESULT_LABEL = resultLabels();
 
 	private final AdminRepository adminRepository;
 	private final LoanProductRepository loanProductRepository;
@@ -80,6 +80,13 @@ public class AdminActivityServiceImpl implements AdminActivityService {
 
 	private static String historyLabel(ActionType actionType) {
 		return AdminCatalogServiceImpl.ACTION_LABEL.get(actionType);
+	}
+
+	private static Map<String, String> resultLabels() {
+		Map<String, String> labels = new HashMap<>(
+				Map.of("KEEP", "판매 종료 유지", "REOPEN", "다시 게시", "APPROVER", "승인권자", "MANAGER", "관리자"));
+		AdminReportServiceImpl.RESULT_LABEL.forEach((result, label) -> labels.put(result.name(), label));
+		return Map.copyOf(labels);
 	}
 
 	private static void checkType(String type) {

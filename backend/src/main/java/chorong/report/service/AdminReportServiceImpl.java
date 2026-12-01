@@ -50,7 +50,7 @@ public class AdminReportServiceImpl implements AdminReportService {
 	private static final Map<ProductStatus, String> STATUS_LABEL = Map.of(
 			ProductStatus.ON, "게시 중", ProductStatus.HIDDEN, "숨김", ProductStatus.CLOSED, "판매 종료");
 	private static final Map<ReportType, String> TYPE_LABEL = typeLabels();
-	private static final Map<ReportResult, String> RESULT_LABEL = Map.of(
+	public static final Map<ReportResult, String> RESULT_LABEL = Map.of(	// 활동 기록 CSV도 같이 씀
 			ReportResult.OK, "문제 없음", ReportResult.FIX, "정보 오류", ReportResult.CLOSE, "판매 종료 의심");
 
 	private final LoanReportRepository loanReportRepository;
@@ -106,9 +106,9 @@ public class AdminReportServiceImpl implements AdminReportService {
 	}
 
 	// 사유별 건수 글: '금리 오류 3, 한도 오류 1' (사유 순서대로, 화면 글과 같게)
-	private static String typeCountsText(Map<ReportType, Long> typeCounts) {
+	private static String typeCountsText(Map<ReportType, Integer> typeCounts) {
 		return TYPE_LABEL.entrySet().stream()
-				.filter(e -> typeCounts.getOrDefault(e.getKey(), 0L) > 0)
+				.filter(e -> typeCounts.getOrDefault(e.getKey(), 0) > 0)
 				.map(e -> e.getValue() + " " + typeCounts.get(e.getKey()))
 				.collect(Collectors.joining(", "));
 	}
@@ -158,9 +158,9 @@ public class AdminReportServiceImpl implements AdminReportService {
 		List<LoanReport> received = loanReportRepository
 				.findByProductIdAndReportStatusOrderByReportIdAsc(productId, ReportStatus.RECEIVED);
 
-		// 신고자는 회원 번호만, 탈퇴 회원(정상이 아님)은 null
-		Set<Long> activeMembers = memberRepository
-				.findAllById(received.stream().map(LoanReport::getMemberId).distinct().toList()).stream()
+		// 신고자는 회원 번호만, 탈퇴 회원(정상이 아님)은 null / 회원 번호는 1,000개씩 나눠 조회 (오라클 IN 제한)
+		Set<Long> activeMembers = CsvUtil.findInChunks(
+				received.stream().map(LoanReport::getMemberId).distinct().toList(), memberRepository::findAllById).stream()
 				.filter(m -> m.getMemberStatus() == ReportService.MEMBER_ACTIVE)
 				.map(Member::getMemberId)
 				.collect(Collectors.toSet());
@@ -243,9 +243,9 @@ public class AdminReportServiceImpl implements AdminReportService {
 		List<LoanReport> received = reports.stream()
 				.filter(r -> r.getReportStatus() == ReportStatus.RECEIVED)
 				.toList();
-		Map<ReportType, Long> typeCounts = reports.stream()
+		Map<ReportType, Integer> typeCounts = reports.stream()
 				.collect(Collectors.groupingBy(LoanReport::getReportType, () -> new EnumMap<>(ReportType.class),
-						Collectors.counting()));
+						Collectors.summingInt(r -> 1)));
 		LoanReport lastHandled = reports.stream()
 				.filter(r -> r.getHandledAt() != null)
 				.max(Comparator.comparing(LoanReport::getHandledAt))
@@ -261,8 +261,8 @@ public class AdminReportServiceImpl implements AdminReportService {
 				.productName(product.getProductName())
 				.companyName(product.getCompanyName())
 				.productStatus(product.getProductStatus())
-				.totalCount((long) reports.size())
-				.receivedCount((long) received.size())
+				.totalCount(reports.size())
+				.receivedCount(received.size())
 				.typeCounts(Map.copyOf(typeCounts))
 				.lastReportedAt(reports.stream().map(LoanReport::getCreatedAt).filter(Objects::nonNull)
 						.max(Comparator.naturalOrder()).orElse(null))

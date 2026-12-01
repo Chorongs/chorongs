@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -19,6 +20,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.data.domain.PageImpl;
 
 import chorong.admin.service.AdminProductService;
@@ -121,6 +123,23 @@ class AdminReportServiceImplTest {
 		// Then
 		verify(loanReportRepository).handleReceived(eq(PRODUCT_ID), eq(LAST_REPORT_ID), eq(ReportStatus.RECEIVED),
 				eq(ReportStatus.DONE), eq(ReportResult.OK), eq(ADMIN_ID), any(), any());
+	}
+
+	@Test
+	void 처리는_상품_행을_잠근_뒤_미처리_신고를_센다() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		givenReceived(1);
+		givenHandled(1);
+
+		// When
+		service.handleReport(ADMIN_ID, PRODUCT_ID, request(ReportResult.OK));
+
+		// Then: 잠금이 먼저라 두 관리자가 동시에 처리해도 뒤 요청은 0건을 세어 409
+		InOrder order = inOrder(loanProductRepository, loanReportRepository);
+		order.verify(loanProductRepository).findLockedByProductId(PRODUCT_ID);
+		order.verify(loanReportRepository).countByProductIdAndReportStatusAndReportIdLessThanEqual(PRODUCT_ID,
+				ReportStatus.RECEIVED, LAST_REPORT_ID);
 	}
 
 	@Test
@@ -298,7 +317,7 @@ class AdminReportServiceImplTest {
 		AdminReportListResponseDTO list = service.getReports("OPEN", 1);
 
 		// Then
-		assertEquals(2L, list.getProducts().get(0).getTotalCount());
+		assertEquals(2, list.getProducts().get(0).getTotalCount());
 	}
 
 	@Test
@@ -310,10 +329,10 @@ class AdminReportServiceImplTest {
 						.reportStatus(ReportStatus.DONE).build());
 
 		// When
-		AdminReportListResponseDTO list = service.getReports("DONE", 1);
+		AdminReportListResponseDTO list = service.getReports("OPEN", 1);
 
 		// Then
-		assertEquals(1L, list.getProducts().get(0).getTypeCounts().get(ReportType.LIMIT_ERROR));
+		assertEquals(1, list.getProducts().get(0).getTypeCounts().get(ReportType.LIMIT_ERROR));
 	}
 
 	@Test

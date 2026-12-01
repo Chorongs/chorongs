@@ -230,8 +230,10 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 		if (hiddenReported.isEmpty()) {
 			return 0;
 		}
+		// 상품 번호는 1,000개씩 나눠 조회 (오라클 IN 제한): 덩어리마다 이력 번호 순이고 같은 상품은 한 덩어리에만 있음
 		Map<Long, ProductSnapshot> oldestAfter = new LinkedHashMap<>();
-		productSnapshotRepository.findByHistoryIdGreaterThanAndProductIdInOrderByHistoryIdAsc(historyId, hiddenReported)
+		CsvUtil.findInChunks(hiddenReported, ids -> productSnapshotRepository
+				.findByHistoryIdGreaterThanAndProductIdInOrderByHistoryIdAsc(historyId, ids))
 				.forEach(s -> oldestAfter.putIfAbsent(s.getProductId(), s));
 
 		Set<Long> unhidden = new HashSet<>();
@@ -244,7 +246,10 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 		if (unhidden.isEmpty()) {
 			return 0;
 		}
-		return Math.toIntExact(loanReportRepository.countByProductIdInAndReportStatus(unhidden, ReportStatus.RECEIVED));
+		// 건수도 1,000개씩 세어 더함
+		List<Long> counts = CsvUtil.findInChunks(List.copyOf(unhidden),
+				ids -> List.of(loanReportRepository.countByProductIdInAndReportStatus(ids, ReportStatus.RECEIVED)));
+		return Math.toIntExact(counts.stream().mapToLong(Long::longValue).sum());
 	}
 
 	// 변경 기록 JSON의 product_status 값 (없으면 null)

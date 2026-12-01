@@ -70,7 +70,7 @@ class AdminAutoClosedServiceImplTest {
 	}
 
 	@Test
-	void 처리할_수_없으면_409_문구는_다른_작업이_먼저_됨() {
+	void 처리할_수_없으면_409_문구는_다른_관리자가_먼저_처리했어요() {
 		// Given: 확인 전 기록이 없음 (이미 처리함)
 		when(snapshotRepository.findUncheckedByProductIds(eq(ActionType.AUTO_CLOSE), anyList())).thenReturn(List.of());
 
@@ -79,7 +79,7 @@ class AdminAutoClosedServiceImplTest {
 				() -> service.handleAutoClosed(9L, new AutoClosedHandleRequestDTO(List.of(1L), CheckResult.KEEP)));
 
 		// Then
-		assertEquals(AdminAutoClosedServiceImpl.MSG_ALREADY_DONE, e.getMessage());
+		assertEquals(AdminAutoClosedServiceImpl.MSG_CHECKED_BY_OTHER, e.getMessage());
 	}
 
 	@Test
@@ -112,7 +112,7 @@ class AdminAutoClosedServiceImplTest {
 	}
 
 	@Test
-	void 내릴_상품이_0건이면_이력_없음() {
+	void 판매_종료할_상품이_0건이면_이력_없음() {
 		// Given
 		when(loanProductRepository.findByProductStatusAndDiscloseEndBefore(eq(ProductStatus.ON), any()))
 				.thenReturn(List.of());

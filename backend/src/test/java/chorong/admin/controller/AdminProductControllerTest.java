@@ -222,7 +222,6 @@ class AdminProductControllerTest {
 	private MockHttpSession adminSession() {
 		Admin admin = mock(Admin.class);
 		when(admin.getAdminStatus()).thenReturn(AdminStatus.ACTIVE);
-		when(admin.getAdminRole()).thenReturn(AdminRole.MANAGER);
 		when(adminRepository.findById(any())).thenReturn(Optional.of(admin));
 		MockHttpSession session = new MockHttpSession();
 		session.setAttribute(SessionConst.LOGIN_ADMIN,

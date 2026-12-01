@@ -46,7 +46,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	private static final DateTimeFormatter JSON_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
 	// 409 문구: 이미 처리함, 동시에 먼저 처리됨, 상품이 이미 판매 종료가 아님
-	static final String MSG_ALREADY_DONE = "다른 관리자가 먼저 처리했어요";
+	static final String MSG_CHECKED_BY_OTHER = "다른 관리자가 먼저 처리했어요";
 	// 다시 게시 이력 메모: 이력 종류가 다시 보이기(SHOW)와 같아서 반영 이력 화면에서 구분되게
 	private static final String REOPEN_MEMO = "판매 종료 상품 다시 게시";
 
@@ -107,13 +107,13 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 				.findUncheckedByProductIds(ActionType.AUTO_CLOSE, productIds);
 		Set<Long> unchecked = snapshots.stream().map(ProductSnapshot::getProductId).collect(Collectors.toSet());
 		if (!unchecked.containsAll(productIds)) {
-			throw new BusinessException(ErrorCode.CONFLICT, MSG_ALREADY_DONE);
+			throw new BusinessException(ErrorCode.CONFLICT, MSG_CHECKED_BY_OTHER);
 		}
 
 		// 확인 기록 먼저: 확인 전인 행만 바뀜 → 다른 관리자가 동시에 먼저 처리했으면 바뀐 줄 수가 모자라 409 (전부 되돌림)
 		List<Long> snapshotIds = snapshots.stream().map(ProductSnapshot::getSnapshotId).toList();
 		if (productSnapshotRepository.checkUnchecked(snapshotIds, request.getAction(), adminId, now) != snapshotIds.size()) {
-			throw new BusinessException(ErrorCode.CONFLICT, MSG_ALREADY_DONE);
+			throw new BusinessException(ErrorCode.CONFLICT, MSG_CHECKED_BY_OTHER);
 		}
 
 		if (request.getAction() == CheckResult.REOPEN) {
@@ -152,7 +152,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 		boolean allClosed = products.size() == productIds.size()
 				&& products.stream().allMatch(p -> p.getProductStatus() == ProductStatus.CLOSED);
 		if (!allClosed) {
-			throw new BusinessException(ErrorCode.CONFLICT, MSG_ALREADY_DONE);
+			throw new BusinessException(ErrorCode.CONFLICT, MSG_CHECKED_BY_OTHER);
 		}
 		ProductUpdateHistory history = productUpdateHistoryRepository.save(
 				newHistory(ActionType.SHOW, adminId, products.size(), 0, REOPEN_MEMO, now));

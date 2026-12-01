@@ -38,9 +38,9 @@ public class AdminReportListResponseDTO {
 		private String productName;
 		private String companyName;
 		private ProductStatus productStatus;
-		private Long totalCount;					// 회원이 보낸 신고 전체 건수 (처리한 것 포함)
-		private Long receivedCount;					// 미처리 신고 건수
-		private Map<ReportType, Long> typeCounts;	// 신고 사유별 건수 (처리한 것 포함, 합 = totalCount, 0건인 사유는 없음)
+		private Integer totalCount;					// 회원이 보낸 신고 전체 건수 (처리한 것 포함)
+		private Integer receivedCount;				// 미처리 신고 건수
+		private Map<ReportType, Integer> typeCounts;	// 신고 사유별 건수 (처리한 것 포함, 합 = totalCount, 0건인 사유는 없음)
 		@JsonFormat(pattern = "yyyy-MM-dd HH:mm")
 		private LocalDateTime lastReportedAt;		// 마지막 신고 시각 (신고 없이 숨긴 상품은 null)
 		private Boolean priority;					// 우선 확인: 미처리 중 불법/과장 광고 1건 이상

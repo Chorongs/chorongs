@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,6 +20,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import chorong.admin.service.AdminProductService;
@@ -219,6 +222,20 @@ class ReportServiceImplTest {
 
 		// Then
 		assertEquals(ErrorCode.LOGIN_REQUIRED, e.getErrorCode());
+	}
+
+	@Test
+	void 신고는_상품_행을_잠근_뒤_이미_신고했는지_확인() {
+		// Given
+		givenProduct(ProductStatus.ON);
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null));
+
+		// Then: 잠금이 먼저라 같은 사람이 동시에 두 번 보내도 뒤 요청은 이미 신고한 것으로 막힘
+		InOrder order = inOrder(loanProductRepository, loanReportRepository);
+		order.verify(loanProductRepository).findLockedByProductId(PRODUCT_ID);
+		order.verify(loanReportRepository).existsByReportKeyAndProductId(any(), eq(PRODUCT_ID));
 	}
 
 	@Test

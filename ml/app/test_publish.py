@@ -1,5 +1,5 @@
 """반영, 되돌리기 (publish.py) 테스트: DB 없이 되는 함수만
-(before_data, restore_plan, publish_status, product_values, 건수, has_publishable, lock_products는 가짜 conn)
+(before_data, restore_plan, publish_status, product_values, 건수, has_publishable / lock_products는 가짜 conn)
 """
 import json
 from datetime import datetime
@@ -223,10 +223,19 @@ class _RecordConn:
         self.params.append(params)
 
 
-def test_lock_products_1000개씩_나눠_잠그고_같은_번호는_한_번만():
-    # Given: 번호 2,001개 + 같은 번호 1개
+def test_lock_products_1000개씩_나눠_잠근다():
+    # Given: 번호 2,001개
     conn = _RecordConn()
     # When
-    lock_products(conn, list(range(1, 2002)) + [1])
+    lock_products(conn, list(range(1, 2002)))
     # Then
     assert [len(p["ids"]) for p in conn.params] == [1000, 1000, 1]
+
+
+def test_lock_products_같은_번호는_한_번만_잠근다():
+    # Given: 1이 두 번
+    conn = _RecordConn()
+    # When
+    lock_products(conn, [1, 1, 2])
+    # Then
+    assert sum(len(p["ids"]) for p in conn.params) == 2
