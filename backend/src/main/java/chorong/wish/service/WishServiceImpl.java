@@ -100,6 +100,15 @@ public class WishServiceImpl implements WishService {
 
     }
 
+    //찜 전체 삭제
+    @Override
+    @Transactional
+    public void deleteAllWish(Long memberId) {
+        List<Wish> wishes = wishRepository.findByMemberIdOrderByWishIdDesc(memberId);
+
+        wishRepository.deleteAll(wishes);
+    }
+
     // 상품 번호 -> 태그 목록 (상품 한 번, 연결 한 번, 태그 한 번으로 모아서 가져옴)
     private Map<Long, List<Tag>> tagsByProduct(List<Long> productIds) {
         List<ProductTag> productTags = productTagRepository.findByProductIdIn(productIds);   // 상품들의 태그 연결 행

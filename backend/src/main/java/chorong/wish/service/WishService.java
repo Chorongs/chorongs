@@ -18,4 +18,6 @@ public interface WishService {
     // 찜 취소 (내 찜만)
     void deleteWish(Long memberId, Long productId);
 
+    void deleteAllWish(Long memberId);
+
 }

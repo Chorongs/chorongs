@@ -109,6 +109,12 @@ export function formatDateTime(value) {
   return time === EMPTY ? date : `${date} ${time}`
 }
 
+// 코드 → 화면 글: 이름 표(labels)에서 찾고, 표에 없는 코드는 영어 코드 대신 fallback ('기타'), 값이 없으면 '-'
+export function labelOf(labels, code, fallback = '기타') {
+  if (code === null || code === undefined || code === '') return EMPTY
+  return labels && Object.hasOwn(labels, code) ? labels[code] : fallback
+}
+
 // 관리자를 승인한 사람 글 (AdminResponseDTO approvedBy, approvedByName): 이름 / 번호만 남았으면 '탈퇴한 관리자' / 둘 다 없으면 첫 관리자
 export function approvedByText(admin) {
   if (admin.approvedByName) return admin.approvedByName
