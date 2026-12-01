@@ -15,9 +15,11 @@ import { RetryStatus, StepHead } from './AdminList'
 //   다른 관리자가 갱신한 결과를 바로 보려고 씀. DONE이면 ②에 넘기고 ②로 스크롤 / RUNNING → 진행 확인을 이어서 (끝나면 ②에 바로)
 //   404 → '아직 갱신한 결과가 없어요. 지금 사이트 상품(vN)은 그대로예요…' / DONE인데 baseVersion 없음 → 다시 갱신 안내
 //   PUBLISHED(이미 반영), EXPIRED(24시간 지남) → 안내 + ②에 읽기 전용으로 넘김 (반영한 항목은 서버에서 빠져 남은 항목만, 반영한 상품은 반영 이력)
-// [최신 상품 갱신하기] → API-32 (jobId, 이걸 눌렀을 때만 외부 API 전체 수집, 2분 안팎, 서버 뒤에서) → 1초마다 진행 확인 (API-33, 최대 횟수 안에서)
+// [최신 상품 갱신하기] → API-32 (jobId, 이걸 눌렀을 때만 외부 API 전체 수집, 2분 안팎, 서버 뒤에서) → 1초마다 진행 확인 (API-33, 최대 15분 안에서)
 //   → DONE이면 그 작업을 바로 ②(ImportDiff)에 넘김 (목록, 선택, ②로 스크롤). 갱신을 시작하면 ②의 옛 목록은 비움
-// 열 때 최근 작업 (API-33 latest): 현황에 '마지막 갱신 finishedAt', RUNNING이면 진행 확인을 이어서, DONE(반영 전 결과)이면 ②에 바로 보여 줌 (스크롤은 안 함)
+// 열 때 최근 작업 (API-33 latest): 현황에 '마지막 갱신 finishedAt' (결과가 있는 작업만, 실패는 뺌), RUNNING이면 진행 확인을 이어서, DONE(반영 전 결과)이면 ②에 바로 보여 줌 (스크롤은 안 함)
+//   RUNNING이어도 시작한 지 15분이 지났으면 진행 확인 대신 바로 시간 초과 안내 (열 때, [최신 상품 불러오기], [최신 상품 갱신하기] 모두. 방금 받은 최근 작업이 서버에 물어본 결과)
+//   시작한 지 30분이 넘은 RUNNING은 서버가 읽을 때 FAILED로 정리해 줌 (데이터 서버가 갱신 중에 꺼져 남은 작업도 그 뒤 새로 갱신할 수 있음)
 //   그 밖의 상태(404, 반영함, 24시간 지남, 실패)는 평소 화면
 //   DONE인데 baseVersion이 없음(첫 상품 게시 전에 갱신한 결과, 반영하면 400) → ②에 안 넘기고 다시 갱신 안내
 //   누를 때 최근 작업을 먼저 봄: 고른 출처를 모두 받아 온 결과이고, 반영 전(DONE)이면서 기준 버전이 지금 사이트 버전과 같거나
@@ -33,6 +35,7 @@ const POLL_MS = 1000
 const POLL_TIMEOUT_MS = 10 * 1000 // 진행 확인 요청 1번의 응답 제한 (DB만 읽어 보통 1초 안)
 const MAX_WAIT_MS = 15 * 60 * 1000 // 15분 (금감원 공시 API를 쪽마다 받아 2분 안팎 걸림. 외부 API가 느린 날을 생각해 넉넉히)
 const FAILED_TEXT = '갱신에 실패했어요. 다시 갱신해 주세요'
+const WAIT_OVER_TEXT = '진행 확인 시간이 지났어요. 갱신을 시작한 지 30분이 지나면 다시 갱신할 수 있어요'
 // 불러올 갱신 결과가 없을 때: 사이트에 이미 게시한 버전(현황 currentVersion)과 헷갈리지 않게 둘을 나눠 알림
 const noJobText = (version) =>
   version != null
@@ -208,6 +211,12 @@ function startedAtOf(job) {
 // 화면을 열 때 진행 중인 갱신: [기다리지 않기]한 작업이면 잠그지 않음
 const isDetachedJob = (job) => Boolean(rememberedWaitOf(job)?.isDetached)
 
+// 진행 중인 작업이 시작한 지 MAX_WAIT_MS가 지났는지 (진행 확인을 다시 띄우지 않고 바로 안내)
+const isWaitOver = (job) => Date.now() - startedAtOf(job) > MAX_WAIT_MS
+
+// '마지막 갱신'에 쓸 작업: 결과가 있는 작업만 (실패한 작업의 끝난 시각은 갱신한 시각이 아님)
+const hasResult = (job) => ['DONE', 'PUBLISHED', 'EXPIRED'].includes(job?.jobStatus)
+
 // onDone(작업, 스크롤 여부): 반영 전 결과를 ②에 넘김 (null이면 ②를 비움). AdminPage에서 useCallback으로 고정
 function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const [sources, setSources] = useState(IMPORT_SOURCE_OPTIONS.map((option) => option.value))
@@ -248,8 +257,11 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
       .getLatestImport()
       .then((job) => {
         if (isCancelled || !job) return
-        if (job.finishedAt) setLastRefreshedAt(job.finishedAt)
-        if (job.jobStatus === 'RUNNING') {
+        if (hasResult(job) && job.finishedAt) setLastRefreshedAt(job.finishedAt)
+        if (job.jobStatus === 'RUNNING' && isWaitOver(job)) {
+          setJobStatus('failed')
+          setError(WAIT_OVER_TEXT)
+        } else if (job.jobStatus === 'RUNNING') {
           setJobId(job.jobId)
           setStartedAt(startedAtOf(job))
           setJobStatus(isDetachedJob(job) ? 'detached' : 'running')
@@ -271,8 +283,8 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
 
   // 진행 확인 (API-33): 1초마다, 갱신 시작부터 MAX_WAIT_MS까지. 앞 요청이 안 끝났으면 그 번은 건너뜀
   //   기다리지 않기 중에 끝나면 ②에 넣지 않고 'ready' (버튼 옆에 [최신 상품 불러오기] 안내)
-  //   시간이 지나면 멈추고 다시 갱신 안내 / 서버는 시작한 지 30분 넘은 RUNNING을 진행 확인 때 FAILED로 정리해 알려 줌 (아래 실패 글)
-  //   (데이터 서버가 갱신 중에 꺼져 RUNNING이 남아도 30분 뒤 [최신 상품 갱신하기]로 새로 갱신할 수 있음)
+  //   시간이 지나면 멈추고 시간 초과 안내 (마지막 확인이 서버 꺼짐(503)이었으면 그 안내를 그대로 둠: 다시 갱신해도 안 되므로)
+  //   서버는 시작한 지 30분 넘은 RUNNING을 읽을 때(진행 확인, 최근 작업) FAILED로 정리해 알려 줌 (아래 실패 글)
   useEffect(() => {
     if (!isPolling || jobId === null) return undefined
     // 제한 시간은 갱신 시작 시각부터 셈 ([기다리지 않기]로 진행 확인을 다시 시작해도 처음부터 세지 않게)
@@ -280,7 +292,9 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     let isWaiting = false
     // 서버에 한 번은 물어본 뒤에만 시간 초과로 멈춤 (화면을 열 때 이미 시간이 지난 작업도 그사이 끝났을 수 있음)
     let hasChecked = false
-    // 멈춘 뒤(시간 초과, 화면 떠남) 늦게 온 응답은 무시 (안내 글을 지우거나 상태를 바꾸지 않게)
+    // 마지막 확인이 서버 꺼짐(503)이었는지
+    let isDown = false
+    // 멈춘 뒤(시간 초과, [기다리지 않기]로 다시 시작, 화면 떠남, 401) 늦게 온 응답은 무시 (안내 글을 지우거나 ②에 넣지 않게)
     let isStopped = false
     const stop = () => {
       isStopped = true
@@ -291,7 +305,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
       if (hasChecked && Date.now() - limitFrom > MAX_WAIT_MS) {
         stop()
         setJobStatus('failed')
-        setError('진행 확인 시간이 지났어요. 잠시 뒤 다시 갱신해 주세요')
+        setError(isDown ? adminApi.SERVICE_DOWN_TEXT : WAIT_OVER_TEXT)
         return
       }
       if (isWaiting) return
@@ -301,10 +315,11 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         const job = await adminApi.getImport(jobId, POLL_TIMEOUT_MS)
         if (isStopped) return
         // 다시 응답하면 503 안내를 지움 (끝난 응답이면 아래에서 상태별 글을 다시 넣음)
+        isDown = false
         setError('')
         if (job?.jobStatus === 'RUNNING') return
-        clearInterval(timer)
-        if (job?.finishedAt) setLastRefreshedAt(job.finishedAt)
+        stop()
+        if (hasResult(job) && job.finishedAt) setLastRefreshedAt(job.finishedAt)
         if (job?.jobStatus === 'DONE' && isDetached) {
           setJobStatus('ready')
         } else if (job?.jobStatus === 'DONE' && hasBaseVersion(job)) {
@@ -327,8 +342,9 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
       } catch (err) {
         if (isStopped) return
         // 401은 axiosInstance가 로그인 화면으로 보냄. 그 밖의 실패는 다음 번에 다시 확인 (데이터 서버가 꺼졌으면 안내를 띄운 채)
+        isDown = adminApi.isServiceDown(err)
         if (err.response?.status === 401) stop()
-        else if (adminApi.isServiceDown(err)) setError(adminApi.SERVICE_DOWN_TEXT)
+        else if (isDown) setError(adminApi.SERVICE_DOWN_TEXT)
       } finally {
         isWaiting = false
         hasChecked = true
@@ -344,7 +360,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     setIsLoading(true)
     try {
       const job = await adminApi.getLatestImport()
-      if (job?.finishedAt) setLastRefreshedAt(job.finishedAt)
+      if (hasResult(job) && job.finishedAt) setLastRefreshedAt(job.finishedAt)
       if (job?.jobStatus === 'DONE' && !hasBaseVersion(job)) {
         onDone(null, false)
         setLoadHint(LOAD_HINT)
@@ -355,6 +371,9 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         // 기다리지 않기로 끝난 결과를 불러왔으면 '끝났어요' 안내를 '검토한 뒤 반영' 안내로
         if (rememberedWaitOf(job)) rememberWait(null)
         setJobStatus((prev) => (prev === 'ready' ? 'done' : prev))
+      } else if (job?.jobStatus === 'RUNNING' && isWaitOver(job)) {
+        setLoadHint(LOAD_HINT)
+        setLoadError(WAIT_OVER_TEXT)
       } else if (job?.jobStatus === 'RUNNING') {
         watchAgain(job)
         setLoadHint('갱신이 진행 중이에요. 끝나면 아래 ②에 바로 보여 줘요')
@@ -393,7 +412,10 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     setIsChecking(true)
     const job = await adminApi.getLatestImport().catch(() => null)
     setIsChecking(false)
-    if (job?.jobStatus === 'RUNNING') watchAgain(job)
+    if (job?.jobStatus === 'RUNNING' && isWaitOver(job)) {
+      setJobStatus('failed')
+      setError(WAIT_OVER_TEXT)
+    } else if (job?.jobStatus === 'RUNNING') watchAgain(job)
     else if (isReusable(job, catalog?.currentVersion, sources)) setReusableJob(job)
     else startRefresh()
   }
