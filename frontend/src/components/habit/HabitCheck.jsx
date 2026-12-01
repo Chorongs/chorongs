@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
+import linkyImg from '../../assets/images/linky.png'
+import logoImg from '../../assets/images/logo_main.png'
 import useUiStore from '../../store/useUiStore'
 import { Button, Chip, EmptyBox, FormField, FormLabel, Panel, SegmentedFull } from '../../styles/common'
 import { formatNumber } from '../../utils/format'
@@ -251,6 +253,32 @@ const ReportSheet = styled.div`
 `
 
 // 저장용 화면의 지출 항목: 고정지출 | 비고정지출
+// PDF 첫 쪽 머리: 캐릭터 링키 | 캐링 로고로 시작하는 문구
+const ReportHeader = styled.header`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  & > img {
+    display: block;
+    flex: none;
+    height: 140px;
+  }
+  & > h2 {
+    color: var(--cocoa);
+    font-size: var(--fs-h4);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  & > h2 > img {
+    height: 52px;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+`
+
 // 저장용 화면의 항목별 절약 포인트 한 칸
 const ReportCard = styled.div`
   margin-top: 12px;
@@ -795,15 +823,18 @@ const Shortcut = styled(Link)`
   }
 `
 
-// 절약 포인트 카드: 작은 아이콘 → 작은 제목 → 큰 글 → 설명 한 줄. 카드를 나란히 놓음
+// 절약 포인트 카드: 작은 아이콘 → 작은 제목 → 큰 글 → 설명 한 줄
+// 크기는 원 그래프를 눌렀을 때의 카드(CardRow)와 같게: 두 칸, 카드가 하나면 한 줄 전체, 아주 좁으면 한 칸씩
 const PointGrid = styled.ul`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
   margin-bottom: 10px;
-  /* 넓은 화면은 두 칸, 한 칸은 160px (카드가 한 장이어도 같은 크기) */
-  @media (min-width: 1000px) {
-    grid-template-columns: repeat(2, minmax(0, 160px));
+  & > li:only-child {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 379px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 `
 
@@ -813,13 +844,9 @@ const PointItem = styled.li`
   justify-content: center;
   gap: 2px;
   min-width: 0;
-  /* 넓은 화면은 정사각형, 휴대폰은 세로로 길어지지 않게 내용 높이 */
-  @media (min-width: 1000px) {
-    aspect-ratio: 1 / 1;
-  }
-  padding: 14px;
+  padding: 14px 18px;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: var(--paper);
   & > small {
     overflow-wrap: anywhere;
@@ -837,8 +864,6 @@ const PointItem = styled.li`
     line-height: 1.3;
   }
   & > p {
-    /* 설명이 짧아도 세 줄 높이를 잡아 카드끼리 아이콘, 제목 높이를 맞춤 */
-    min-height: 4.35em;
     color: var(--ink-2);
     font-size: var(--fs-xs);
     line-height: 1.45;
@@ -1050,7 +1075,7 @@ function SavingPoint({ item }) {
 }
 
 // 저장용 화면(PDF): 화면에서 마우스를 올리거나 눌러야 보이는 것까지 모두 펼쳐서 담음
-// 총 지출 합계 → 원 그래프 → 지출 항목 → 남는 돈, 고정지출, 비고정지출 카드 → 항목별 절약 포인트(모든 비고정지출)
+// 머리(링키, 문구, 첫 쪽만) → 총 지출 합계 → 원 그래프 → 지출 항목 → 남는 돈, 고정지출, 비고정지출 카드 → 항목별 절약 포인트(모든 비고정지출)
 function Report({ reportRef, data, breakdown, slices, legendRows }) {
   const totalSpend = getFixedTotal(data) + getVariableTotal(data)
   const groups = [
@@ -1062,6 +1087,14 @@ function Report({ reportRef, data, breakdown, slices, legendRows }) {
   return (
     <Offscreen aria-hidden="true" inert>
       <ReportSheet ref={reportRef}>
+        <ReportHeader>
+          <img src={linkyImg} alt="링키" />
+          <h2>
+            <img src={logoImg} alt="캐링" />
+            내 소비 습관을 분석하고 스마트하게 관리하세요
+          </h2>
+        </ReportHeader>
+
         <GrandTotal>
           <span>총 지출 합계</span>
           <b>{formatNumber(totalSpend)}원</b>

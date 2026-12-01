@@ -141,3 +141,12 @@ export const getPageRanges = (blocks, pageHeight) =>
     }
     return [...pages, { top: block.top, bottom: block.bottom }]
   }, [])
+
+// 웹 글꼴 CSS에서 그림에 담을 @font-face만 고름: 쓰는 굵기(weights: Set<'400' 같은 글>)이고,
+// 글자 범위(unicode-range)가 나뉜 글꼴은 영문, 숫자 묶음(U+0000-00FF)만
+export const pickFontFaces = (css, weights) =>
+  (css.match(/@font-face\s*\{[^}]*\}/g) ?? []).filter((face) => {
+    const weight = face.match(/font-weight:\s*(\d+)\s*[;}]/)?.[1]
+    if (weight && !weights.has(weight)) return false
+    return !face.includes('unicode-range') || face.includes('U+0000-00FF')
+  })

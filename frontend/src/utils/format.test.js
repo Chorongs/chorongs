@@ -7,6 +7,7 @@ import {
   formatMoney,
   formatNumber,
   getPageRanges,
+  pickFontFaces,
   formatPrepayFee,
   formatRange,
   formatRate,
@@ -532,5 +533,28 @@ describe('getPageRanges', () => {
     const pages = getPageRanges(blocks, 100)
     // Then
     expect(pages).toEqual([{ top: 0, bottom: 250 }, { top: 260, bottom: 300 }])
+  })
+})
+
+describe('pickFontFaces', () => {
+  const face = (weight, range) =>
+    `@font-face{font-family:A;font-weight:${weight};${range ? `unicode-range:${range};` : ''}src:url(a.woff2)}`
+
+  it('쓰는 굵기만 고른다', () => {
+    // Given
+    const css = face(400) + face(900)
+    // When
+    const result = pickFontFaces(css, new Set(['900']))
+    // Then
+    expect(result).toEqual([face(900)])
+  })
+
+  it('나뉜 글꼴은 영문, 숫자 묶음만 고른다', () => {
+    // Given
+    const css = face(400, 'U+0400-045F') + face(400, 'U+0000-00FF')
+    // When
+    const result = pickFontFaces(css, new Set(['400']))
+    // Then
+    expect(result).toEqual([face(400, 'U+0000-00FF')])
   })
 })
