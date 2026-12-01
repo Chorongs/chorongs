@@ -68,7 +68,8 @@ export const BIRTH_GUIDE = "생년월일을 '-' 없이 다음과 같이 입력�
 
 // 생년월일 칸을 치는 동안의 상태 (숫자만 봄): 'empty' 안 침 / 'typing' 치는 중, 아직 틀린 곳 없음 / 'bad' 틀림 / 'ok' 맞는 날짜
 // 다 치기 전이라도 이미 틀린 것이 보이면 'bad': 연도가 1900년 전이나 만 19세가 안 되는 해 ((올해 - 19)년보다 뒤), 월 13 이상,
-// 만 19세가 되는 해(올해 - 19)의 아직 안 온 달, 일 첫 자리 4 이상
+// 만 19세가 되는 해(올해 - 19)의 아직 안 온 달, 일 첫 자리 4 이상,
+// 일 첫 자리로 될 수 있는 날이 그달에 없음 (예: 2월 3x), 만 19세가 되는 해의 이번 달인데 될 수 있는 날이 모두 오늘 뒤
 // 8자리를 다 치면 isAdultBirthDate와 같은 검사 (없는 날짜, 미래 날짜, 만 19세 미만)
 // today: 기준 날짜 (테스트에서 고정할 때만 넘김)
 export const getBirthInputState = (text, today = new Date()) => {
@@ -92,8 +93,16 @@ export const getBirthInputState = (text, today = new Date()) => {
     if (month < 1 || month > 12) return 'bad'
     if (Number(yearPart) === lastAdultYear && month > today.getMonth() + 1) return 'bad'
   }
-  // 일: 첫 자리는 0부터 3
-  if (digits.length === 7 && digits[6] > '3') return 'bad'
+  // 일: 첫 자리는 0부터 3. 그 첫 자리로 될 수 있는 가장 이른 날(0이면 1일, 1이면 10일, 2면 20일, 3이면 30일)이
+  //   그달 마지막 날보다 뒤면 없는 날짜, (올해 - 19)년 이번 달인데 오늘보다 뒤면 어느 날을 쳐도 아직 만 19세 전
+  if (digits.length === 7) {
+    if (digits[6] > '3') return 'bad'
+    const year = Number(yearPart)
+    const month = Number(digits.slice(4, 6))
+    const earliestDay = Math.max(1, Number(digits[6]) * 10)
+    if (earliestDay > new Date(year, month, 0).getDate()) return 'bad'
+    if (year === lastAdultYear && month === today.getMonth() + 1 && earliestDay > today.getDate()) return 'bad'
+  }
   return 'typing'
 }
 

@@ -6,6 +6,7 @@ import { LOGIN_TYPE_LABEL } from '../constants/options'
 import useAuthStore from '../store/useAuthStore'
 import useUiStore from '../store/useUiStore'
 import { StatusText } from '../styles/common'
+import { labelOf } from '../utils/format'
 import { ALREADY_LOGGED_IN_TEXT } from '../utils/requireLogin'
 import { isSafeReturnPath } from '../utils/validate'
 
@@ -37,7 +38,7 @@ function OAuthCallbackPage() {
   useEffect(() => {
     if (result !== 'LOGIN' || status === 'checking') return
     if (status === 'member') {
-      showToast(`${LOGIN_TYPE_LABEL[user.loginType] ?? '소셜'} 계정으로 로그인했어요`)
+      showToast(`${labelOf(LOGIN_TYPE_LABEL, user.loginType, '소셜')} 계정으로 로그인했어요`)
       navigate(takeReturnPath(), { replace: true })
     } else {
       navigate('/login?error=FAILED', { replace: true })

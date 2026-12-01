@@ -266,4 +266,38 @@ class WishControllerTest {
         // When, Then
         mockMvc.perform(get(URL).param("page", "0").session(memberSession())).andExpect(status().isBadRequest());
     }
+
+    // ---------- 전체 삭제 DELETE /api/me/likes (CHORONG-90, MEM-04 명세에는 아직 없음) ----------
+
+    @Test
+    @DisplayName("비회원이 전체 삭제하면 401")
+    void deleteAllWithoutLogin() throws Exception {
+        mockMvc.perform(delete(URL)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("비회원의 전체 삭제는 서비스를 부르지 않는다")
+    void deleteAllWithoutLoginDoesNotCallService() throws Exception {
+        // When
+        mockMvc.perform(delete(URL));
+
+        // Then
+        verify(wishService, never()).deleteAllWish(anyLong());
+    }
+
+    @Test
+    @DisplayName("회원이 전체 삭제하면 204")
+    void deleteAllNoContent() throws Exception {
+        mockMvc.perform(delete(URL).session(memberSession())).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("전체 삭제는 요청 값이 아니라 세션의 회원 번호를 쓴다 (B3)")
+    void deleteAllUsesSessionMemberId() throws Exception {
+        // When
+        mockMvc.perform(delete(URL).param("memberId", "99").session(memberSession()));
+
+        // Then
+        verify(wishService).deleteAllWish(MEMBER_ID);
+    }
 }

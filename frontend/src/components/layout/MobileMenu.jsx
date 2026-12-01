@@ -9,6 +9,7 @@ import useAuthStore from '../../store/useAuthStore'
 import { useRecommendStore } from '../../store/useRecommendStore'
 import useUiStore from '../../store/useUiStore'
 import { IconButton } from '../../styles/common'
+import { labelOf } from '../../utils/format'
 import { lockScroll, unlockScroll } from '../../utils/scrollLock'
 import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
@@ -116,7 +117,7 @@ function MobileMenu() {
       {status === 'member' ? (
         <Account to="/my" onClick={closeMenu}>
           <b>{user.memberNickname}님</b>
-          <span>{LOGIN_TYPE_LABEL[user.loginType] ?? '소셜'} 로그인</span>
+          <span>{labelOf(LOGIN_TYPE_LABEL, user.loginType, '소셜')} 로그인</span>
         </Account>
       ) : (
         <Account
