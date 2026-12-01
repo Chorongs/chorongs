@@ -307,7 +307,7 @@ function AccountMenu() {
           <Who>
             <div>
               <b>{user.memberNickname}님</b>
-              <small>{LOGIN_TYPE_LABEL[user.loginType] ?? '소셜'} 로그인</small>
+              <small>{labelOf(LOGIN_TYPE_LABEL, user.loginType, '소셜')} 로그인</small>
             </div>
             <Button
               $size="sm"

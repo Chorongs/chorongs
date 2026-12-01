@@ -5,6 +5,7 @@ import { LOGIN_TYPE_LABEL } from '../../constants/options'
 import useAuthStore, { clearMemberData, reloadToMainWithToast } from '../../store/useAuthStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, Card, InlineError, InputField } from '../../styles/common'
+import { labelOf } from '../../utils/format'
 import { RECHECK_INPUT_TEXT, isAdultBirthDate, isValidNickname } from '../../utils/validate'
 import BirthDateField from '../auth/BirthDateField'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -203,7 +204,7 @@ function MemberInfo() {
           </InputField>
           <ReadOnly>
             로그인 방법
-            <b>{LOGIN_TYPE_LABEL[user.loginType] ?? '소셜'}</b>
+            <b>{labelOf(LOGIN_TYPE_LABEL, user.loginType, '소셜')}</b>
           </ReadOnly>
           <BirthDateField value={birth} onChange={handleBirthChange} forceError={isSaveTried && isBirthWrong}>
             <Hint>상품의 나이 조건 확인에만 써요</Hint>

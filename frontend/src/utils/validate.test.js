@@ -667,6 +667,15 @@ describe('getBirthInputState', () => {
     expect(result).toBe('bad')
   })
 
+  it('만 19세가 되는 해(2007년)의 이번 달까지는 typing', () => {
+    // Given
+    const text = '200711'
+    // When
+    const result = getBirthInputState(text, today)
+    // Then
+    expect(result).toBe('typing')
+  })
+
   it('만 19세가 되는 해(2007년)의 아직 안 온 달은 bad', () => {
     // Given
     const text = '200712'
@@ -683,6 +692,42 @@ describe('getBirthInputState', () => {
     const result = getBirthInputState(text, today)
     // Then
     expect(result).toBe('bad')
+  })
+
+  it('만 19세가 되는 해의 이번 달에 오늘까지의 날이 남아 있으면 typing', () => {
+    // Given
+    const text = '2007111'
+    // When
+    const result = getBirthInputState(text, today)
+    // Then
+    expect(result).toBe('typing')
+  })
+
+  it('만 19세가 되는 해의 이번 달에 남은 날이 모두 오늘 뒤면 7자리에서 bad', () => {
+    // Given
+    const text = '2007112'
+    // When
+    const result = getBirthInputState(text, today)
+    // Then
+    expect(result).toBe('bad')
+  })
+
+  it('그달에 없는 날(2월 30일, 31일)뿐이면 7자리에서 bad', () => {
+    // Given
+    const text = '1990023'
+    // When
+    const result = getBirthInputState(text, today)
+    // Then
+    expect(result).toBe('bad')
+  })
+
+  it('그달에 있는 날(1월 30일, 31일)이면 7자리에서 typing', () => {
+    // Given
+    const text = '1990013'
+    // When
+    const result = getBirthInputState(text, today)
+    // Then
+    expect(result).toBe('typing')
   })
 
   it('없는 날짜(2월 30일)는 bad', () => {

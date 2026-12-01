@@ -43,4 +43,11 @@ public class WishController {
 
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
+
+    @DeleteMapping()
+    public ResponseEntity<Void> deleteAllWish(HttpSession session) {
+        wishService.deleteAllWish(LoginUtil.getMemberId(session));
+
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
 }
