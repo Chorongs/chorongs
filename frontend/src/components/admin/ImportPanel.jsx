@@ -211,8 +211,8 @@ function startedAtOf(job) {
 // 화면을 열 때 진행 중인 갱신: [기다리지 않기]한 작업이면 잠그지 않음
 const isDetachedJob = (job) => Boolean(rememberedWaitOf(job)?.isDetached)
 
-// 진행 중인 작업이 시작한 지 MAX_WAIT_MS가 지났는지 (진행 확인을 다시 띄우지 않고 바로 안내)
-const isWaitOver = (job) => Date.now() - startedAtOf(job) > MAX_WAIT_MS
+// 진행 중(RUNNING)인데 시작한 지 MAX_WAIT_MS가 지난 작업 (진행 확인을 다시 띄우지 않고 바로 안내)
+const isOverdue = (job) => job?.jobStatus === 'RUNNING' && Date.now() - startedAtOf(job) > MAX_WAIT_MS
 
 // '마지막 갱신'에 쓸 작업: 결과가 있는 작업만 (실패한 작업의 끝난 시각은 갱신한 시각이 아님)
 const hasResult = (job) => ['DONE', 'PUBLISHED', 'EXPIRED'].includes(job?.jobStatus)
@@ -220,7 +220,7 @@ const hasResult = (job) => ['DONE', 'PUBLISHED', 'EXPIRED'].includes(job?.jobSta
 // onDone(작업, 스크롤 여부): 반영 전 결과를 ②에 넘김 (null이면 ②를 비움). AdminPage에서 useCallback으로 고정
 function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const [sources, setSources] = useState(IMPORT_SOURCE_OPTIONS.map((option) => option.value))
-  // 갱신 작업: idle 대기 / running 진행 중 / done 끝 / failed 실패
+  // 갱신 작업: idle 대기 / running 진행 중 / done 끝 / failed 실패 (진행 확인 시간 초과 포함)
   //   detached 기다리지 않기 (서버 갱신은 계속, 잠금 없이 초만 셈) / ready 기다리지 않기 중에 끝남 ([최신 상품 불러오기] 안내)
   const [jobStatus, setJobStatus] = useState('idle')
   const [jobId, setJobId] = useState(null)
@@ -228,7 +228,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const [startedAt, setStartedAt] = useState(null)
   const [seconds, setSeconds] = useState(0)
   const [error, setError] = useState('')
-  // 마지막 갱신 시각 (최근 작업의 finishedAt, 현황에 표시)
+  // 마지막 갱신 시각 (결과가 있는 최근 작업의 finishedAt, 현황에 표시)
   const [lastRefreshedAt, setLastRefreshedAt] = useState(null)
   // [최신 상품 불러오기]: 읽는 중, 버튼 옆 안내, 오류 문구
   const [isLoading, setIsLoading] = useState(false)
@@ -239,6 +239,8 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const [isChecking, setIsChecking] = useState(false)
   // 확인 창이 열리면 [결과 불러오기]에 초점 (Modal이 첫 버튼에 준 초점을 뒤에서 옮김. Enter 한 번에 2분 갱신이 시작되지 않게)
   const loadReusableRef = useRef(null)
+  // 갱신 시작 응답(작업 번호)이 오기 전에 [기다리지 않기]를 눌렀는지 (작업 번호가 오면 그대로 기억)
+  const isDetachedBeforeIdRef = useRef(false)
   const isReusableOpen = reusableJob !== null
   useEffect(() => {
     if (isReusableOpen) loadReusableRef.current?.focus()
@@ -249,7 +251,8 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   const isDetached = jobStatus === 'detached'
   const isPolling = isRunning || isDetached
 
-  // 열 때 최근 작업 (API-33 latest, DB만): 마지막 갱신 시각, 진행 중이면 이어서 확인, 반영 전 결과가 있으면 ②에 바로 (스크롤 안 함)
+  // 열 때 최근 작업 (API-33 latest, DB만): 마지막 갱신 시각, 진행 중이면 이어서 확인 (15분이 지났으면 바로 시간 초과 안내),
+  //   반영 전 결과가 있으면 ②에 바로 (스크롤 안 함)
   //   [기다리지 않기]한 작업이 그사이 끝났으면 ②에 바로 넣지 않고 '끝났어요, [최신 상품 불러오기]' 안내
   useEffect(() => {
     let isCancelled = false
@@ -258,7 +261,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
       .then((job) => {
         if (isCancelled || !job) return
         if (hasResult(job) && job.finishedAt) setLastRefreshedAt(job.finishedAt)
-        if (job.jobStatus === 'RUNNING' && isWaitOver(job)) {
+        if (isOverdue(job)) {
           setJobStatus('failed')
           setError(WAIT_OVER_TEXT)
         } else if (job.jobStatus === 'RUNNING') {
@@ -290,7 +293,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     // 제한 시간은 갱신 시작 시각부터 셈 ([기다리지 않기]로 진행 확인을 다시 시작해도 처음부터 세지 않게)
     const limitFrom = startedAt ?? Date.now()
     let isWaiting = false
-    // 서버에 한 번은 물어본 뒤에만 시간 초과로 멈춤 (화면을 열 때 이미 시간이 지난 작업도 그사이 끝났을 수 있음)
+    // 서버에 한 번은 물어본 뒤에만 시간 초과로 멈춤 (진행 확인을 다시 시작한 직후([기다리지 않기] 등)에 그사이 끝났을 수 있음)
     let hasChecked = false
     // 마지막 확인이 서버 꺼짐(503)이었는지
     let isDown = false
@@ -371,7 +374,8 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         // 기다리지 않기로 끝난 결과를 불러왔으면 '끝났어요' 안내를 '검토한 뒤 반영' 안내로
         if (rememberedWaitOf(job)) rememberWait(null)
         setJobStatus((prev) => (prev === 'ready' ? 'done' : prev))
-      } else if (job?.jobStatus === 'RUNNING' && isWaitOver(job)) {
+      } else if (isOverdue(job)) {
+        setJobStatus('failed')
         setLoadHint(LOAD_HINT)
         setLoadError(WAIT_OVER_TEXT)
       } else if (job?.jobStatus === 'RUNNING') {
@@ -409,10 +413,12 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   // [최신 상품 갱신하기]: 다시 쓸 수 있는 결과가 있으면 확인 창, 없으면(작업 없음, 읽기 실패 포함) 바로 갱신
   //   서버에서 아직 갱신 중이면 (기다리지 않기 뒤 등) 새로 시작하지 않고 진행 확인을 이어서
   const handleRefresh = async () => {
+    // [최신 상품 불러오기]가 남긴 안내 글은 지움 (같은 글이 두 버튼 아래에 겹쳐 보이지 않게)
+    setLoadError('')
     setIsChecking(true)
     const job = await adminApi.getLatestImport().catch(() => null)
     setIsChecking(false)
-    if (job?.jobStatus === 'RUNNING' && isWaitOver(job)) {
+    if (isOverdue(job)) {
       setJobStatus('failed')
       setError(WAIT_OVER_TEXT)
     } else if (job?.jobStatus === 'RUNNING') watchAgain(job)
@@ -421,9 +427,10 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   }
 
   // [기다리지 않기]: 잠금만 풂 (진행 확인과 초는 계속). 서버 갱신은 끝까지 돌고, 끝난 결과는 [최신 상품 불러오기]로 봄
-  //   다른 메뉴에 갔다 와도 그 작업은 잠그지 않게 기억
+  //   다른 메뉴에 갔다 와도 그 작업은 잠그지 않게 기억 (시작 응답 전에 눌렀으면 작업 번호가 올 때 기억)
   const handleStopWaiting = () => {
     if (jobId !== null) rememberWait({ jobId, startedAt: startedAt ?? Date.now(), isDetached: true })
+    else isDetachedBeforeIdRef.current = true
     setJobStatus('detached')
   }
 
@@ -452,6 +459,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     setSeconds(0)
     // 새 작업 번호가 오기 전에 옛 번호로 진행 확인을 하지 않게 비움 (시작 응답이 1초보다 늦을 때)
     setJobId(null)
+    isDetachedBeforeIdRef.current = false
     const clickedAt = Date.now()
     setStartedAt(clickedAt)
     setJobStatus('running')
@@ -462,7 +470,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         setError(FAILED_TEXT)
         return
       }
-      rememberWait({ jobId: data.jobId, startedAt: clickedAt, isDetached: false })
+      rememberWait({ jobId: data.jobId, startedAt: clickedAt, isDetached: isDetachedBeforeIdRef.current })
       setJobId(data.jobId)
       onDone(null, false)
     } catch (err) {
