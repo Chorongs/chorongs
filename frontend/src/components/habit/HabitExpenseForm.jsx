@@ -58,6 +58,21 @@ const ColumnHint = styled(Hint)`
   margin-top: -6px;
 `
 
+// 이름 칸 안: 이름 아래에 작은 글(원금+이자, 적금·비상금)
+const LabelStack = styled.span`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.2;
+  & > small {
+    color: var(--muted);
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+  }
+`
+
 // 줄의 이름 칸은 96 (좁은 화면은 72, 60), 긴 이름은 말줄임
 const List = styled.div`
   display: flex;
@@ -68,7 +83,7 @@ const List = styled.div`
     min-width: 0;
     overflow: hidden;
   }
-  & label > span {
+  & label > span > span {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -250,12 +265,12 @@ function HabitExpenseForm({
         {items.map((item) => (
           <NumberField
             key={item.id}
-            isInline
+            isLabelInside
             label={
-              <>
+              <LabelStack>
                 <span title={item.name}>{item.name}</span>
                 {item.lock && <small>{LOCKED_NOTES[item.lock]}</small>}
-              </>
+              </LabelStack>
             }
             unit="만원"
             hasComma

@@ -14,6 +14,21 @@ export function formatNumber(value) {
   return number.toLocaleString('ko-KR')
 }
 
+// 원 단위 금액을 읽기 쉽게 억, 만, 원으로 끊어 씀 (입력칸 아래 표시용): 12345678 → '1,234만 5,678원', 120000000 → '1억 2,000만원', 5000 → '5,000원'
+export function formatWonReadable(value) {
+  const number = toNumber(value)
+  if (number === null) return EMPTY
+
+  const eok = Math.floor(number / 100000000)
+  const man = Math.floor((number % 100000000) / 10000)
+  const rest = number % 10000
+  const parts = []
+  if (eok > 0) parts.push(`${formatNumber(eok)}억`)
+  if (man > 0) parts.push(`${formatNumber(man)}만`)
+  if (rest > 0 || parts.length === 0) parts.push(formatNumber(rest))
+  return `${parts.join(' ')}원`
+}
+
 // 금액 글: unit '만원'(기본)이면 만원 단위 값, '원'이면 원 단위 값을 받는다.
 // 10,000만원 이상은 억으로 묶음: 12000(만원) → '1억 2,000만원', 10000 → '1억원'
 // 원 단위 값이 만원 단위로 딱 떨어지지 않으면 '12,345,678원'처럼 그대로 쓴다.
@@ -79,13 +94,6 @@ export function formatTagValues(product, tagType) {
   return values.length > 0 ? values.join(', ') : '정보 없음'
 }
 
-// 오늘 날짜 'YYYY-MM-DD' (달력에서 미래 날짜를 못 고르게, 가입 단계와 MY 회원 정보) / today: 테스트에서 고정할 때만 넘김
-export function getTodayText(today = new Date()) {
-  const month = String(today.getMonth() + 1).padStart(2, '0')
-  const day = String(today.getDate()).padStart(2, '0')
-  return `${today.getFullYear()}-${month}-${day}`
-}
-
 // 시각: '2026-11-19T14:32:10' → '14:32' (관리자 끝나는 시각 '14:32까지', AD-03)
 export function formatTime(value) {
   const matched = typeof value === 'string' ? value.match(/^\d{4}-\d{2}-\d{2}[T ](\d{2}):(\d{2})/) : null
@@ -106,4 +114,13 @@ export function approvedByText(admin) {
   if (admin.approvedByName) return admin.approvedByName
   if (admin.approvedBy !== null && admin.approvedBy !== undefined) return '탈퇴한 관리자'
   return '첫 관리자 자동 승인'
+}
+
+// 생년월일 칸 값: 숫자만 8자리까지 남겨 'YYYY-MM-DD' 모양으로 이음 (예: '199001' → '1990-01', '19900101' → '1990-01-01')
+// 칸에는 숫자만 보이고, 검사와 서버로 보낼 때 이 모양을 씀 (BirthDateField). 붙여 넣은 '1990.01.01'도 같은 모양으로
+// (월, 일을 0을 채운 두 자리로 붙여 넣을 때만 맞음. '1990.1.1'은 숫자 '199011'이 되어 칸에 보이는 숫자로 고치게 됨)
+// 맞는 날짜인지(만 19세 이상 포함)는 validate.js isAdultBirthDate, 치는 동안 상태는 getBirthInputState
+export function formatBirthInput(text) {
+  const digits = String(text ?? '').replace(/\D/g, '').slice(0, 8)
+  return [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8)].filter(Boolean).join('-')
 }

@@ -794,7 +794,7 @@ function HabitCheck() {
             </SegmentedFull>
           </LoanField>
           <NumberField
-            isInline
+            isLabelInside
             label="월 실수령액"
             unit="만원"
             hasComma
@@ -807,7 +807,7 @@ function HabitCheck() {
             onChange={(income) => handleChange({ income })}
           />
           <NumberField
-            isInline
+            isLabelInside
             label="목표 남는 돈"
             unit="만원"
             hasComma
