@@ -474,3 +474,10 @@ export const ADMIN_ACTIVITY_RESULT_LABEL = {
   REOPEN: '다시 게시',
   ...ADMIN_ROLE_LABEL,
 }
+
+// 도움말 평가 현황 종류 칩 (API-69 type, AD-16): 첫 칩이 기본. 이름은 도움말 메뉴와 같게
+export const HELP_STAT_TYPE_OPTIONS = [
+  { value: 'FAQ', label: '자주 묻는 질문' },
+  { value: 'TERM', label: '대출 용어' },
+  { value: 'TIP', label: '금융 TIP' },
+]

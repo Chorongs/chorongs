@@ -1,6 +1,6 @@
 import api from './axiosInstance'
 
-// 관리자 API (API-29~36, 39, 45~49, 54, 60~66). 본문 { success, data }의 data만 꺼내 돌려준다. 204는 본문 없음
+// 관리자 API (API-29~36, 39, 45~49, 54, 60~66, 68, 69). 본문 { success, data }의 data만 꺼내 돌려준다. 204는 본문 없음
 // 목록 응답은 PageInfo { list, total, page, size } (page는 1부터, 화면은 total로 쪽 수를 셈)
 
 // 데이터 서버(FastAPI)가 꺼져 Spring이 503을 줄 때 관리자 화면 안내 (갱신, 불러오기, 미리 보기, 반영, 되돌리기, 상품 전체 값)
@@ -243,4 +243,23 @@ export async function getTermRequests(params) {
 // API-66 고른 용어 추가 요청 지우기: requestIds (1개부터 100개까지) (204)
 export async function deleteTermRequests(requestIds) {
   await api.delete('/api/admin/term-requests', { data: { requestIds } })
+}
+
+// API-68 도움말 의견 목록: { page (1부터) } → PageInfo (20건, 최신순)
+// list [questionId, content (의견 글), member (회원이 보냈으면 true), createdAt]
+export async function getQuestions(params) {
+  const response = await api.get('/api/admin/questions', { params })
+  return response.data.data
+}
+
+// API-68 고른 도움말 의견 지우기: questionIds (1개부터 100개까지) (204)
+export async function deleteQuestions(questionIds) {
+  await api.delete('/api/admin/questions', { data: { questionIds } })
+}
+
+// API-69 도움말 평가 현황: { type (FAQ, TERM, TIP), page (1부터) } → PageInfo (20건, 별로예요 많은 순)
+// list [helpId, helpType, helpNo, title, helpfulCount (도움돼요), unhelpfulCount (별로예요), openCount (연 횟수, 자주 묻는 질문만)]
+export async function getHelpStats(params) {
+  const response = await api.get('/api/admin/help-stats', { params })
+  return response.data.data
 }

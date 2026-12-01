@@ -151,8 +151,12 @@ export const ADMIN_MENU_GROUPS = [
     items: [{ key: 'reported', label: '신고 상품 관리', countKey: 'reportedProductCount', countLabel: '처리 대기 상품' }],
   },
   {
-    title: '고객 문의',
-    items: [{ key: 'terms', label: '용어 추가 요청' }],
+    title: '도움말 의견',
+    items: [
+      { key: 'questions', label: '이용자 의견' },
+      { key: 'help-stats', label: '도움말 평가' },
+      { key: 'terms', label: '용어 추가 요청' },
+    ],
   },
   {
     title: '계정',
