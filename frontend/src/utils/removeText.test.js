@@ -1,5 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { getGoneText, isGoneError, withObjectParticle } from './removeText'
+import { getGoneText, getSubjectParticle, isGoneError, withObjectParticle } from './removeText'
+
+describe('getSubjectParticle', () => {
+  it('받침이 있으면 이를 돌려준다', () => {
+    // Given
+    const word = '청약'
+    // When
+    const particle = getSubjectParticle(word)
+    // Then
+    expect(particle).toBe('이')
+  })
+
+  it('받침이 없으면 가를 돌려준다', () => {
+    // Given
+    const word = '금리'
+    // When
+    const particle = getSubjectParticle(word)
+    // Then
+    expect(particle).toBe('가')
+  })
+
+  it('한글이 아닌 글자로 끝나면 이(가)를 돌려준다', () => {
+    // Given
+    const word = 'DSR'
+    // When
+    const particle = getSubjectParticle(word)
+    // Then
+    expect(particle).toBe('이(가)')
+  })
+})
 
 describe('getGoneText', () => {
   it('받침이 있으면 이에요를 붙인다', () => {
