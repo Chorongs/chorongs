@@ -5,6 +5,9 @@ import json
 from datetime import date, datetime
 from decimal import Decimal
 
+import pytest
+from sqlalchemy.exc import DBAPIError
+
 from app.imports import (STALE_MSG, JobConflict, after_data, changed_fields, compare, db_bank_names, item_row,
                          match_products, norm, read_item, read_job, read_latest_job, source_results, split_list,
                          start_job, to_json)
@@ -370,8 +373,9 @@ class _Row:
 
 class _FakeConn:
     """
-        호출 순서대로 정해진 행을 돌려줌 (read_job: SELECT_JOB, SELECT_ITEMS (멈춘 작업이면 그 사이에 FAIL_STALE_JOB, SELECT_JOB) / read_latest_job: 그 앞에 LATEST_JOB_ID /
+        호출 순서대로 정해진 행을 돌려줌 (read_job: SELECT_JOB, SELECT_ITEMS (멈춘 작업이면 그 사이에 LOCK_JOB_ROW, FAIL_STALE_JOB, SELECT_JOB) / read_latest_job: 그 앞에 LATEST_JOB_ID /
         read_item: 항목 행, 지금 상품 행 / start_job: LOCK, FAIL_STALE, COUNT_RUNNING, CONTENT_VERSION)
+        정해 둔 값이 예외면 그 호출에서 예외를 냄 (표가 잠겨 있을 때)
     """
 
     def __init__(self, *results):
@@ -381,6 +385,8 @@ class _FakeConn:
     def execute(self, sql, params=None):
         self.params.append(params)
         result = self.results.pop(0)
+        if isinstance(result, Exception):
+            raise result
         return _FakeResult(result)
 
 
@@ -451,13 +457,23 @@ def test_read_job_시작_시각과_끝난_시각을_담는다():
     assert (result["created_at"], result["finished_at"]) == (created, finished)
 
 
+def _stale_row():
+    # 30분 넘은 RUNNING 작업 3
+    return _Row(job_id=3, job_status="RUNNING", base_version=1, source_result=None, expired=0, stale=1,
+                created_at=None, finished_at=None)
+
+
 def _stale_conn():
-    # 30분 넘은 RUNNING 작업 3 → FAILED로 바뀐 뒤 다시 읽은 행 → 항목 없음
-    stale = _Row(job_id=3, job_status="RUNNING", base_version=1, source_result=None, expired=0, stale=1,
-                 created_at=None, finished_at=None)
+    # 멈춘 작업 → 행 잠금 → FAILED로 바뀐 뒤 다시 읽은 행 → 항목 없음
     failed = _Row(job_id=3, job_status="FAILED", base_version=1, source_result=None, expired=0, stale=0,
                   created_at=None, finished_at=None)
-    return _FakeConn(stale, None, failed, [])
+    return _FakeConn(_stale_row(), None, None, failed, [])
+
+
+def _locked_conn():
+    # 멈춘 작업 → 반영 등이 표를 잠가 행 잠금이 ORA-00054 → 항목 없음
+    busy = DBAPIError("SELECT ... FOR UPDATE NOWAIT", {}, Exception("ORA-00054: resource busy and acquire with NOWAIT"))
+    return _FakeConn(_stale_row(), busy, [])
 
 
 def test_read_job_30분_넘은_RUNNING은_FAILED로_보여_준다():
@@ -474,8 +490,35 @@ def test_read_job_30분_넘은_RUNNING은_그_작업을_FAILED로_바꾼다():
     conn = _stale_conn()
     # When
     read_job(conn, 3)
-    # Then: 두 번째 호출이 FAIL_STALE_JOB (작업 번호와 실패 사유)
-    assert (conn.params[1]["job_id"], conn.params[1]["msg"]) == (3, STALE_MSG)
+    # Then: 세 번째 호출이 FAIL_STALE_JOB (작업 번호와 실패 사유)
+    assert (conn.params[2]["job_id"], conn.params[2]["msg"]) == (3, STALE_MSG)
+
+
+def test_read_job_표가_잠겨_있으면_기다리지_않고_FAILED로_보여_준다():
+    # Given
+    conn = _locked_conn()
+    # When
+    result = read_job(conn, 3)
+    # Then
+    assert result["job_status"] == "FAILED"
+
+
+def test_read_job_표가_잠겨_있으면_UPDATE하지_않는다():
+    # Given
+    conn = _locked_conn()
+    # When
+    read_job(conn, 3)
+    # Then: SELECT_JOB, LOCK_JOB_ROW(실패), SELECT_ITEMS만
+    assert len(conn.params) == 3
+
+
+def test_read_job_잠금이_아닌_DB_오류는_그대로_낸다():
+    # Given: 행 잠금에서 다른 오류
+    other = DBAPIError("SELECT ... FOR UPDATE NOWAIT", {}, Exception("ORA-03113: end-of-file on communication channel"))
+    conn = _FakeConn(_stale_row(), other)
+    # When, Then
+    with pytest.raises(DBAPIError):
+        read_job(conn, 3)
 
 
 def test_read_job_진행_중인_작업은_바꾸지_않는다():
