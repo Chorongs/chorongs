@@ -5,6 +5,7 @@ import { formatAmount, getAxis, sortByAmount, toAmount } from '../../utils/habit
 
 // HB-02 비고정지출 막대: 입력칸에 적은 금액을 금액 큰 순서로 한 줄씩 보여 줌. 여기서는 값을 바꾸지 않음
 // 줄을 누르면 그 항목을 고르고, 고른 항목의 절약 포인트(children)를 같은 상자 아래에 보여 줌
+// isReport: [PDF로 저장]의 저장용 화면 (안내 글, 누르기 없이 모든 막대를 진하게)
 // items: [{ id, name, amount }] / selectedId, onSelect(id) / 막대 길이 = 금액 눈금 기준 (눈금은 utils/habit.js getAxis)
 // 눈금 단위 (size는 원 기준, 큰 것부터)
 const TICK_UNITS = [
@@ -139,7 +140,7 @@ const Unit = styled.p`
   text-align: right;
 `
 
-function HabitAdjustList({ items, selectedId, onSelect, children }) {
+function HabitAdjustList({ items, selectedId, onSelect, isReport = false, children }) {
   const sorted = sortByAmount(items)
   const largest = toAmount(sorted[0]?.amount)
   const axis = getAxis(largest)
@@ -153,21 +154,25 @@ function HabitAdjustList({ items, selectedId, onSelect, children }) {
         <EmptyBox>비고정지출 금액을 넣으면 막대로 보여 드려요.</EmptyBox>
       ) : (
         <>
-          <Guide>비고정지출 항목을 누르면 아래에 실천 포인트가 나와요. 금액은 왼쪽에서 고칠 수 있어요.</Guide>
+          {!isReport && <Guide>비고정지출 항목을 누르면 아래에 실천 포인트가 나와요. 금액은 왼쪽에서 고칠 수 있어요.</Guide>}
           <Chart>
             <ul>
               {sorted.map((item) => (
                 <li key={item.id}>
                   <Row
-                    type="button"
-                    aria-pressed={item.id === selectedId}
-                    disabled={toAmount(item.amount) === 0}
-                    onClick={() => onSelect(item.id)}
+                    {...(isReport
+                      ? { as: 'div' }
+                      : {
+                          type: 'button',
+                          'aria-pressed': item.id === selectedId,
+                          disabled: toAmount(item.amount) === 0,
+                          onClick: () => onSelect(item.id),
+                        })}
                   >
                     <em>{item.name}</em>
                     {/* 금액은 옆에 글로 있으므로 막대와 눈금은 읽어 주지 않음 */}
                     <Plot $count={axis.ticks.length - 1} aria-hidden="true">
-                      <Fill $percent={(toAmount(item.amount) / axis.max) * 100} $isOn={item.id === selectedId} />
+                      <Fill $percent={(toAmount(item.amount) / axis.max) * 100} $isOn={isReport || item.id === selectedId} />
                     </Plot>
                     <b>{formatAmount(toAmount(item.amount))}</b>
                   </Row>

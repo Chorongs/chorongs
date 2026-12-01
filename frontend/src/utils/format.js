@@ -130,3 +130,14 @@ export function formatBirthInput(text) {
   const digits = String(text ?? '').replace(/\D/g, '').slice(0, 8)
   return [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8)].filter(Boolean).join('-')
 }
+
+// PDF 쪽 나누기: 구역(blocks: [{ top, bottom }], 위에서부터)을 자르지 않고 pageHeight씩 묶어 쪽마다의 { top, bottom }을 돌려줌
+// 한 구역이 쪽보다 크면 그 구역만 한 쪽
+export const getPageRanges = (blocks, pageHeight) =>
+  blocks.reduce((pages, block) => {
+    const last = pages[pages.length - 1]
+    if (last && block.bottom - last.top <= pageHeight) {
+      return [...pages.slice(0, -1), { top: last.top, bottom: block.bottom }]
+    }
+    return [...pages, { top: block.top, bottom: block.bottom }]
+  }, [])

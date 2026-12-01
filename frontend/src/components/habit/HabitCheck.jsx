@@ -32,6 +32,7 @@ import {
   SLICE_RADIUS,
 } from '../../utils/habit'
 import Medal from '../common/Medal'
+import SaveImageButton from '../common/SaveImageButton'
 import Icon from '../ui/Icon'
 import NumberField from '../ui/NumberField'
 import Segmented from '../ui/Segmented'
@@ -234,6 +235,81 @@ const Result = styled.div`
   min-width: 0;
   /* [추천받기] 뒤 이 자리로 옮길 때 위 메뉴에 가리지 않게 함 */
   scroll-margin-top: 88px;
+`
+
+// 저장용 화면: 눈에 안 보이게 화면 밖에 그려 두고 [PDF로 저장]이 이 부분을 담음. ReportSheet 바로 아래 요소 하나가 PDF의 한 구역(자르지 않음)
+// (fixed라서 화면의 스크롤 길이에 영향이 없음)
+const Offscreen = styled.div`
+  position: fixed;
+  top: 0;
+  left: -10000px;
+`
+
+const ReportSheet = styled.div`
+  width: 760px;
+  padding: 20px;
+`
+
+// 저장용 화면의 지출 항목: 고정지출 | 비고정지출
+// 저장용 화면의 항목별 절약 포인트 한 칸
+const ReportCard = styled.div`
+  margin-top: 12px;
+  padding: 16px 18px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+`
+
+const ItemColumns = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+`
+
+const ItemColumn = styled.div`
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  font-size: var(--fs-sm);
+  & > h4 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--fs-base);
+    font-weight: 800;
+  }
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 2;
+  }
+  & li > em {
+    color: var(--cocoa);
+    font-style: normal;
+  }
+  & li > em > small {
+    margin-left: 6px;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+  }
+  & li > b {
+    margin-left: auto;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+`
+
+// [PDF로 저장] 버튼 줄
+const SaveRow = styled.div`
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
 `
 
 // 결과가 나온 뒤 입력을 고쳤을 때
@@ -811,6 +887,267 @@ function loadInput() {
 
 const getNextId = (input) => Math.max(0, ...[...input.fixed, ...input.variable].map((item) => item.id)) + 1
 
+// 원 그래프와 가운데 수령액. getSliceProps: 조각에 줄 누르기, 마우스 올리기 (저장용은 없음)
+function ChartCircle({ slices, income, getSliceProps, children }) {
+  // 조각이 하나면 틈을 두지 않음
+  const gap = slices.length > 1 ? 0.5 : 0
+  return (
+    <Donut>
+      <svg
+        viewBox="0 0 42 42"
+        role="img"
+        aria-label={slices.map((part) => `${part.label} ${part.percentText}`).join(', ')}
+      >
+        <Base cx="21" cy="21" r={SLICE_RADIUS} />
+        {/* 원의 선은 3시에서 시작하므로 12시로 돌림 */}
+        <g transform="rotate(-90 21 21)">
+          {slices.map((part) => (
+            <Slice
+              key={part.key}
+              $part={getColorKey(part)}
+              {...getSliceProps?.(part)}
+              cx="21"
+              cy="21"
+              r={SLICE_RADIUS}
+              strokeDasharray={`${part.length - gap} ${100 - part.length + gap}`}
+              strokeDashoffset={-part.start}
+            />
+          ))}
+        </g>
+        {/* 고리 두께(8.4)의 절반만큼 바깥, 안쪽 */}
+        <Rim cx="21" cy="21" r={SLICE_RADIUS + 4.2} />
+        <Rim cx="21" cy="21" r={SLICE_RADIUS - 4.2} />
+        {slices.map((part) => (
+          <SliceText key={part.key} x={part.x} y={part.y} $isLong={part.percentText.length > 5}>
+            {part.percentText}
+          </SliceText>
+        ))}
+      </svg>
+      <p>
+        월 수령액<b data-long={income >= 1000000000 || undefined}>{formatNumber(income)}원</b>
+        <small>{formatSubWon(income)}</small>
+      </p>
+      {children}
+    </Donut>
+  )
+}
+
+// 원 옆 목록 한 줄의 내용
+function LegendText({ part }) {
+  return (
+    <>
+      <Dot $part={getColorKey(part)} aria-hidden="true" />
+      <span>{part.label}</span>
+      <b>
+        {formatNumber(part.amount)}원
+        <small>{formatSubWon(part.amount)}</small>
+      </b>
+    </>
+  )
+}
+
+// 지출이 수령액보다 많으면 비율의 기준이 달라지므로 문구도 바뀜
+function RatioNote({ isOver }) {
+  if (!isOver) return '월 수령액을 어디에 얼마나 쓰는지 비율로 보여 드려요.'
+  return (
+    <>
+      전체 비율은 <ColorWord $part="fixed">고정지출</ColorWord> + <ColorWord $part="variable">비고정지출</ColorWord>을 더한
+      비율이에요.
+      <br />
+      <ColorWord $part="short">초과 지출</ColorWord>은 월 수령액보다 더 쓴 만큼이에요.
+    </>
+  )
+}
+
+// 남는 돈 카드: 목표 여유자금과 목표 문구
+function GoalCards({ goal, message }) {
+  return (
+    <CardRow as="div">
+      <dl>
+        <dt>목표 여유자금</dt>
+        <dd>{formatNumber(goal)}원</dd>
+        <ReadableAmount>{formatSubWon(goal)}</ReadableAmount>
+      </dl>
+      <MiddleBox>
+        <PlanTitle $tone={message.tone}>{message.title}</PlanTitle>
+        <PlanNote>{message.note}</PlanNote>
+      </MiddleBox>
+    </CardRow>
+  )
+}
+
+// 고정지출 카드: 비중과 점검할 일
+function FixedCards({ breakdown, checkTips }) {
+  const share = breakdown.loan ?? breakdown.fixed
+  return (
+    <FixedRow>
+      <MiddleBox>
+        <dt>{breakdown.loan ? '대출 상환 비중' : '월 수령액 중 고정지출 비율'}</dt>
+        <dd>
+          {share.percent}%<small>매달 {formatAmount(share.amount)}</small>
+        </dd>
+      </MiddleBox>
+      <CheckBox>
+        <dt>점검해 보세요</dt>
+        {checkTips.map((tip) => (
+          <dd key={tip.id}>
+            <b>{tip.name}</b>
+            <span>{tip.text}</span>
+          </dd>
+        ))}
+      </CheckBox>
+    </FixedRow>
+  )
+}
+
+// 비고정지출 카드: 가장 많이 쓰는 곳과 10% 줄이면
+function VariableCards({ topSpending, cut }) {
+  return (
+    <CardRow>
+      {topSpending && (
+        <div>
+          <SmallTitle>많이 쓰고 있어요</SmallTitle>
+          <RankName>
+            {/* 대출 랭킹과 같은 금메달 (CM-20) */}
+            <Medal rank={1} size={30} />
+            {topSpending.name}
+          </RankName>
+          <dd>{formatNumber(topSpending.amount)}원</dd>
+          <ReadableAmount>{formatSubWon(topSpending.amount)}</ReadableAmount>
+        </div>
+      )}
+      <MiddleBox>
+        <dt>비고정지출에서 10% 줄이면</dt>
+        <dd>{formatNumber(cut)}원</dd>
+        <ReadableAmount>{formatSubWon(cut)}</ReadableAmount>
+      </MiddleBox>
+    </CardRow>
+  )
+}
+
+// 한 항목의 절약 포인트 카드
+function SavingPoint({ item }) {
+  return (
+    <>
+      <PointName>
+        {item.name}
+        <b>{formatAmount(toAmount(item.amount))}</b>
+      </PointName>
+      <PointGrid>
+        {getSavingTips(item).map((tip) => (
+          <PointItem key={tip.value} $tone={tip.tone}>
+            <PointIcon>
+              <Icon name="bulb" size={16} />
+            </PointIcon>
+            <small>{tip.title}</small>
+            <b>{tip.value}</b>
+            <p>{tip.text}</p>
+          </PointItem>
+        ))}
+      </PointGrid>
+    </>
+  )
+}
+
+// 저장용 화면(PDF): 화면에서 마우스를 올리거나 눌러야 보이는 것까지 모두 펼쳐서 담음
+// 총 지출 합계 → 원 그래프 → 지출 항목 → 남는 돈, 고정지출, 비고정지출 카드 → 항목별 절약 포인트(모든 비고정지출)
+function Report({ reportRef, data, breakdown, slices, legendRows }) {
+  const totalSpend = getFixedTotal(data) + getVariableTotal(data)
+  const groups = [
+    { key: 'fixed', title: '고정지출', total: getFixedTotal(data) },
+    { key: 'variable', title: '비고정지출', total: getVariableTotal(data) },
+  ].filter((group) => group.total > 0)
+  const spendItems = getPartShares(data, 'variable')
+
+  return (
+    <Offscreen aria-hidden="true" inert>
+      <ReportSheet ref={reportRef}>
+        <GrandTotal>
+          <span>총 지출 합계</span>
+          <b>{formatNumber(totalSpend)}원</b>
+          <small>{formatSubWon(totalSpend)}</small>
+        </GrandTotal>
+
+        <section>
+          <BlockTitle>월 지출 구성</BlockTitle>
+          <Flow>
+            <FlowChart>
+              <ChartCircle slices={slices} income={breakdown.income} />
+              <Legend>
+                {legendRows.map((part) => (
+                  <li key={part.key}>
+                    <LegendButton as="div" $isShort={part.amount < 0}>
+                      <LegendText part={part} />
+                    </LegendButton>
+                  </li>
+                ))}
+              </Legend>
+            </FlowChart>
+            {breakdown.over > 0 && (
+              <PickHint>
+                <RatioNote isOver />
+              </PickHint>
+            )}
+          </Flow>
+        </section>
+
+        <Block>
+          <BlockTitle>지출 항목</BlockTitle>
+          <ItemColumns>
+            {groups.map((group) => (
+              <ItemColumn key={group.key}>
+                <h4>
+                  <span>{group.title}</span>
+                  <span>{formatAmount(group.total)}</span>
+                </h4>
+                <ul>
+                  {getPartShares(data, group.key).map((item, index) => (
+                    <li key={item.id}>
+                      <ItemDot $color={ITEM_COLORS[index % ITEM_COLORS.length]} />
+                      <em>
+                        {item.name}
+                        <small>{item.percent}%</small>
+                      </em>
+                      <b>{formatAmount(item.amount)}</b>
+                    </li>
+                  ))}
+                </ul>
+              </ItemColumn>
+            ))}
+          </ItemColumns>
+        </Block>
+
+        <Block>
+          <BlockTitle>{breakdown.over > 0 ? '초과 지출' : '남는 돈'}</BlockTitle>
+          <GoalCards goal={toAmount(data.goal)} message={getGoalMessage(getGoalPlan(data))} />
+        </Block>
+        {getFixedTotal(data) > 0 && (
+          <Block>
+            <BlockTitle>고정지출</BlockTitle>
+            <FixedCards breakdown={breakdown} checkTips={getCheckTips(data)} />
+          </Block>
+        )}
+        {spendItems.length > 0 && (
+          <>
+            <Block>
+              <BlockTitle>비고정지출</BlockTitle>
+              <VariableCards topSpending={getTopSpending(data)} cut={getVariableCut(data)} />
+            </Block>
+            <Block>
+              <HabitAdjustList items={data.variable} isReport />
+            </Block>
+            {spendItems.map((item) => (
+              <ReportCard key={item.id}>
+                <SavingPoint item={item} />
+              </ReportCard>
+            ))}
+          </>
+        )}
+      </ReportSheet>
+    </Offscreen>
+  )
+}
+
 function HabitCheck() {
   const showToast = useUiStore((state) => state.showToast)
   const [input, setInput] = useState(loadInput)
@@ -821,6 +1158,7 @@ function HabitCheck() {
   // 필수 칸이 빈 채로 [추천받기]를 눌렀는지: 그때만 빈 칸을 빨갛게 표시
   const [hasTried, setHasTried] = useState(false)
   const resultRef = useRef(null)
+  const reportRef = useRef(null)
   // 원형 그래프에서 고른 항목: 'left'(처음), 'fixed', 'variable'
   const [picked, setPicked] = useState('left')
   // 마우스를 올려놓은 조각 (없으면 null): 조각이 진해지고 상자가 뜸. 아래 카드는 눌렀을 때 바뀜
@@ -904,8 +1242,6 @@ function HabitCheck() {
   const goalMessage = getGoalMessage(goalPlan)
   // 가장 많이 쓰는 비고정지출 항목 (없으면 undefined)
   const topSpending = getTopSpending(data)
-  const checkTips = getCheckTips(data)
-  const variableCut = getVariableCut(data)
   // 절약 포인트를 보여 줄 항목: 고른 항목(금액이 있을 때), 없으면 가장 큰 항목
   const pointItem = data.variable.find((item) => item.id === pickedItem && toAmount(item.amount) > 0) ?? topSpending
   const breakdown = getBreakdown(data)
@@ -918,8 +1254,6 @@ function HabitCheck() {
   const shownPart = legendRows.some((part) => part.key === picked) ? picked : 'left'
   // 고른 항목의 조각이 없으면 모든 조각을 진하게 둠
   const litPart = [hovered, shownPart].find((key) => slices.some((part) => part.key === key))
-  // 조각이 하나면 틈을 두지 않음
-  const gap = slices.length > 1 ? 0.5 : 0
   // 마우스를 올린 조각의 상자. 지출 조각은 들어 있는 항목 전체, 남는 돈(초과 지출)은 목표와의 차이
   const hoverPart = slices.find((part) => part.key === hovered)
   const isLeft = hoverPart?.key === 'left'
@@ -1062,44 +1396,16 @@ function HabitCheck() {
               <BlockTitle>월 지출 구성</BlockTitle>
               <Flow>
                 <FlowChart>
-                  <Donut>
-                    <svg
-                      viewBox="0 0 42 42"
-                      role="img"
-                      aria-label={slices.map((part) => `${part.label} ${part.percentText}`).join(', ')}
-                    >
-                      <Base cx="21" cy="21" r={SLICE_RADIUS} />
-                      {/* 원의 선은 3시에서 시작하므로 12시로 돌림 */}
-                      <g transform="rotate(-90 21 21)">
-                        {slices.map((part) => (
-                          <Slice
-                            key={part.key}
-                            $part={getColorKey(part)}
-                            $isDim={Boolean(litPart) && part.key !== litPart}
-                            onClick={() => setPicked(part.key)}
-                            onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(part.key)}
-                            onPointerLeave={() => setHovered(null)}
-                            cx="21"
-                            cy="21"
-                            r={SLICE_RADIUS}
-                            strokeDasharray={`${part.length - gap} ${100 - part.length + gap}`}
-                            strokeDashoffset={-part.start}
-                          />
-                        ))}
-                      </g>
-                      {/* 고리 두께(8.4)의 절반만큼 바깥, 안쪽 */}
-                      <Rim cx="21" cy="21" r={SLICE_RADIUS + 4.2} />
-                      <Rim cx="21" cy="21" r={SLICE_RADIUS - 4.2} />
-                      {slices.map((part) => (
-                        <SliceText key={part.key} x={part.x} y={part.y} $isLong={part.percentText.length > 5}>
-                          {part.percentText}
-                        </SliceText>
-                      ))}
-                    </svg>
-                    <p>
-                      월 수령액<b data-long={breakdown.income >= 1000000000 || undefined}>{formatNumber(breakdown.income)}원</b>
-                      <small>{formatSubWon(breakdown.income)}</small>
-                    </p>
+                  <ChartCircle
+                    slices={slices}
+                    income={breakdown.income}
+                    getSliceProps={(part) => ({
+                      $isDim: Boolean(litPart) && part.key !== litPart,
+                      onClick: () => setPicked(part.key),
+                      onPointerEnter: (event) => event.pointerType === 'mouse' && setHovered(part.key),
+                      onPointerLeave: () => setHovered(null),
+                    })}
+                  >
                     {hoverRows.length > 0 && (
                       <HoverBox role="tooltip" $isRight={hoverPart.x >= 21} $isBottom={hoverPart.y > 21}>
                         <b>
@@ -1119,7 +1425,7 @@ function HabitCheck() {
                         </ul>
                       </HoverBox>
                     )}
-                  </Donut>
+                  </ChartCircle>
                   <Legend>
                     {legendRows.map((part) => (
                       <li key={part.key}>
@@ -1129,110 +1435,25 @@ function HabitCheck() {
                           aria-pressed={part.key === shownPart}
                           onClick={() => setPicked(part.key)}
                         >
-                          <Dot $part={getColorKey(part)} aria-hidden="true" />
-                          <span>{part.label}</span>
-                          <b>
-                            {formatNumber(part.amount)}원
-                            <small>{formatSubWon(part.amount)}</small>
-                          </b>
+                          <LegendText part={part} />
                         </LegendButton>
                       </li>
                     ))}
                   </Legend>
                 </FlowChart>
-                {/* 지출이 수령액보다 많으면 비율의 기준이 달라지므로 문구도 바뀜 */}
                 <PickHint>
-                  {breakdown.over > 0 ? (
-                    <>
-                      전체 비율은 <ColorWord $part="fixed">고정지출</ColorWord> +{' '}
-                      <ColorWord $part="variable">비고정지출</ColorWord>을 더한 비율이에요.
-                      <br />
-                      <ColorWord $part="short">초과 지출</ColorWord>은 월 수령액보다 더 쓴 만큼이에요.
-                    </>
-                  ) : (
-                    '월 수령액을 어디에 얼마나 쓰는지 비율로 보여 드려요.'
-                  )}
+                  <RatioNote isOver={breakdown.over > 0} />
                   <br />
                   원이나 항목을 누르면 자세히 볼 수 있어요.
                 </PickHint>
-                {shownPart === 'left' && (
-                  <CardRow as="div">
-                    <dl>
-                      <dt>목표 여유자금</dt>
-                      <dd>{formatNumber(goal)}원</dd>
-                      <ReadableAmount>{formatSubWon(goal)}</ReadableAmount>
-                    </dl>
-                    <MiddleBox>
-                      <PlanTitle $tone={goalMessage.tone}>{goalMessage.title}</PlanTitle>
-                      <PlanNote>{goalMessage.note}</PlanNote>
-                    </MiddleBox>
-                  </CardRow>
-                )}
-                {shownPart === 'fixed' && (
-                  <FixedRow>
-                    <MiddleBox>
-                      <dt>{breakdown.loan ? '대출 상환 비중' : '월 수령액 중 고정지출 비율'}</dt>
-                      <dd>
-                        {(breakdown.loan ?? breakdown.fixed).percent}%
-                        <small>매달 {formatAmount((breakdown.loan ?? breakdown.fixed).amount)}</small>
-                      </dd>
-                    </MiddleBox>
-                    <CheckBox>
-                      <dt>점검해 보세요</dt>
-                      {checkTips.map((tip) => (
-                        <dd key={tip.id}>
-                          <b>{tip.name}</b>
-                          <span>{tip.text}</span>
-                        </dd>
-                      ))}
-                    </CheckBox>
-                  </FixedRow>
-                )}
-                {shownPart === 'variable' && (
-                  <CardRow>
-                    {topSpending && (
-                      <div>
-                        <SmallTitle>많이 쓰고 있어요</SmallTitle>
-                        <RankName>
-                          {/* 대출 랭킹과 같은 금메달 (CM-20) */}
-                          <Medal rank={1} size={30} />
-                          {topSpending.name}
-                        </RankName>
-                        <dd>{formatNumber(topSpending.amount)}원</dd>
-                        <ReadableAmount>{formatSubWon(topSpending.amount)}</ReadableAmount>
-                      </div>
-                    )}
-                    <MiddleBox>
-                      <dt>비고정지출에서 10% 줄이면</dt>
-                      <dd>{formatNumber(variableCut)}원</dd>
-                      <ReadableAmount>{formatSubWon(variableCut)}</ReadableAmount>
-                    </MiddleBox>
-                  </CardRow>
-                )}
+                {shownPart === 'left' && <GoalCards goal={goal} message={goalMessage} />}
+                {shownPart === 'fixed' && <FixedCards breakdown={breakdown} checkTips={getCheckTips(data)} />}
+                {shownPart === 'variable' && <VariableCards topSpending={topSpending} cut={getVariableCut(data)} />}
               </Flow>
             </section>
             <Block as="div">
               <HabitAdjustList items={data.variable} selectedId={pointItem?.id} onSelect={setPickedItem}>
-                {pointItem && (
-                  <>
-                    <PointName>
-                      {pointItem.name}
-                      <b>{formatAmount(toAmount(pointItem.amount))}</b>
-                    </PointName>
-                    <PointGrid>
-                      {getSavingTips(pointItem).map((tip) => (
-                        <PointItem key={tip.value} $tone={tip.tone}>
-                          <PointIcon>
-                            <Icon name="bulb" size={16} />
-                          </PointIcon>
-                          <small>{tip.title}</small>
-                          <b>{tip.value}</b>
-                          <p>{tip.text}</p>
-                        </PointItem>
-                      ))}
-                    </PointGrid>
-                  </>
-                )}
+                {pointItem && <SavingPoint item={pointItem} />}
               </HabitAdjustList>
             </Block>
             <Block>
@@ -1256,13 +1477,22 @@ function HabitCheck() {
                 </Shortcut>
               </Shortcuts>
             </Block>
-            {/* TODO(CM-18): [이미지로 저장]은 공통 부품 SaveImageButton(CHORONG-51)이 올라온 뒤 이 자리에 연결한다. */}
+            <SaveRow>
+              <SaveImageButton targetRef={reportRef} fileName="캐링_소비습관" format="pdf" />
+            </SaveRow>
+            <Report
+              reportRef={reportRef}
+              data={data}
+              breakdown={breakdown}
+              slices={slices}
+              legendRows={legendRows}
+            />
           </>
         )}
         <PrivacyNote>
           입력한 정보는 탭을 닫거나 로그아웃하면 사라져요.
           <br />
-          따로 기록해두는걸 추천해요.
+          [PDF로 저장] 을 눌러 저장하세요.
         </PrivacyNote>
       </Result>
     </Layout>

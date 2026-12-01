@@ -6,6 +6,7 @@ import {
   formatDateTime,
   formatMoney,
   formatNumber,
+  getPageRanges,
   formatPrepayFee,
   formatRange,
   formatRate,
@@ -502,5 +503,34 @@ describe('labelOf', () => {
     const text = labelOf(labels, null)
     // Then
     expect(text).toBe('-')
+  })
+})
+
+describe('getPageRanges', () => {
+  it('한 쪽에 들어가면 한 쪽이다', () => {
+    // Given
+    const blocks = [{ top: 0, bottom: 40 }, { top: 50, bottom: 90 }]
+    // When
+    const pages = getPageRanges(blocks, 100)
+    // Then
+    expect(pages).toEqual([{ top: 0, bottom: 90 }])
+  })
+
+  it('넘치는 구역은 자르지 않고 다음 쪽으로 보낸다', () => {
+    // Given
+    const blocks = [{ top: 0, bottom: 60 }, { top: 70, bottom: 130 }]
+    // When
+    const pages = getPageRanges(blocks, 100)
+    // Then
+    expect(pages).toEqual([{ top: 0, bottom: 60 }, { top: 70, bottom: 130 }])
+  })
+
+  it('쪽보다 큰 구역은 혼자 한 쪽이다', () => {
+    // Given
+    const blocks = [{ top: 0, bottom: 250 }, { top: 260, bottom: 300 }]
+    // When
+    const pages = getPageRanges(blocks, 100)
+    // Then
+    expect(pages).toEqual([{ top: 0, bottom: 250 }, { top: 260, bottom: 300 }])
   })
 })
