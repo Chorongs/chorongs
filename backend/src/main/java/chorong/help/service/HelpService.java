@@ -29,5 +29,5 @@ public interface HelpService {
     void addQuestion(QuestionRequestDTO request, HttpSession session);
 
     // HELP-06 도움말 평가 (help_stat 도움돼요, 별로예요 횟수 +1 또는 취소 -1)
-    void addFeedback(FeedbackRequestDTO request);
+    void addFeedback(FeedbackRequestDTO request, Long memberId);
 }

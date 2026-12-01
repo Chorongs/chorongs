@@ -1,6 +1,7 @@
 import { CREDIT_BAND_LABEL } from '../constants/options'
 import { useRecommendStore } from '../store/useRecommendStore'
 import useUiStore from '../store/useUiStore'
+import { labelOf } from './format'
 
 const MAN_WON = 10000 // 만원 → 원
 
@@ -64,7 +65,7 @@ export const getSaveKey = (payload) => JSON.stringify(payload)
 export const recommendWithBand = async (creditBand, navigate) => {
   const { result, setInput, run } = useRecommendStore.getState()
   const { openRecommend, showToast } = useUiStore.getState()
-  const bandLabel = CREDIT_BAND_LABEL[creditBand] ?? creditBand
+  const bandLabel = labelOf(CREDIT_BAND_LABEL, creditBand)
   setInput({ creditBand })
   if (result === null) {
     openRecommend(true)

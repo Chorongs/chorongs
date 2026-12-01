@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.parser.PartTree;
 
 import chorong.help.entity.HelpContent;
 import chorong.help.entity.HelpStat;
+import chorong.help.entity.HelpVote;
 
 /*
  * 도움말 Repository의 메서드 이름 검사 (DB 없이)
@@ -37,5 +38,11 @@ class HelpRepositoryMethodNameTest {
 	void HelpStatRepository_메서드_이름은_엔티티_속성과_맞는다() {
 		// Given, When, Then
 		assertDoesNotThrow(() -> parseAll(HelpStatRepository.class, HelpStat.class));
+	}
+
+	@Test
+	void HelpVoteRepository_메서드_이름은_엔티티_속성과_맞는다() {
+		// Given, When, Then
+		assertDoesNotThrow(() -> parseAll(HelpVoteRepository.class, HelpVote.class));
 	}
 }

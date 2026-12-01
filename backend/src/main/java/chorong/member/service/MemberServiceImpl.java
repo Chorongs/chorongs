@@ -4,6 +4,7 @@ import chorong.calculator.repository.*;
 import chorong.common.exception.BusinessException;
 import chorong.common.exception.ErrorCode;
 import chorong.credit.repository.DiagnosisReportRepository;
+import chorong.help.repository.HelpVoteRepository;
 import chorong.history.repository.CompareHistoryRepository;
 import chorong.history.repository.RecentViewRepository;
 import chorong.history.repository.SearchHistoryRepository;
@@ -40,6 +41,7 @@ public class MemberServiceImpl implements MemberService {
     private final ReverseCalcHistoryRepository reverseCalcHistoryRepository;
     private final DsrLoanRepository dsrLoanRepository;
     private final HomeOtherLoanRepository homeOtherLoanRepository;
+    private final HelpVoteRepository helpVoteRepository;
 
 
     @Override
@@ -75,6 +77,7 @@ public class MemberServiceImpl implements MemberService {
         homeOtherLoanRepository.deleteByMemberId(memberId); // 집 살 때 대출한도의 다른 대출 행 먼저 (fk_home_other_loan_calc, CHORONG-54)
         homeLimitCalcHistory.deleteByMemberId(memberId);
         reverseCalcHistoryRepository.deleteByMemberId(memberId);
+        helpVoteRepository.deleteByMemberId(memberId);
 
 
         member.withdraw();

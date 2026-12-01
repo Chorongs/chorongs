@@ -111,6 +111,9 @@ class MemberServiceImplTest {
     @Mock
     private HomeOtherLoanRepository homeOtherLoanRepository;
 
+    @Mock
+    private chorong.help.repository.HelpVoteRepository helpVoteRepository;
+
     @InjectMocks
     private MemberServiceImpl memberService;
 
@@ -455,6 +458,19 @@ class MemberServiceImplTest {
 
         // Then
         verify(reverseCalcHistoryRepository).deleteByMemberId(MEMBER_ID);
+    }
+
+    @Test
+    @DisplayName("탈퇴하면 내 도움말 평가 기록을 삭제한다 (CHORONG-94 담당자 결정, MEM-07 명세에는 아직 없음)")
+    void withdrawDeletesHelpVotes() {
+        // Given
+        givenMember(activeMember());
+
+        // When
+        memberService.withdraw(MEMBER_ID);
+
+        // Then
+        verify(helpVoteRepository).deleteByMemberId(MEMBER_ID);
     }
 
     @Test
