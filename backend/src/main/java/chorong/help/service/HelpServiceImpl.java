@@ -2,7 +2,9 @@ package chorong.help.service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -12,13 +14,13 @@ import chorong.common.util.LoginUtil;
 import chorong.common.util.MemoryCache;
 import chorong.help.entity.*;
 import chorong.help.repository.*;
-import chorong.member.entity.Member;
 import chorong.member.repository.MemberRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import chorong.help.dto.FeedbackRequestDTO;
 import chorong.help.dto.HelpContentResponseDTO;
+import chorong.help.dto.HelpFeedbackResponseDTO;
 import chorong.help.dto.QuestionRequestDTO;
 import chorong.help.dto.TermAddRequestDTO;
 import jakarta.servlet.http.HttpSession;
@@ -193,7 +195,7 @@ public class HelpServiceImpl implements HelpService {
     @Override
     @Transactional
     public void addFeedback(FeedbackRequestDTO request, Long memberId) {
-        Member member = memberRepository.findById(memberId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        memberRepository.findById(memberId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
         //help_content에 type과 type_key가 매칭되는 행이 있는지 확인
         helpContentRepository.findByHelpTypeAndHelpId(request.getType(), request.getTargetKey())
@@ -225,7 +227,7 @@ public class HelpServiceImpl implements HelpService {
             if (!cancel) {                                   // 처음 누름: 기록 저장, +1
                 HelpVote addHelpVote = HelpVote.builder()
                         .helpId(request.getTargetKey())
-                        .memberId(member.getMemberId())
+                        .memberId(memberId)
                         .voteType(request.getVote())
                         .createdAt(LocalDateTime.now().withNano(0))
                         .build();
@@ -249,6 +251,24 @@ public class HelpServiceImpl implements HelpService {
             }
             // 같은 값을 또 누름(중복), 누르지 않은 값의 취소: 아무것도 안 함
         }
+    }
+
+    // 내 평가 목록: help_vote에는 종류가 없어서 help_content에서 한 번에 찾아 붙임
+    @Override
+    @Transactional(readOnly = true)
+    public List<HelpFeedbackResponseDTO> getMyFeedback(Long memberId) {
+        memberRepository.findById(memberId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        List<HelpVote> myVotes = helpVoteRepository.findByMemberId(memberId);
+        List<Long> helpIds = myVotes.stream().map(HelpVote::getHelpId).toList();
+
+        Map<Long, HelpType> typeById = new HashMap<>();                  // 글 번호 -> 종류
+        for (HelpContent content : helpContentRepository.findAllById(helpIds)) {
+            typeById.put(content.getHelpId(), content.getHelpType());
+        }
+
+        return myVotes.stream()
+                .map(vote -> new HelpFeedbackResponseDTO(typeById.get(vote.getHelpId()), vote.getHelpId(), vote.getVoteType()))
+                .toList();
     }
 
     // 누른 값(UP, DOWN)에 맞는 횟수를 1 더하거나(cancel = false) 뺌(true)

@@ -31,6 +31,7 @@ import chorong.common.util.MemoryCache;
 import chorong.common.util.SessionConst;
 import chorong.help.dto.FeedbackRequestDTO;
 import chorong.help.dto.HelpContentResponseDTO;
+import chorong.help.dto.HelpFeedbackResponseDTO;
 import chorong.help.dto.QuestionRequestDTO;
 import chorong.help.dto.TermAddRequestDTO;
 import chorong.help.entity.HelpContent;
@@ -1604,5 +1605,40 @@ class HelpServiceImplTest {
 
 		// Then
 		assertEquals(2L, stat.getUnhelpfulCount());
+	}
+
+	// ========== 내 평가 목록 (getMyFeedback) ==========
+	// 기대값 출처: 담당자 요청 "GET /api/me/help-feedback" (내가 누른 것 전체, type, targetKey, vote). 명세에는 아직 없음
+
+	@Test
+	void 내_평가를_종류와_번호와_값으로_돌려준다() {
+		// Given
+		when(helpVoteRepository.findByMemberId(MEMBER_ID))
+				.thenReturn(List.of(HelpVote.builder().memberId(MEMBER_ID).helpId(201L).voteType(Vote.UP).build()));
+		when(helpContentRepository.findAllById(List.of(201L))).thenReturn(List.of(faq(1, "가입")));
+
+		// When
+		List<HelpFeedbackResponseDTO> mine = helpService.getMyFeedback(MEMBER_ID);
+
+		// Then
+		assertEquals(List.of(new HelpFeedbackResponseDTO(HelpType.FAQ, 201L, Vote.UP)), mine);
+	}
+
+	@Test
+	void 요청한_회원의_평가만_조회한다() {
+		// Given, When
+		helpService.getMyFeedback(MEMBER_ID);
+
+		// Then
+		verify(helpVoteRepository).findByMemberId(MEMBER_ID);
+	}
+
+	@Test
+	void 누른_평가가_없으면_빈_목록이다() {
+		// Given, When
+		List<HelpFeedbackResponseDTO> mine = helpService.getMyFeedback(MEMBER_ID);
+
+		// Then
+		assertTrue(mine.isEmpty());
 	}
 }
