@@ -11,8 +11,9 @@ import ProductRow from '../common/ProductRow'
 import MySection, { ProductStatusTag } from './MySection'
 
 // MY-04 찜한 대출 (최대 30개): 상품 목록, 쪽 나눔 (E7) / 빈 상태 '맞춤 추천 받기'
-// 찜 취소는 줄의 하트(LikeButton)로 한 개씩, 또는 [선택해서 찜 취소]로 여러 개를 골라 한 번에 (MY-03, 줄 X와 [전체 삭제]는 없음: X는 하트와 겹치고, 찜은 일부러 모은 것이라 한 번에 다 지우는 버튼은 두지 않음)
-// [선택해서 찜 취소]로 고른 상품: 아직 찜 상태면 찜 취소(API-20 DELETE, 상단 찜 개수도 같이 줄어듦), 하트로 이미 취소한 상품은 목록에서만 뺌
+// 지우기는 다른 MY 목록과 같이 [선택 삭제] [전체 삭제] (MY-03, 기록 이름 '찜'). 줄 X는 없음: 줄의 하트(LikeButton)가 한 개 지우기
+// [선택 삭제]로 고른 상품: 아직 찜 상태면 찜 취소(API-20 DELETE 한 건, 상단 찜 개수도 같이 줄어듦), 하트로 이미 취소한 상품은 목록에서만 뺌
+// [전체 삭제]: API-20 DELETE 전체 → 목록 비움 + 상단 찜 개수 0
 // 판매 종료 → '판매 종료', 숨긴 상품 → '지금은 볼 수 없는 상품' 딱지 (목록에서 빼지 않음)
 // 찜 목록 응답은 공통 PageInfo { list, total, page, size }
 // '맞춤 추천 받기'는 LY-05 '캐링 추천'과 같음: 추천받기 전이면 추천 창, 받은 뒤면 /recommend (hasResult = useRecommendStore result 유무)
@@ -81,6 +82,13 @@ function LikedList() {
     }))
   }
 
+  // [전체 삭제] (API-20 DELETE 전체): 목록과 상단 찜 개수(ST-02)를 함께 비움
+  const handleClearAll = async () => {
+    await myApi.deleteLikes()
+    useMyStore.setState({ likedIds: [] })
+    setResult({ status: 'done', items: [], total: 0 })
+  }
+
   // 추천받기 전이면 추천 창 열기, 받은 뒤면 /recommend 이동 (LY-05)
   const handleRecommend = () => {
     if (hasResult) navigate('/recommend')
@@ -91,7 +99,6 @@ function LikedList() {
     <MySection
       title="찜한 대출"
       itemName="찜"
-      removeWord="취소"
       description="찜은 30개까지 할 수 있어요."
       status={result.status}
       hasShown={result.hasShown}
@@ -101,6 +108,7 @@ function LikedList() {
       getKey={(item) => item.product.productId}
       getItemLabel={(item) => item.product.productName}
       onRemove={handleRemove}
+      onClearAll={handleClearAll}
       hasRowRemove={false}
       renderItem={(item) => (
         <>

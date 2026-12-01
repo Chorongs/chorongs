@@ -19,6 +19,11 @@ export async function deleteLike(productId) {
   await api.delete(`/api/me/likes/${productId}`)
 }
 
+// API-20 찜 전체 삭제 (204, 찜이 없어도 204)
+export async function deleteLikes() {
+  await api.delete('/api/me/likes')
+}
+
 // API-21 최근 본 대출 (최근 10개)
 export async function getRecentViews() {
   const response = await api.get('/api/me/recent-views')

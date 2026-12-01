@@ -15,15 +15,14 @@ import LoadingText from '../ui/LoadingText'
 // [선택 삭제] → 줄마다 체크칸 → [N개 삭제] → 확인 창 → 고른 기록을 한 건씩 차례로 onRemove (서버는 한 건 지우기만 있음)
 //   + '{구역 이름}에서 N개를 삭제했어요' / 하나라도 실패하면 거기서 멈추고 알림 (지운 것까지는 목록에서 빠짐) / [취소] → 선택 끝
 // 이미 지워진 기록(다른 탭, 다른 단말기에서 먼저 지움, 서버 404): 실패로 보지 않음
-//   줄 X → 알림 '이미 {removeWord}한 {itemName}이에요' + 창 닫기 / 선택 삭제 → 다음 기록으로 계속, 다 지운 뒤 같은 알림
+//   줄 X → 알림 '이미 삭제한 {itemName}이에요' + 창 닫기 / 선택 삭제 → 다음 기록으로 계속, 다 지운 뒤 같은 알림
 //   (섞이면 '{N}개를 삭제했어요. {M}개는 이미 삭제한 {itemName}이에요') / 둘 다 끝나면 onReload()로 목록을 다시 받음
 // 다른 탭, 창에 갔다가 이 탭으로 돌아오면 (visibilitychange) onReload()로 목록을 다시 받음: 다른 탭에서 저장, 삭제한 것을 반영
 // title이 구역 이름 (찜한 대출, 최근 본 대출, 최근 검색, 비교 내역, 저장한 추천 결과, 계산 기록. MY 계산 기록 칩 안에서는 '{칩 이름} 계산 기록')
 // onRemove를 안 넘기면 X, [선택 삭제]를, onClearAll을 안 넘기면 [전체 삭제]를 안 그림
 // hasRowRemove가 false면 줄 X만 안 그리고 [선택 삭제]는 둠 (찜한 대출: 줄마다 하트가 있어 X가 겹침)
 // itemName: 기록 하나를 부르는 말 (기본 '기록'. 최근 본 대출 '상품', 최근 검색 '검색 기록', 비교 내역 '비교 내역', 저장한 추천 결과 '추천 결과', 계산 기록 '계산 기록', 찜한 대출 '찜')
-//   → '이 {itemName}을(를) 삭제할까요?', '선택한 {itemName} N개를 삭제할까요?'
-// removeWord: 지우는 동작 말 (기본 '삭제'. 찜한 대출은 '취소' → [선택해서 찜 취소], [N개 찜 취소], '선택한 찜 N개를 취소할까요?' [닫기] [찜 취소], '찜 N개를 취소했어요')
+//   → '이 {itemName}을(를) 삭제할까요?', '선택한 {itemName} N개를 삭제할까요?', '이미 삭제한 {itemName}이에요'
 // status: 'loading' 불러오는 중 (LoadingText) / 'error' 실패 문구 + [다시 시도] (E3) / 'done' 목록 또는 빈 상태 (E11)
 //   'loading'이고 hasShown(다 받은 결과를 한 번이라도 보여 줌, utils/loadingState의 toLoading)이면 다시 받는 중:
 //   이전 목록(빈 목록 포함)과 제목 줄 버튼을 그대로 두고 누르기, 키보드만 막음 (목록이 사라졌다 다시 나오는 깜빡임을 막음)
@@ -173,7 +172,6 @@ function MySection({
   onClearAll,
   hasRowRemove = true,
   itemName = '기록',
-  removeWord = '삭제',
   emptyContent,
   hasMore = false,
   onMore,
@@ -200,12 +198,6 @@ function MySection({
     document.addEventListener('visibilitychange', handleVisible)
     return () => document.removeEventListener('visibilitychange', handleVisible)
   }, [onReload, status])
-
-  // 버튼, 확인 창, 알림 글 (메뉴마다 itemName, removeWord로 맞춤)
-  const isDelete = removeWord === '삭제'
-  const actionLabel = isDelete ? '삭제' : `${itemName} ${removeWord}`
-  const selectLabel = isDelete ? '선택 삭제' : `선택해서 ${actionLabel}`
-  const failText = isDelete ? REMOVE_FAIL_TEXT : `${withObjectParticle(itemName)} ${removeWord}하지 못했어요. 다시 시도해 주세요`
 
   const stopSelecting = () => {
     setIsSelecting(false)
@@ -239,15 +231,15 @@ function MySection({
         }
       }
       // 알림: 지운 것만 '{N}개를 삭제했어요' / 이미 지워진 것만 줄 X와 같은 '이미 삭제한 {itemName}이에요' / 섞이면 둘을 이어서
-      const doneText = isDelete ? `${title}에서 ${removedCount}개를 삭제했어요` : `${itemName} ${removedCount}개를 ${removeWord}했어요`
-      const goneText = getGoneText(itemName, removeWord)
+      const doneText = `${title}에서 ${removedCount}개를 삭제했어요`
+      const goneText = getGoneText(itemName)
       if (goneCount === 0) showToast(doneText)
       else if (removedCount === 0) showToast(goneText)
       else showToast(`${doneText}. ${goneCount}개는 ${goneText}`)
       stopSelecting()
       if (goneCount > 0) onReload?.()
     } catch (error) {
-      if (error.response?.status !== 401) showToast(failText)
+      if (error.response?.status !== 401) showToast(REMOVE_FAIL_TEXT)
       if (goneCount > 0) onReload?.()
     } finally {
       setIsSelectConfirmOpen(false)
@@ -263,10 +255,10 @@ function MySection({
       setRemoveTarget(null)
     } catch (error) {
       if (isGoneError(error)) {
-        showToast(getGoneText(itemName, removeWord))
+        showToast(getGoneText(itemName))
         setRemoveTarget(null)
         onReload?.()
-      } else if (error.response?.status !== 401) showToast(failText)
+      } else if (error.response?.status !== 401) showToast(REMOVE_FAIL_TEXT)
     } finally {
       setIsPending(false)
     }
@@ -323,7 +315,7 @@ function MySection({
               {renderItem(item)}
             </ItemBody>
             {onRemove && hasRowRemove && !isSelecting && (
-              <IconButton aria-label={`${getItemLabel(item)} ${actionLabel}`} onClick={() => setRemoveTarget(item)} disabled={isPending}>
+              <IconButton aria-label={`${getItemLabel(item)} 삭제`} onClick={() => setRemoveTarget(item)} disabled={isPending}>
                 <Icon name="close" size={16} />
               </IconButton>
             )}
@@ -344,14 +336,14 @@ function MySection({
                   취소
                 </Button>
                 <Button $size="sm" onClick={() => setIsSelectConfirmOpen(true)} disabled={selectedItems.length === 0}>
-                  {selectedItems.length}개 {actionLabel}
+                  {selectedItems.length}개 삭제
                 </Button>
               </>
             ) : (
               <>
                 {onRemove && (
                   <Button $size="sm" $variant="ghost" onClick={() => setIsSelecting(true)}>
-                    {selectLabel}
+                    선택 삭제
                   </Button>
                 )}
                 {onClearAll && (
@@ -389,12 +381,11 @@ function MySection({
       <ConfirmDialog
         isOpen={isSelectConfirmOpen}
         onClose={() => setIsSelectConfirmOpen(false)}
-        label={`${title} ${selectLabel}`}
-        title={`선택한 ${itemName} ${selectedItems.length}개를 ${removeWord}할까요?`}
-        confirmLabel={actionLabel}
+        label={`${title} 선택 삭제`}
+        title={`선택한 ${itemName} ${selectedItems.length}개를 삭제할까요?`}
+        confirmLabel="삭제"
         onConfirm={handleRemoveSelected}
         isConfirmDisabled={isPending || selectedItems.length === 0}
-        cancelLabel={isDelete ? '취소' : '닫기'}
       />
       <ConfirmDialog
         isOpen={removeTarget !== null}
