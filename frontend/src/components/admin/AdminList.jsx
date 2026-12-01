@@ -2,8 +2,8 @@ import { useState } from 'react'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, ScreenReaderText } from '../../styles/common'
-import { RecordRow } from '../my/MySection'
+import { Button, EmptyBox, RowEnd, ScreenReaderText } from '../../styles/common'
+import { RecordRow, RowRemoveButton } from '../my/MySection'
 import Checkbox from '../ui/Checkbox'
 import Icon from '../ui/Icon'
 
@@ -12,6 +12,7 @@ import Icon from '../ui/Icon'
 // AdminItem: 한 줄 = MY RecordRow (위 굵은 글 main / 아래 작은 글 sub / 오른쪽 action, onClick이 있으면 줄 전체가 버튼, 마우스를 올리면 위 글 주황)
 //   tags: 딱지는 MY 목록(최근 본 대출, 찜, 저장한 추천 결과)처럼 줄 위에 따로 한 줄 (위 글 옆에 두면 좁은 화면에서 말줄임에 잘림)
 //   isSelectable이면 앞에 체크칸 (공통 Checkbox UI-12, 칸 이름은 화면 낭독기용 selectLabel)
+//   onRemove가 있으면 줄 안 오른쪽 끝(action 뒤, 세로 가운데)에 X (MY 구역과 같은 RowRemoveButton, 고르는 중에는 숨김, 버튼 이름은 removeLabel)
 // SelectBar: 늘 보이는 선택 바 (전체 선택 체크 + 안내 글 + 오른쪽 버튼): 확인이 주 작업인 목록(자동 판매 종료, 갱신 비교)에서
 //   지우기만 있는 목록은 MY처럼 제목 줄 [선택 삭제] → 체크칸 (SelectBar 안 씀)
 // StepHead: 상품 업데이트 화면의 단계 머리 (① 불러오기, 갱신 / ② 확인 후 반영)
@@ -101,7 +102,17 @@ const TagLine = styled.div`
   padding-top: 8px;
 `
 
-export function AdminItem({ main, tags, sub, onClick, action, isSelectable = false, isSelected = false, onSelect, selectLabel, isDisabled = false }) {
+export function AdminItem({ main, tags, sub, onClick, action, isSelectable = false, isSelected = false, onSelect, selectLabel, isDisabled = false, onRemove, removeLabel }) {
+  // X는 딱지 줄 아래 줄 선 안에 두려고 RecordRow 오른쪽 칸(action)에 같이 넣음
+  const rowAction =
+    onRemove && !isSelectable ? (
+      <RowEnd>
+        {action}
+        <RowRemoveButton label={removeLabel} onClick={onRemove} disabled={isDisabled} />
+      </RowEnd>
+    ) : (
+      action
+    )
   return (
     <Item>
       {isSelectable && (
@@ -116,7 +127,7 @@ export function AdminItem({ main, tags, sub, onClick, action, isSelectable = fal
       )}
       <ItemBody>
         {tags && <TagLine>{tags}</TagLine>}
-        <RecordRow main={main} sub={sub} onClick={onClick} action={action} />
+        <RecordRow main={main} sub={sub} onClick={onClick} action={rowAction} />
       </ItemBody>
     </Item>
   )

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import * as myApi from '../../api/myApi'
-import { Button, Tag } from '../../styles/common'
+import { Button, RowEnd, Tag } from '../../styles/common'
 import { formatDate } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ProductRow from '../common/ProductRow'
@@ -85,7 +85,7 @@ function SavedRecList() {
     setResult({ status: 'done', items: [] })
   }
 
-  const renderItem = (save) => {
+  const renderItem = (save, removeButton) => {
     const isOpen = openId === save.saveId
     const products = [...(save.products ?? [])].sort((a, b) => a.rankNo - b.rankNo)
     return (
@@ -97,9 +97,12 @@ function SavedRecList() {
               {formatDate(save.createdAt)} 저장, 상품 {products.length}개
             </Meta>
           </div>
-          <Button $size="sm" $variant="outline" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : save.saveId)}>
-            {isOpen ? '접기' : '결과 다시 보기'}
-          </Button>
+          <RowEnd>
+            <Button $size="sm" $variant="outline" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : save.saveId)}>
+              {isOpen ? '접기' : '결과 다시 보기'}
+            </Button>
+            {removeButton}
+          </RowEnd>
         </Top>
         {isOpen && (
           <Products>

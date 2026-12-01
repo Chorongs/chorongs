@@ -133,6 +133,14 @@ export const IconButton = styled.button.attrs((props) => ({
   ${disabledStyle}
 `
 
+// 목록 줄 오른쪽 끝 묶음: 줄 버튼 + 줄 X (MY 구역 줄, 관리자 목록 줄이 같이 씀)
+export const RowEnd = styled.div`
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+`
+
 // UI-04 카드: 안쪽 여백 22 (모바일 18), 모서리 16
 export const Card = styled.div`
   padding: 22px;

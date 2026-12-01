@@ -29,6 +29,8 @@ import LoadingText from '../ui/LoadingText'
 //   이전 목록(빈 목록 포함)과 제목 줄 버튼을 그대로 두고 누르기, 키보드만 막음 (목록이 사라졌다 다시 나오는 깜빡임을 막음)
 //   흐리게는 0.3초가 넘게 걸릴 때만 (busyStyle, 응답이 빠르면 흐려졌다 바로 밝아지는 것도 깜빡임으로 보여서)
 // 많으면 [더 보기] (E7): hasMore, onMore, isMoreLoading
+// renderItem(item, removeButton): removeButton은 줄 X (RowRemoveButton, 줄 X를 안 그릴 때와 고르는 중에는 null)
+//   줄 선 안에 보이도록 각 목록이 자기 줄 오른쪽 끝에 둠 (RecordRow, ProductRow는 action, 줄 버튼이 있으면 styles/common의 RowEnd로 버튼 옆)
 
 // 목록 자리 (다시 받는 중이면 흐리게)
 const Body = styled.div`
@@ -133,6 +135,20 @@ const RecordSub = styled.span`
   color: var(--cocoa);
   font-size: var(--fs-sm);
 `
+
+// 줄 X (MY 구역 줄, 관리자 목록 줄 AdminItem이 같이 씀): 칸 36 x 36 아이콘 버튼, label은 화면 낭독기용 버튼 이름 ('{기록 이름} 삭제')
+// 누르면 클릭이 줄까지 안 퍼지게 함 (상품 줄은 줄을 누르면 상세 창이 열림)
+export function RowRemoveButton({ label, onClick, disabled = false }) {
+  const handleClick = (event) => {
+    event.stopPropagation()
+    onClick()
+  }
+  return (
+    <IconButton aria-label={label} onClick={handleClick} disabled={disabled}>
+      <Icon name="close" size={16} />
+    </IconButton>
+  )
+}
 
 // 기록 한 줄 (계산 기록, 최근 검색이 같이 씀): 왼쪽 위 굵은 글 main(한 줄, 넘치면 말줄임) + 아래 작은 글 sub / 오른쪽 action
 // onClick이 있으면 왼쪽 글 부분 전체가 버튼 (최근 검색: 누르면 다시 검색)
@@ -319,13 +335,13 @@ function MySection({
               $isSelecting={isSelecting}
               onClickCapture={isSelecting ? (event) => handleSelectClick(event, getKey(item)) : undefined}
             >
-              {renderItem(item)}
+              {renderItem(
+                item,
+                onRemove && hasRowRemove && !isSelecting ? (
+                  <RowRemoveButton label={`${getItemLabel(item)} 삭제`} onClick={() => setRemoveTarget(item)} disabled={isPending} />
+                ) : null,
+              )}
             </ItemBody>
-            {onRemove && hasRowRemove && !isSelecting && (
-              <IconButton aria-label={`${getItemLabel(item)} 삭제`} onClick={() => setRemoveTarget(item)} disabled={isPending}>
-                <Icon name="close" size={16} />
-              </IconButton>
-            )}
           </Item>
         ))}
       </List>

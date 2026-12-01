@@ -14,7 +14,9 @@ import { AdminItem, AdminList, AdminSection, RetryStatus } from './AdminList'
 
 // AD-14 용어 추가 요청: 이용자가 용어 사전에 없는 단어를 요청한 기록 (HELP-07) / 요청 많은 순 20건씩 (API-66 GET, PageInfo, Pager E7)
 // 줄 (MY 줄 모양): 맨 위 '사전에 있음' 딱지 줄 (그사이 사전에 넣은 단어, inDictionary) / 위 단어 / 아래 처음 요청, 마지막 요청 / 오른쪽 요청 횟수
-// 지우기는 MY 구역과 같은 고르기: 제목 줄 [선택 삭제] → 줄마다 체크칸 (줄을 눌러도 체크) → [N개 삭제] → 확인 창 → API-66 DELETE → 알림 + 목록 다시 / [취소] → 고르기 끝
+// 지우기는 MY 구역과 같은 고르기: 제목 줄 [선택 삭제] → 줄마다 체크칸 (줄을 눌러도 체크) + [취소] [모두 선택] [N개 삭제]
+//   → 확인 창 → API-66 DELETE → 알림 + 목록 다시 / [취소] → 고르기 끝 / [모두 선택]은 이 쪽의 요청만
+// 한 건만 지우기도 MY 구역처럼 줄 오른쪽 X → 확인 창 '이 단어를 삭제할까요?' (고르는 중에는 X 숨김)
 // 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert) / 처음 열 때만 '불러오는 중' 글 (0.3초가 넘을 때만, LoadingText)
 // 사전에 단어를 넣는 일은 이 화면 밖 (도움말 적재)
 const PAGE_SIZE = 20
@@ -43,6 +45,8 @@ function TermRequestList() {
   const [isSelecting, setIsSelecting] = useState(false)
   const [selectedIds, setSelectedIds] = useState([])
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+  // 줄 X로 고른 한 건 (있으면 확인 창이 이 한 건만 지움)
+  const [removeTarget, setRemoveTarget] = useState(null)
   const [isPending, setIsPending] = useState(false)
   const [error, setError] = useState('')
 
@@ -96,16 +100,30 @@ function TermRequestList() {
     setSelectedIds((prev) => (prev.includes(requestId) ? prev.filter((id) => id !== requestId) : [...prev, requestId]))
   }
 
+  // [모두 선택]: 이 쪽에 보이는 요청을 모두 체크 / 이미 모두 체크했으면 다시 누를 때 모두 해제 (MY 구역 MY-03과 같음)
+  const isAllSelected = result.items.length > 0 && result.items.every((item) => selectedIds.includes(item.requestId))
+  const toggleSelectAll = () => {
+    setSelectedIds(isAllSelected ? [] : result.items.map((item) => item.requestId))
+  }
+
+  // 확인 창이 지울 것: 줄 X면 그 한 건, 아니면 고른 것 모두
+  const deleteIds = removeTarget ? [removeTarget.requestId] : selectedIds
+
+  const closeConfirm = () => {
+    setIsConfirmOpen(false)
+    setRemoveTarget(null)
+  }
+
   const handleDelete = async () => {
     setError('')
     setIsPending(true)
     try {
-      await adminApi.deleteTermRequests(selectedIds)
-      setIsConfirmOpen(false)
-      showToast(`용어 추가 요청에서 ${selectedIds.length}개를 삭제했어요`)
+      await adminApi.deleteTermRequests(deleteIds)
+      closeConfirm()
+      showToast(removeTarget ? '용어 추가 요청에서 삭제했어요' : `용어 추가 요청에서 ${deleteIds.length}개를 삭제했어요`)
       reload()
     } catch (err) {
-      setIsConfirmOpen(false)
+      closeConfirm()
       if (err.response?.status !== 401) setError(adminApi.adminErrorText(err, REMOVE_FAIL_TEXT))
     } finally {
       setIsPending(false)
@@ -134,6 +152,8 @@ function TermRequestList() {
             selectLabel={`${item.termWord} 선택`}
             isDisabled={isPending}
             onClick={isSelecting ? () => toggleSelect(item.requestId) : undefined}
+            onRemove={() => setRemoveTarget(item)}
+            removeLabel={`${item.termWord} 삭제`}
             main={item.termWord}
             tags={item.inDictionary && <Tag $variant="good">사전에 있음</Tag>}
             sub={`처음 요청 ${formatDateTime(item.createdAt)}, 마지막 요청 ${formatDateTime(item.lastRequestedAt)}`}
@@ -160,6 +180,9 @@ function TermRequestList() {
                 <Button $size="sm" $variant="ghost" onClick={stopSelecting}>
                   취소
                 </Button>
+                <Button $size="sm" $variant="ghost" onClick={toggleSelectAll} aria-pressed={isAllSelected}>
+                  모두 선택
+                </Button>
                 <Button $size="sm" onClick={() => setIsConfirmOpen(true)} disabled={selectedIds.length === 0 || isPending}>
                   {selectedIds.length}개 삭제
                 </Button>
@@ -185,19 +208,27 @@ function TermRequestList() {
       <InlineError>{error}</InlineError>
 
       <ConfirmDialog
-        isOpen={isConfirmOpen}
+        isOpen={isConfirmOpen || removeTarget !== null}
         onClose={() => {
-          if (!isPending) setIsConfirmOpen(false)
+          if (!isPending) closeConfirm()
         }}
-        label="용어 추가 요청 선택 삭제"
-        title={`선택한 단어 ${selectedIds.length}개를 삭제할까요?`}
+        label={removeTarget ? '용어 추가 요청에서 삭제' : '용어 추가 요청 선택 삭제'}
+        title={removeTarget ? '이 단어를 삭제할까요?' : `선택한 단어 ${selectedIds.length}개를 삭제할까요?`}
         titleSize="lg"
         confirmLabel="삭제"
         onConfirm={handleDelete}
         isConfirmDisabled={isPending}
         width={460}
       >
-        <DialogNote $isAlone>목록에서만 삭제해요. 같은 단어를 이용자가 다시 요청하면 1회부터 새로 쌓여요.</DialogNote>
+        <DialogNote $isAlone>
+          {removeTarget && (
+            <>
+              <b>{removeTarget.termWord}</b>
+              <br />
+            </>
+          )}
+          목록에서만 삭제해요. 같은 단어를 이용자가 다시 요청하면 1회부터 새로 쌓여요.
+        </DialogNote>
       </ConfirmDialog>
     </AdminSection>
   )

@@ -60,12 +60,12 @@ function RecentList() {
       items={result.items}
       getKey={(item) => item.product.productId}
       getItemLabel={(item) => item.product.productName}
-      renderItem={(item) => (
+      renderItem={(item, removeButton) => (
         <>
           <StatusLine>
             <ProductStatusTag product={item.product} />
           </StatusLine>
-          <ProductRow product={item.product} />
+          <ProductRow product={item.product} action={removeButton} />
         </>
       )}
       onRemove={handleRemove}

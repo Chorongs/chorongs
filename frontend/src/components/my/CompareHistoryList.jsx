@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import * as myApi from '../../api/myApi'
 import useCompareStore from '../../store/useCompareStore'
-import { Button } from '../../styles/common'
+import { Button, RowEnd } from '../../styles/common'
 import { formatDate } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import MySection, { ProductStatusTag } from './MySection'
@@ -107,7 +107,7 @@ function CompareHistoryList() {
     setResult({ status: 'done', items: [] })
   }
 
-  const renderItem = (item) => {
+  const renderItem = (item, removeButton) => {
     const hasUnavailable = [item.productA, item.productB].some((product) => product.productStatus !== 'ON')
     return (
       <Row>
@@ -120,9 +120,12 @@ function CompareHistoryList() {
           <Meta>{formatDate(item.comparedAt)} 저장</Meta>
           {hasUnavailable && <Warn>판매가 끝났거나 지금은 볼 수 없는 상품이 있어요</Warn>}
         </Pair>
-        <Button $size="sm" $variant="outline" onClick={() => handleCompareAgain(item)}>
-          다시 비교
-        </Button>
+        <RowEnd>
+          <Button $size="sm" $variant="outline" onClick={() => handleCompareAgain(item)}>
+            다시 비교
+          </Button>
+          {removeButton}
+        </RowEnd>
       </Row>
     )
   }
