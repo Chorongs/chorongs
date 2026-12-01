@@ -145,7 +145,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 		return products.size();
 	}
 
-	// 다시 게시: 판매 종료 상태여야 함 (되돌리기, 불러오기로 이미 바뀌었으면 409) → 이력 SHOW + 변경 기록 + 종료일 비우고 게시
+	// 다시 게시: 판매 종료 상태여야 함 (되돌리기, 갱신 반영으로 이미 바뀌었으면 409) → 이력 SHOW + 변경 기록 + 종료일 비우고 게시
 	// 잠금은 handleAutoClosed 맨 앞에서 (판매 종료 상품은 숨기기, 신고 처리가 바꾸지 않아 행 잠금은 안 함)
 	private void reopenProducts(Long adminId, List<Long> productIds, LocalDateTime now) {
 		List<LoanProduct> products = loanProductRepository.findAllById(productIds);

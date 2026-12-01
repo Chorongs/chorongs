@@ -18,6 +18,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import chorong.admin.service.AdminProductService;
 import chorong.common.exception.BusinessException;
@@ -42,6 +43,7 @@ import chorong.report.util.ReportKeyUtil;
 class ReportServiceImplTest {
 
 	private static final Long MEMBER_ID = 7L;
+	private static final Long WITHDRAWN_MEMBER_ID = 8L;
 	private static final Long PRODUCT_ID = 1L;
 	private static final int GRACE_DAYS = 14;
 
@@ -59,7 +61,7 @@ class ReportServiceImplTest {
 		adminProductService = mock(AdminProductService.class);
 		service = new ReportServiceImpl(loanProductRepository, loanReportRepository, memberRepository,
 				adminProductService, new ReportKeyUtil("test-secret"), GRACE_DAYS);
-		givenMember(1);
+		givenMember(MEMBER_ID, 1);
 	}
 
 	@Test
@@ -192,14 +194,28 @@ class ReportServiceImplTest {
 	}
 
 	@Test
-	void 탈퇴한_회원이면_401() {
-		// Given
+	void 동시에_같은_신고가_저장되어_DB_중복에_걸리면_409_ALREADY_REPORTED() {
+		// Given: 확인할 때는 없었는데 저장할 때 unique(report_key, product_id)에 걸림
 		givenProduct(ProductStatus.ON);
-		givenMember(0);
+		when(loanReportRepository.save(any())).thenThrow(new DataIntegrityViolationException("uq_report_once"));
 
 		// When
 		BusinessException e = assertThrows(BusinessException.class, () -> service.saveReport(MEMBER_ID, PRODUCT_ID,
 				new ReportRequestDTO(ReportType.RATE_ERROR, null)));
+
+		// Then
+		assertEquals(ErrorCode.ALREADY_REPORTED, e.getErrorCode());
+	}
+
+	@Test
+	void 탈퇴한_회원이면_401() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		givenMember(WITHDRAWN_MEMBER_ID, 0);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.saveReport(WITHDRAWN_MEMBER_ID,
+				PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null)));
 
 		// Then
 		assertEquals(ErrorCode.LOGIN_REQUIRED, e.getErrorCode());
@@ -310,12 +326,12 @@ class ReportServiceImplTest {
 	}
 
 	// 회원 가짜 객체: memberStatus 1 정상, 0 탈퇴
-	private void givenMember(int memberStatus) {
+	private void givenMember(Long memberId, int memberStatus) {
 		Member member = mock(Member.class);
 		when(member.getMemberStatus()).thenReturn(memberStatus);
 		when(member.getLoginType()).thenReturn("KAKAO");
 		when(member.getSocialId()).thenReturn("12345");
-		when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
+		when(memberRepository.findById(memberId)).thenReturn(Optional.of(member));
 	}
 
 	private LoanReport savedReport() {

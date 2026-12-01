@@ -1,6 +1,9 @@
 package chorong.report.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -118,6 +121,17 @@ class ReportControllerTest {
 
 		// Then
 		verifyNoInteractions(reportService);
+	}
+
+	@Test
+	void 본문에_다른_회원_번호를_넣어도_세션_회원_번호로_저장() throws Exception {
+		// Given: 세션 회원 7, 본문에 memberId 99 (도우미 안에서)
+
+		// When
+		reportWithBody("{\"reportType\":\"RATE_ERROR\",\"memberId\":99}");
+
+		// Then
+		verify(reportService).saveReport(eq(7L), eq(1L), any());
 	}
 
 	private ResultActions reportWithoutSession() throws Exception {

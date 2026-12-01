@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
  * activityType: PUBLISH 반영, ROLLBACK 되돌리기, HIDE 숨기기, SHOW 다시 보이기 (다시 게시도 이것, 메모로 구분),
  *   REPORT 신고 처리, AUTO_CLOSE_CHECK 자동 판매 종료 확인, APPROVE 가입 승인
  * 누가: adminName null = 탈퇴한 관리자 / 대상: 신고 처리는 상품, 가입 승인은 승인받은 관리자 (targetAdminName null = 탈퇴한 관리자)
- * resultCode: 신고 처리 OK, FIX, CLOSE / 자동 판매 종료 확인 KEEP, REOPEN / 가입 승인은 준 역할 APPROVER, MANAGER
+ * resultCode: 신고 처리 OK, FIX, CLOSE / 자동 판매 종료 확인 KEEP, REOPEN / 가입 승인은 승인받은 관리자의 지금 역할 APPROVER, MANAGER
  * itemCount: 반영 이력은 바뀐 상품 수, 신고 처리는 처리한 신고 수, 자동 판매 종료 확인은 상품 수
  */
 @Data

@@ -3,6 +3,7 @@ package chorong.admin.dto;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,20 @@ class ImportItemResponseDTOTest {
 
 		// Then
 		assertEquals(3.9, response.getAfter().get("rate_min"));
+	}
+
+	@Test
+	void 원본_바뀐_칸_목록을_바꿔도_응답_목록은_그대로() {
+		// Given
+		List<String> changedFields = new ArrayList<>(List.of("rates"));
+		FastApiImportItemResponseDTO fast = new FastApiImportItemResponseDTO(9L, "CHANGE", 1L, changedFields, null, null);
+		ImportItemResponseDTO response = ImportItemResponseDTO.from(fast);
+
+		// When
+		changedFields.add("tags");
+
+		// Then
+		assertEquals(List.of("rates"), response.getChangedFields());
 	}
 
 	@Test

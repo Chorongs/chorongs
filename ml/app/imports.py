@@ -70,6 +70,7 @@ LOCK_JOBS = text("LOCK TABLE import_job IN EXCLUSIVE MODE")
 FAIL_STALE_JOBS = text("UPDATE import_job SET job_status = 'FAILED', error_msg = :msg, finished_at = SYSDATE "
                        "WHERE job_status = 'RUNNING' AND created_at < SYSDATE - :minutes / 1440")
 COUNT_RUNNING = text("SELECT COUNT(*) FROM import_job WHERE job_status = 'RUNNING'")
+# 되돌리기 기준 버전: 숨기기, 다시 보이기까지 포함한 마지막 이력 번호 (ADMIN-05, 그사이 어떤 이력이든 생기면 409)
 LAST_VERSION = text("SELECT MAX(history_id) FROM product_update_history")
 # 갱신 기준 버전: 상품 내용을 바꾸는 이력(첫 적재, 반영, 되돌리기)만 봄
 # 숨기기, 다시 보이기, 자동 판매 종료는 상태만 바꾸고, 반영할 때 지금 상태를 그대로 지키므로(publish_status) 비교 결과를 낡게 하지 않음

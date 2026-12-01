@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,17 +73,21 @@ public class ReportServiceImpl implements ReportService {
 			throw new BusinessException(ErrorCode.ALREADY_REPORTED);
 		}
 
-		// 6. 신고 1행 저장 (접수)
+		// 6. 신고 1행 저장 (접수) / unique(report_key, product_id)에 걸리면 이미 신고한 것으로 409 (B9)
 		LocalDateTime now = LocalDateTime.now();
-		loanReportRepository.save(LoanReport.builder()
-				.productId(productId)
-				.memberId(memberId)
-				.reportKey(reportKey)
-				.reportType(request.getReportType())
-				.content(content)
-				.reportStatus(ReportStatus.RECEIVED)
-				.createdAt(now)
-				.build());
+		try {
+			loanReportRepository.save(LoanReport.builder()
+					.productId(productId)
+					.memberId(memberId)
+					.reportKey(reportKey)
+					.reportType(request.getReportType())
+					.content(content)
+					.reportStatus(ReportStatus.RECEIVED)
+					.createdAt(now)
+					.build());
+		} catch (DataIntegrityViolationException e) {
+			throw new BusinessException(ErrorCode.ALREADY_REPORTED);
+		}
 
 		// 7. 미처리 5건 이상 + 게시 + 유예 중 아님 → 자동 숨김 (처리자 null)
 		long received = loanReportRepository.countByProductIdAndReportStatus(productId, ReportStatus.RECEIVED);
@@ -102,7 +107,7 @@ public class ReportServiceImpl implements ReportService {
 				.orElse(false);
 	}
 
-	// 신고 키: 회원 번호로 정상 회원을 찾아 "login_type:social_id"로 만듦 (탈퇴 회원은 소셜 값이 비어 있어 없음)
+	// 신고 키: 회원 번호로 정상 회원(member_status 1)을 찾아 "login_type:social_id"로 만듦 (탈퇴 회원은 키 없음)
 	private Optional<String> findReportKey(Long memberId) {
 		return memberRepository.findById(memberId)
 				.filter(m -> m.getMemberStatus() == MEMBER_ACTIVE)

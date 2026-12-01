@@ -1161,6 +1161,7 @@ def clean_products(tables, sources, collected_on, today, bank_names=None):
         수집한 출처의 원본 → 정제, 판매 종료 제외, 검증까지 끝난 상품 목록 (EXT-01, EXT-02)
 
         - sources: 수집에 성공한 출처 ('KINFA', 'FSS'). 없는 출처는 정제하지 않음
+        - today: 이 날 전에 공시가 끝난 상품을 뺌 (date.min이면 빼지 않음: 갱신 비교 imports.py가 다 받아 둔 뒤 나눔)
         - 서민 취급기관 은행 대조는 같이 받은 금감원 은행 이름으로. 금감원 수집이 빠진 불러오기는
           bank_names에 DB의 금감원 은행 이름을 넘김 (imports.py, 없으면 빈 목록이라 은행이 '기타'가 됨)
     """

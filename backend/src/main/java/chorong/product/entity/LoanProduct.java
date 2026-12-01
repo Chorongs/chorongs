@@ -141,7 +141,7 @@ public class LoanProduct {
 		this.productStatus = ProductStatus.CLOSED;
 	}
 
-	/** 다시 게시: 종료일 비우고 게시 (ADMIN-10, 다음 불러오기에서 출처 종료일로 다시 채워짐) */
+	/** 다시 게시: 종료일 비우고 게시 (ADMIN-10, 출처 종료일이 미래로 바뀌면 다음 갱신 반영에서 그 날짜로 채워짐) */
 	public void reopen() {
 		this.discloseEnd = null;
 		this.productStatus = ProductStatus.ON;

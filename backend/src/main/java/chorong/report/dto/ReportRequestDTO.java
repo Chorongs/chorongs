@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 /*
  * 상품 신고 요청 (SUE-01, API-37)
  * reportType: 6개 코드만 (모르는 값은 본문 형식 오류로 400) / content: 기타(ETC)만 필수, 100자
- * 앞뒤 공백 제거 뒤 100자, 기타 내용 필수는 Service에서 확인 (공백 때문에 100자를 넘는 일이 없게)
+ * 앞뒤 공백 제거 뒤 100자, 기타 내용 필수는 Service에서 확인 (앞뒤 공백까지 세어 100자 초과로 막히지 않게)
  */
 @Data
 @NoArgsConstructor
