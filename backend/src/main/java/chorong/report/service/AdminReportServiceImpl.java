@@ -45,7 +45,7 @@ public class AdminReportServiceImpl implements AdminReportService {
 
 	private static final int PAGE_SIZE = 20;				// 목록 한 쪽 (공통 기본 20)
 	private static final long NO_MAX = Long.MAX_VALUE;		// 미처리 건수 상한 없음
-	private static final long MINUTES_PER_DAY = 24 * 60;
+
 	// CSV 글 (화면 constants/options.js의 상태, 신고 사유, 처리 결과 이름과 같게). 사유는 화면 순서대로
 	private static final Map<ProductStatus, String> STATUS_LABEL = Map.of(
 			ProductStatus.ON, "게시 중", ProductStatus.HIDDEN, "숨김", ProductStatus.CLOSED, "판매 종료");
@@ -284,15 +284,14 @@ public class AdminReportServiceImpl implements AdminReportService {
 		return labels;
 	}
 
-	// 유예 남은 일수: '문제 없음' 처리 + graceDays일까지 남은 시간을 일 단위로 올림 (끝났거나 없으면 null)
+	// 유예 남은 일수: '문제 없음' 처리 + graceDays일까지 남은 시간을 일 단위로 올림 (유예가 아니면 null)
+	// 유예 판단은 자동 숨김과 같은 ReportService.inGrace (1초라도 남았으면 1일)
 	Integer graceDaysLeft(LocalDateTime lastOk, LocalDateTime now) {
-		if (lastOk == null) {
+		if (!ReportService.inGrace(lastOk, graceDays, now)) {
 			return null;
 		}
-		long minutes = Duration.between(now, lastOk.plusDays(graceDays)).toMinutes();
-		if (minutes <= 0) {
-			return null;
-		}
-		return (int) ((minutes + MINUTES_PER_DAY - 1) / MINUTES_PER_DAY);
+		Duration left = Duration.between(now, lastOk.plusDays(graceDays));
+		long days = left.toDays();
+		return (int) (left.minusDays(days).isZero() ? days : days + 1);
 	}
 }

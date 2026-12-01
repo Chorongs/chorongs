@@ -33,7 +33,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AdminProductServiceImpl implements AdminProductService {
 
-	static final String MSG_UNHANDLED_REPORTS = "미처리 신고를 먼저 처리해 주세요";
+	private static final String MSG_UNHANDLED_REPORTS = "미처리 신고를 먼저 처리해 주세요";
 	static final String MSG_MEMO_REQUIRED = "숨기는 이유를 적어 주세요.";
 
 	private final LoanProductRepository loanProductRepository;

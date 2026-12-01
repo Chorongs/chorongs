@@ -30,8 +30,8 @@ import chorong.report.util.ReportKeyUtil;
 @Service
 public class ReportServiceImpl implements ReportService {
 
-	static final int CONTENT_MAX = 100;				// 기타 내용 최대 글자 수
-	static final long AUTO_HIDE_COUNT = 5;			// 관리자가 아직 처리하지 않은 신고가 이 건수 이상 쌓이면 자동 숨김
+	private static final int CONTENT_MAX = 100;		// 기타 내용 최대 글자 수
+	private static final long AUTO_HIDE_COUNT = 5;	// 관리자가 아직 처리하지 않은 신고가 이 건수 이상 쌓이면 자동 숨김
 	static final String AUTO_HIDE_MEMO = "신고가 5건 이상 쌓여 자동으로 숨겼어요";
 
 	private final LoanProductRepository loanProductRepository;
@@ -123,7 +123,6 @@ public class ReportServiceImpl implements ReportService {
 
 	// 유예 = 그 상품의 '문제 없음' 처리 중 가장 늦은 시각 + graceDays일 (유예 중에도 신고는 받음)
 	private boolean isInGrace(Long productId, LocalDateTime now) {
-		LocalDateTime lastOk = loanReportRepository.findLastHandledAt(productId, ReportResult.OK);
-		return lastOk != null && now.isBefore(lastOk.plusDays(graceDays));
+		return ReportService.inGrace(loanReportRepository.findLastHandledAt(productId, ReportResult.OK), graceDays, now);
 	}
 }

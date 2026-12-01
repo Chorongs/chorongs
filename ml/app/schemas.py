@@ -42,7 +42,8 @@ class ImportItem(BaseModel):
 class ImportStatusResponse(BaseModel):
     job_id: int
     job_status: Literal["RUNNING", "DONE", "FAILED", "PUBLISHED", "EXPIRED"]
-    base_version: int | None    # 비교할 때 상품 내용을 바꾼 마지막 이력 번호, 일부 반영 뒤에는 그 반영 버전 (반영 요청에 그대로 보냄)
+    # 비교할 때 상품 내용을 바꾼 마지막 이력 번호, 일부 반영 뒤에는 그 반영 버전 (반영 요청에 그대로 보냄)
+    base_version: int | None
     created_at: datetime | None = None      # 작업 시작 시각
     finished_at: datetime | None = None     # DONE, FAILED가 된 시각 = 반영 대기 테이블 적재 시각 (화면 '마지막 갱신'. RUNNING이면 None)
     source_results: list[SourceResult]

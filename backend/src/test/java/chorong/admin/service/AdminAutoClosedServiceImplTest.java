@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,6 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 import chorong.admin.dto.AutoClosedHandleRequestDTO;
 import chorong.admin.entity.ActionType;
@@ -138,6 +140,40 @@ class AdminAutoClosedServiceImplTest {
 		ArgumentCaptor<ProductSnapshot> saved = ArgumentCaptor.forClass(ProductSnapshot.class);
 		verify(snapshotRepository).save(saved.capture());
 		assertEquals("{\"product_status\":\"ON\"}", saved.getValue().getBeforeData());
+	}
+
+	@Test
+	void 자동_판매_종료는_일괄_잠금_뒤에_상품을_읽는다() {
+		// Given
+		when(loanProductRepository.findByProductStatusAndDiscloseEndBefore(eq(ProductStatus.ON), any()))
+				.thenReturn(List.of());
+
+		// When
+		service.closeExpiredProducts();
+
+		// Then: 반영, 되돌리기와 한 번에 하나씩
+		InOrder order = inOrder(historyRepository, loanProductRepository);
+		order.verify(historyRepository).lockProductBatch();
+		order.verify(loanProductRepository).findByProductStatusAndDiscloseEndBefore(eq(ProductStatus.ON), any());
+	}
+
+	@Test
+	void 다시_게시는_일괄_잠금_뒤에_상품을_읽는다() {
+		// Given
+		when(snapshotRepository.findUncheckedByProductIds(eq(ActionType.AUTO_CLOSE), anyList()))
+				.thenReturn(List.of(unchecked(1L)));
+		when(snapshotRepository.checkUnchecked(anyList(), eq(CheckResult.REOPEN), eq(9L), any())).thenReturn(1);
+		LoanProduct product = mock(LoanProduct.class);
+		when(product.getProductStatus()).thenReturn(ProductStatus.CLOSED);
+		when(loanProductRepository.findAllById(List.of(1L))).thenReturn(List.of(product));
+
+		// When
+		service.handleAutoClosed(9L, new AutoClosedHandleRequestDTO(List.of(1L), CheckResult.REOPEN));
+
+		// Then: 반영, 되돌리기와 한 번에 하나씩
+		InOrder order = inOrder(historyRepository, loanProductRepository);
+		order.verify(historyRepository).lockProductBatch();
+		order.verify(loanProductRepository).findAllById(List.of(1L));
 	}
 
 	@Test

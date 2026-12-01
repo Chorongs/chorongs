@@ -56,10 +56,20 @@ class AdminActivityServiceImplTest {
 	}
 
 	@Test
+	void 쪽_번호가_0이면_400() {
+		// Given, When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.getActivities(null, 0));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
+	}
+
+	@Test
 	void 탈퇴한_관리자가_승인한_기록은_이름이_null() {
-		// Given: 탈퇴한 관리자 2번이 관리자 5번을 승인 (2번은 이름이 비어 있음)
+		// Given: 탈퇴한 관리자 2번이 관리자 5번을 승인 (탈퇴하면 행은 남고 이름만 비어 있음)
 		givenRows(row("APPROVE", null, "MANAGER", 5L));
 		when(adminRepository.findAllById(any())).thenReturn(List.of(
+				Admin.builder().adminId(2L).adminName(null).build(),
 				Admin.builder().adminId(5L).adminName("새관리자").build()));
 
 		// When

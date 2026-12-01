@@ -21,7 +21,7 @@ import chorong.common.util.SessionConst;
 import chorong.report.service.ReportService;
 
 /*
- * 상품 신고 (SUE-01) 입력 검사 공격 요청 테스트 (B2)
+ * 상품 신고 (SUE-01) 로그인, 입력 검사 공격 요청 테스트 (B3, B2)
  * 스프링 전체를 띄우지 않고 Controller + 오류 처리 + 로그인 확인만 연결 (DB 없음)
  */
 class ReportControllerTest {
@@ -36,6 +36,15 @@ class ReportControllerTest {
 				.setControllerAdvice(new GlobalExceptionHandler())
 				.addMappedInterceptors(new String[] { "/api/products/*/reports" }, new LoginInterceptor())
 				.build();
+	}
+
+	@Test
+	void 세션_없이_신고하면_401() throws Exception {
+		// Given, When, Then
+		mockMvc.perform(post("/api/products/1/reports").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"reportType\":\"RATE_ERROR\"}"))
+				.andExpect(status().isUnauthorized());
+		verifyNoInteractions(reportService);
 	}
 
 	@Test

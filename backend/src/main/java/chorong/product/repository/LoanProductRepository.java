@@ -63,6 +63,8 @@ public interface LoanProductRepository extends JpaRepository<LoanProduct, Long> 
 	long countBySourceAndProductStatus(Source source, ProductStatus productStatus);
 
 	// 공시 종료일이 기준 시각 전인 상품 (자동 판매 종료 = 게시 + 종료일이 어제 이전, BAT-02)
+	// 행을 잠그고 조회: 그사이 숨긴 상품은 숨김이 끝난 뒤 다시 읽어 빠짐 (예전 값으로 덮어쓰지 않게)
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	List<LoanProduct> findByProductStatusAndDiscloseEndBefore(ProductStatus productStatus, LocalDateTime time);
 
 	@Modifying
@@ -75,7 +77,7 @@ public interface LoanProductRepository extends JpaRepository<LoanProduct, Long> 
 	Optional<LoanProduct> findLockedByProductId(Long productId);
 
 	// 상태가 from인 상품만 to로 바꾸는 한 번의 UPDATE, 바뀐 줄 수를 돌려줌 (0이면 이미 다른 상태)
-	// 쓰는 곳: 숨기기, 다시 보이기, 신고 자동 숨김
+	// 쓰는 곳: 숨기기, 다시 보이기 (ADMIN-11), 신고 자동 숨김 (SUE-01), 신고 처리 (SUE-02)
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("UPDATE LoanProduct p SET p.productStatus = :to WHERE p.productId = :productId AND p.productStatus = :from")
 	int updateStatus(@Param("productId") Long productId, @Param("from") ProductStatus from,

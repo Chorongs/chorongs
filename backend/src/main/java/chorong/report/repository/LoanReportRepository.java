@@ -39,7 +39,7 @@ public interface LoanReportRepository extends JpaRepository<LoanReport, Long> {
 	// 이 사람(신고 키)이 이 상품을 이미 신고했는지 (1인 1회, SUE-01, PROD-01 reported)
 	boolean existsByReportKeyAndProductId(String reportKey, Long productId);
 
-	// 한 상품의 신고 건수 (미처리 5건 이상이면 자동 숨김, SUE-01)
+	// 한 상품의 신고 건수 (미처리 5건 이상이면 자동 숨김 SUE-01, 다시 보이기 전 미처리 확인과 숨기기 메모 필수 판단 ADMIN-11)
 	long countByProductIdAndReportStatus(Long productId, ReportStatus reportStatus);
 
 	// 한 상품의 그 결과 처리 중 가장 늦은 처리 시각, 없으면 null ('문제 없음' 뒤 유예 계산, SUE-01)

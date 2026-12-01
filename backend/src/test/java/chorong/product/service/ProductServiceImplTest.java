@@ -118,6 +118,19 @@ class ProductServiceImplTest {
 	}
 
 	@Test
+	void 게시_상품을_내가_신고했으면_reported_true() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		when(reportService.isReported(2L, PRODUCT_ID)).thenReturn(true);
+
+		// When
+		ProductDetailResponseDTO dto = productService.getProduct(PRODUCT_ID, 2L);
+
+		// Then
+		assertEquals(true, dto.getReported());
+	}
+
+	@Test
 	void 태그가_없으면_태그_테이블을_조회하지_않는다() {
 		// Given
 		givenProduct(ProductStatus.ON);

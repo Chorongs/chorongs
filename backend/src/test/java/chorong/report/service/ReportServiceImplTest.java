@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -90,7 +89,7 @@ class ReportServiceImplTest {
 	}
 
 	@Test
-	void 기타_내용이_공백을_지우고도_100자를_넘으면_400() {
+	void 기타_내용이_100자를_넘으면_400() {
 		// Given
 		givenProduct(ProductStatus.ON);
 
@@ -244,7 +243,7 @@ class ReportServiceImplTest {
 		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null));
 
 		// Then
-		verify(adminProductService, never()).changeStatus(anyLong(), any(), any(), isNull(), any());
+		verify(adminProductService, never()).changeStatus(anyLong(), any(), any(), any(), any());
 	}
 
 	@Test

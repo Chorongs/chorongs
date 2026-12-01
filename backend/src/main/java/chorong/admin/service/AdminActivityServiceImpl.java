@@ -35,7 +35,7 @@ public class AdminActivityServiceImpl implements AdminActivityService {
 
 	// 활동 종류 → CSV 글 (화면 constants/options.js ADMIN_ACTIVITY_TYPE_LABEL과 같게). 이 목록에 없는 type은 400
 	// (첫 상품 게시 INIT은 처리자가 없어 활동 기록에 나오지 않으므로 없음)
-	static final Map<String, String> TYPE_LABEL = Map.of(
+	private static final Map<String, String> TYPE_LABEL = Map.of(
 			"PUBLISH", "반영", "ROLLBACK", "되돌리기", "HIDE", "숨기기", "SHOW", "다시 보이기",
 			"REPORT", "신고 처리", "AUTO_CLOSE_CHECK", "자동 판매 종료 확인", "APPROVE", "가입 승인");
 

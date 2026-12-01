@@ -15,6 +15,8 @@
       Spring이 쓰는 상태만 바꾼 기록은 {"product_status": 값} (+ disclose_end)만 있음 → 그 칸만 되돌림
       ADD (신규 반영)는 before_data 없음 → 되돌리면 CLOSED
     되돌릴 변경 기록이 0개(지금 마지막 이력을 고름)면 409 NOTHING_TO_ROLLBACK (빈 이력으로 버전만 올리지 않음)
+    잠금: import_job 표(LOCK_JOBS)로 한 번에 하나씩 + 바꿀 상품 행만 잠근 뒤 읽음. 이력 표는 안 잠가서
+      숨기기, 신고 처리는 반영을 기다리지 않음 (같은 상품만 한 줄씩, 잠그는 순서가 엇갈리지 않아 교착 없음)
     넣기 함수는 첫 적재 load.py와 같은 것 (ensure_tags, link_rows, insert_links)
 """
 import json
@@ -24,8 +26,8 @@ from datetime import date, datetime
 
 from sqlalchemy import CLOB, bindparam, text
 
-from app.imports import (CONTENT_VERSION, KEEP_HOURS, LAST_VERSION, JobConflict, NotFound, NotPublishable,
-                         after_data, read_products, to_json)
+from app.imports import (CONTENT_VERSION, KEEP_HOURS, LAST_VERSION, LOCK_JOBS, JobConflict, NotFound,
+                         NotPublishable, after_data, read_products, to_json)
 from app.load import (DATE_COLS, INSERT_PRODUCT, PRODUCT_COLS, SELECT_PRODUCT_IDS, catalog_summary, ensure_tags,
                       id_map, insert_links, link_rows, product_key)
 
@@ -37,7 +39,11 @@ SNAPSHOT_TYPE = {"CHANGE": "CHANGE", "REOPEN": "CHANGE", "REMOVE": "REMOVE"}   #
 
 # ---------- SQL ----------
 
-LOCK_HISTORY = text("LOCK TABLE product_update_history IN EXCLUSIVE MODE")
+# 바꿀 상품 행 잠금 (1,000개씩: 오라클 IN 목록 제한)
+# 숨기기, 신고 처리가 그 상품을 바꾸는 중이면 끝날 때까지 기다린 뒤 지금 값을 읽음
+LOCK_PRODUCTS = text("SELECT product_id FROM loan_product WHERE product_id IN :ids FOR UPDATE"
+                     ).bindparams(bindparam("ids", expanding=True))
+IN_LIMIT = 1000
 EXPIRE_JOB = text("UPDATE import_job SET job_status = 'EXPIRED' "
                   "WHERE job_id = :job_id AND job_status = 'DONE' AND finished_at < SYSDATE - :hours / 24")
 SELECT_JOB_FOR_UPDATE = text("SELECT job_status, sources FROM import_job WHERE job_id = :job_id FOR UPDATE")
@@ -226,9 +232,19 @@ def restore_links(conn, merged):
         insert_links(conn, [], [{**r, "product_id": pid} for pid, rates in with_rates.items() for r in rates], [])
 
 
+def lock_products(conn, product_ids):
+    """바꿀 상품 행을 잠금 (트랜잭션이 끝날 때까지). 이 뒤에 읽은 상품 값은 다른 요청이 바꾸지 못함"""
+    ids = list(dict.fromkeys(product_ids))
+    for start in range(0, len(ids), IN_LIMIT):
+        conn.execute(LOCK_PRODUCTS, {"ids": ids[start:start + IN_LIMIT]})
+
+
 def new_history_id(conn):
-    """방금 넣은 이력 번호 (product_update_history 표를 잠근 뒤라 MAX가 방금 넣은 행)"""
-    return conn.execute(LAST_VERSION).scalar()
+    """
+        방금 넣은 이력 번호: 반영, 되돌리기는 LOCK_JOBS로 한 번에 하나씩이라 내용 이력(CONTENT_VERSION) 중 가장 큰 번호
+        (숨기기 같은 상태 이력은 그사이에도 들어올 수 있어 전체 MAX는 쓰지 않음)
+    """
+    return conn.execute(CONTENT_VERSION).scalar()
 
 
 def publish(engine, job_id, item_ids, base_version, admin_id):
@@ -237,7 +253,9 @@ def publish(engine, job_id, item_ids, base_version, admin_id):
         conn.execute(EXPIRE_JOB, {"job_id": job_id, "hours": KEEP_HOURS})
 
     with engine.begin() as conn:    # 여기부터 끝까지 한 트랜잭션: 중간에 실패하면 전부 되돌림 (B16)
-        conn.execute(LOCK_HISTORY)  # 기준 버전 확인부터 이력 넣기까지 다른 반영, 되돌리기가 끼어들지 않게
+        # 반영, 되돌리기, 자동 판매 종료, 다시 게시는 한 번에 하나씩 (기준 버전 확인부터 끝까지 끼어들지 않게)
+        # 이력 표는 잠그지 않음: 숨기기, 신고 처리는 반영을 기다리지 않고 이력을 남김 (같은 상품만 아래 행 잠금으로 한 줄씩)
+        conn.execute(LOCK_JOBS)
         job = conn.execute(SELECT_JOB_FOR_UPDATE, {"job_id": job_id}).first()
         if job is None:
             raise NotFound("JOB_NOT_FOUND")
@@ -256,6 +274,8 @@ def publish(engine, job_id, item_ids, base_version, admin_id):
                            for item in items]
         diff_types = [diff_type for diff_type, _ in items_with_data]
         added, changed, removed = publish_counts(diff_types)
+        # 바꿀 상품을 잠근 뒤 지금 값을 읽음: 그사이 숨긴 상품도 숨김 상태 그대로 지킴 (publish_status)
+        lock_products(conn, [item.product_id for item in items if item.diff_type != "NEW"])
         # 메모는 비움: 관리자가 보는 반영 이력이라 내부 작업 번호 같은 개발용 글은 남기지 않음 (건수, 출처는 칸으로 보임)
         conn.execute(INSERT_PUBLISH_HISTORY, {"admin_id": admin_id, "source": job.sources, "added": added,
                                               "changed": changed, "removed": removed, "memo": None})
@@ -315,7 +335,7 @@ def publish(engine, job_id, item_ids, base_version, admin_id):
 def rollback(engine, history_id, base_version, admin_id):
     """history_id 시점으로 되돌리기 → 새 버전(이력 번호). 오류: NotFound, JobConflict(VERSION_CONFLICT, NOTHING_TO_ROLLBACK)"""
     with engine.begin() as conn:    # 한 트랜잭션 (B16)
-        conn.execute(LOCK_HISTORY)
+        conn.execute(LOCK_JOBS)     # 반영과 같은 잠금 (한 번에 하나씩, 이력 표는 안 잠금)
         if conn.execute(LAST_VERSION).scalar() != base_version:
             raise JobConflict("VERSION_CONFLICT")
         if not conn.execute(EXISTS_HISTORY, {"history_id": history_id}).scalar():
@@ -325,6 +345,10 @@ def rollback(engine, history_id, base_version, admin_id):
         if not snapshots:               # 지금 마지막 이력을 고른 경우: 바뀌는 게 없는데 버전만 올라가지 않게 거절
             raise JobConflict("NOTHING_TO_ROLLBACK")
         product_ids = list(dict.fromkeys(s.product_id for s in snapshots))
+        # 되돌릴 상품을 잠근 뒤 버전을 한 번 더: 그사이 숨기기 등이 들어왔으면 미리보기와 달라지므로 409
+        lock_products(conn, product_ids)
+        if conn.execute(LAST_VERSION).scalar() != base_version:
+            raise JobConflict("VERSION_CONFLICT")
         # 메모는 비움: 'vN 시점으로 되돌림'은 화면이 target_history_id로 보여 줌
         conn.execute(INSERT_ROLLBACK_HISTORY, {"admin_id": admin_id, "target_history_id": history_id,
                                                "changed": len(product_ids), "memo": None})

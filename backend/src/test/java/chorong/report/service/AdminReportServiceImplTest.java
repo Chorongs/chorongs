@@ -80,7 +80,7 @@ class AdminReportServiceImplTest {
 	}
 
 	@Test
-	void 처리할_미처리_신고가_없으면_409_다른_작업이_먼저_됨() {
+	void 처리할_미처리_신고가_없으면_409() {
 		// Given: 다른 관리자가 먼저 처리해 0건
 		givenProduct(ProductStatus.HIDDEN);
 		givenReceived(0);
@@ -90,7 +90,7 @@ class AdminReportServiceImplTest {
 				() -> service.handleReport(ADMIN_ID, PRODUCT_ID, request(ReportResult.OK)));
 
 		// Then
-		assertEquals(AdminProductService.MSG_ALREADY_DONE, e.getMessage());
+		assertEquals(ErrorCode.CONFLICT, e.getErrorCode());
 	}
 
 	@Test
@@ -212,7 +212,7 @@ class AdminReportServiceImplTest {
 	}
 
 	@Test
-	void 처리_메모가_공백을_지우고도_100자를_넘으면_400() {
+	void 처리_메모가_100자를_넘으면_400() {
 		// Given, When
 		BusinessException e = assertThrows(BusinessException.class, () -> service.handleReport(ADMIN_ID, PRODUCT_ID,
 				new ReportHandleRequestDTO(ReportResult.OK, "가".repeat(101), null, LAST_REPORT_ID)));
@@ -235,6 +235,15 @@ class AdminReportServiceImplTest {
 
 		// Then
 		verify(adminProductService).changeStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN, ADMIN_ID, memo);
+	}
+
+	@Test
+	void 목록_쪽_번호가_0이면_400() {
+		// Given, When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.getReports("OPEN", 0));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
 	}
 
 	@Test
@@ -338,6 +347,16 @@ class AdminReportServiceImplTest {
 		// Given: 13일 22시간 전 '문제 없음' → 2시간 남음
 		LocalDateTime now = LocalDateTime.of(2026, 11, 25, 12, 0);
 		LocalDateTime lastOk = now.minusDays(GRACE_DAYS).plusHours(2);
+
+		// When, Then
+		assertEquals(1, service.graceDaysLeft(lastOk, now));
+	}
+
+	@Test
+	void 유예가_1분도_안_남았어도_유예_중이면_1일() {
+		// Given: 30초 남음 (자동 숨김도 아직 유예로 봄)
+		LocalDateTime now = LocalDateTime.of(2026, 11, 25, 12, 0);
+		LocalDateTime lastOk = now.minusDays(GRACE_DAYS).plusSeconds(30);
 
 		// When, Then
 		assertEquals(1, service.graceDaysLeft(lastOk, now));

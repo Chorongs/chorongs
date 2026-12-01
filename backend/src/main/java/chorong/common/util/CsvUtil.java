@@ -23,7 +23,7 @@ public class CsvUtil {
 
 	private CsvUtil() {}
 
-	private static final String BOM = "﻿";
+	private static final String BOM = "\uFEFF";
 	private static final String LINE_END = "\r\n";
 
 	/** 코드 → 글 표에 없는 코드를 칸에 쓸 글 (영어 코드가 그대로 보이지 않게) */
@@ -43,6 +43,7 @@ public class CsvUtil {
 
 	/**
 	 * 번호 목록을 IN_LIMIT개씩 나눠 조회해 합침 (CSV는 최대 5,000줄이라 상품, 관리자 번호가 1,000개를 넘을 수 있음)
+	 * CSV가 아닌 곳도 씀: 반영 이력 1건의 바뀐 상품 목록 (AdminCatalogServiceImpl, 상품 1,600여 개)
 	 * finder: 번호 1,000개 이하를 받아 조회하는 함수 (예: repository::findAllById)
 	 */
 	public static <T> List<T> findInChunks(List<Long> ids, Function<List<Long>, ? extends Collection<T>> finder) {

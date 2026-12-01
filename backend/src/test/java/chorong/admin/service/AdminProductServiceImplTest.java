@@ -89,7 +89,7 @@ class AdminProductServiceImplTest {
 	}
 
 	@Test
-	void 미처리_신고_없는_상품을_메모_없이_숨기면_400() {
+	void 미처리_신고_없는_상품을_메모_없이_숨기면_이유를_적어_달라는_400() {
 		// Given: 처리가 끝난 신고만 있어도 미처리 0건
 		givenProduct(ProductStatus.ON);
 		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(0L);
@@ -118,7 +118,7 @@ class AdminProductServiceImplTest {
 	}
 
 	@Test
-	void 숨기는_이유가_공백을_지우고도_100자를_넘으면_400() {
+	void 숨기는_이유가_100자를_넘으면_400() {
 		// Given, When
 		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
 				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.HIDDEN, "가".repeat(101))));
@@ -144,15 +144,16 @@ class AdminProductServiceImplTest {
 
 	@Test
 	void 이미_숨긴_상품을_숨기면_409() {
-		// Given
+		// Given: UPDATE는 성공하게 둠 (잠근 상품의 상태 확인에서 먼저 409가 나야 함)
 		givenProduct(ProductStatus.HIDDEN);
+		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN)).thenReturn(1);
 
 		// When
 		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
 				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.HIDDEN, "메모")));
 
 		// Then
-		assertEquals(AdminProductService.MSG_ALREADY_DONE, e.getMessage());
+		assertEquals(ErrorCode.CONFLICT, e.getErrorCode());
 	}
 
 	@Test
@@ -180,7 +181,7 @@ class AdminProductServiceImplTest {
 				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.HIDDEN, null)));
 
 		// Then
-		assertEquals(AdminProductService.MSG_ALREADY_DONE, e.getMessage());
+		assertEquals(ErrorCode.CONFLICT, e.getErrorCode());
 	}
 
 	@Test

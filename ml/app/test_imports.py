@@ -1,10 +1,12 @@
-"""불러오기 비교 (imports.py) 테스트: DB 없이 되는 함수만 (compare, changed_fields, match_products, item_row)"""
+"""불러오기 비교 (imports.py) 테스트: DB 없이 되는 함수만
+(compare, changed_fields, match_products, item_row / read_item, start_job은 가짜 conn)
+"""
 import json
 from datetime import date, datetime
 from decimal import Decimal
 
-from app.imports import (JobConflict, after_data, changed_fields, compare, db_bank_names, item_row, match_products, norm,
-                         read_item, read_job, read_latest_job, source_results, split_list, start_job, to_json)
+from app.imports import (JobConflict, after_data, changed_fields, compare, db_bank_names, item_row, match_products,
+                         norm, read_item, read_job, read_latest_job, source_results, split_list, start_job, to_json)
 from app.load import PRODUCT_COLS
 
 RAW_FSS = json.dumps({"base": {"dcls_month": "202611", "fin_co_subm_day": "202611101200", "top_fin_grp_no": "020000"},
@@ -502,8 +504,8 @@ def test_read_item_지금_값의_DB_Decimal은_숫자로_바꾼다():
     conn = _FakeConn(_item_row(after=_product(rate_min=3.9)), *_current_rows())
     # When
     result = read_item(conn, 3, 9)
-    # Then
-    assert result["before"]["rate_min"] == 3.5
+    # Then: 값만 비교하면 Decimal("3.50") == 3.5도 참이라 타입을 봄
+    assert type(result["before"]["rate_min"]) is float
 
 
 def test_read_item_금감원_상품은_공시월을_원문에서_꺼내_담는다():

@@ -62,7 +62,7 @@ def health():
     return {"status": "ok"}
 
 
-# ---------- 상품 갱신, 최근 작업, 반영, 되돌리기 ----------
+# ---------- 상품 갱신, 최근 작업, 항목 미리 보기, 상품 전체 값, 반영, 되돌리기 ----------
 
 @app.post("/imports", response_model=ImportStartResponse, dependencies=[Depends(verify_token)])
 def start_import(body: ImportStartRequest, background_tasks: BackgroundTasks):

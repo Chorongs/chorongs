@@ -1,12 +1,14 @@
-"""반영, 되돌리기 (publish.py) 테스트: DB 없이 되는 함수만 (before_data, restore_plan, publish_status, product_values, 건수, has_publishable)"""
+"""반영, 되돌리기 (publish.py) 테스트: DB 없이 되는 함수만
+(before_data, restore_plan, publish_status, product_values, 건수, has_publishable, lock_products는 가짜 conn)
+"""
 import json
 from datetime import datetime
 from decimal import Decimal
 
 from app.imports import to_json
 from app.load import PRODUCT_COLS, missing_counts
-from app.publish import (before_data, has_publishable, merge_plans, product_values, publish_count_json, publish_counts,
-                         publish_status, restore_plan, to_dt)
+from app.publish import (before_data, has_publishable, lock_products, merge_plans, product_values, publish_count_json,
+                         publish_counts, publish_status, restore_plan, to_dt)
 
 
 def _current(**changes):
@@ -207,3 +209,23 @@ def test_publish_count_json은_구분별_건수와_상품_전체_집계():
     # Then
     assert (loaded["diff_type"], loaded["source"], loaded["loan_type"], loaded["chips"], loaded["missing"]["TARGET"]) == (
         {"CHANGE": 2, "REMOVE": 1}, {"FSS": 1, "KINFA": 1}, {"CREDIT": 1, "KINFA": 1}, {"TARGET:직장인": 1}, 1)
+
+
+# ---------- lock_products ----------
+
+class _RecordConn:
+    """execute에 넘긴 값만 모아 두는 가짜 conn"""
+    def __init__(self):
+        self.params = []
+
+    def execute(self, _sql, params):
+        self.params.append(params)
+
+
+def test_lock_products_1000개씩_나눠_잠그고_같은_번호는_한_번만():
+    # Given: 번호 2,001개 + 같은 번호 1개
+    conn = _RecordConn()
+    # When
+    lock_products(conn, list(range(1, 2002)) + [1])
+    # Then
+    assert [len(p["ids"]) for p in conn.params] == [1000, 1000, 1]

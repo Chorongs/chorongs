@@ -22,5 +22,4 @@ class ReportRequestDTOTest {
 		// When, Then
 		assertEquals(1, validator.validate(dto).size());
 	}
-
 }

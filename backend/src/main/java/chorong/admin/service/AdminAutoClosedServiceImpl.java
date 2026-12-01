@@ -48,7 +48,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	// 409 문구: 이미 처리함, 동시에 먼저 처리됨, 상품이 이미 판매 종료가 아님
 	static final String MSG_ALREADY_DONE = "다른 관리자가 먼저 처리했어요";
 	// 다시 게시 이력 메모: 이력 종류가 다시 보이기(SHOW)와 같아서 반영 이력 화면에서 구분되게
-	static final String REOPEN_MEMO = "판매 종료 상품 다시 게시";
+	private static final String REOPEN_MEMO = "판매 종료 상품 다시 게시";
 
 	private final LoanProductRepository loanProductRepository;
 	private final ProductUpdateHistoryRepository productUpdateHistoryRepository;
@@ -121,7 +121,8 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	@Override
 	@Transactional
 	public int closeExpiredProducts() {
-		// 1. 게시 상품 중 공시 종료일이 어제 이전 (= 오늘 0시 전)
+		// 1. 게시 상품 중 공시 종료일이 어제 이전 (= 오늘 0시 전). 반영, 되돌리기와 한 번에 하나씩 + 상품 행 잠금
+		productUpdateHistoryRepository.lockProductBatch();
 		LocalDateTime now = LocalDateTime.now();
 		List<LoanProduct> products = loanProductRepository
 				.findByProductStatusAndDiscloseEndBefore(ProductStatus.ON, LocalDate.now().atStartOfDay());
@@ -141,7 +142,9 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	}
 
 	// 다시 게시: 판매 종료 상태여야 함 (되돌리기, 불러오기로 이미 바뀌었으면 409) → 이력 SHOW + 변경 기록 + 종료일 비우고 게시
+	// 반영, 되돌리기와 한 번에 하나씩 (판매 종료 상품은 숨기기, 신고 처리가 바꾸지 않아 행 잠금은 안 함)
 	private void reopenProducts(Long adminId, List<Long> productIds, LocalDateTime now) {
+		productUpdateHistoryRepository.lockProductBatch();
 		List<LoanProduct> products = loanProductRepository.findAllById(productIds);
 		boolean allClosed = products.size() == productIds.size()
 				&& products.stream().allMatch(p -> p.getProductStatus() == ProductStatus.CLOSED);
