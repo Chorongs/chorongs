@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import styled from 'styled-components'
 import PageHeader from '../components/common/PageHeader'
@@ -115,6 +116,18 @@ const Content = styled.div`
 function HelpPage() {
   const { pathname } = useLocation()
   const current = HELP_MENU.find((item) => pathname.startsWith(item.to))
+  const navRef = useRef(null)
+
+  // 모바일의 가로 알약 줄: 지금 화면의 칸이 가운데에 오게 옆으로 옮김 (PC는 가로로 넘치지 않아 그대로)
+  // scrollIntoView는 화면이 위아래로도 움직일 수 있어 줄의 scrollLeft만 바꿈
+  useEffect(() => {
+    const nav = navRef.current
+    const active = nav?.querySelector('[aria-current="page"]')
+    if (!active) return
+    const navBox = nav.getBoundingClientRect()
+    const activeBox = active.getBoundingClientRect()
+    nav.scrollLeft += activeBox.left - navBox.left - (navBox.width - activeBox.width) / 2
+  }, [pathname])
 
   return (
     <>
@@ -124,7 +137,7 @@ function HelpPage() {
         description="대출이 처음이라면 여기서부터 보세요. 용어, 서류, 불법 금융 대응까지 모았어요."
       />
       <Grid>
-        <SideNav aria-label="도움말 메뉴">
+        <SideNav ref={navRef} aria-label="도움말 메뉴">
           <NavHead>
             <small>
               대출이 처음이라면

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import { getFaqs, postFaqOpen } from '../../api/helpApi'
 import { Button, EmptyBox } from '../../styles/common'
+import { getSubjectParticle } from '../../utils/removeText'
 import FeedbackButtons from '../common/FeedbackButtons'
 import Highlight from '../ui/Highlight'
 import Icon from '../ui/Icon'
@@ -363,7 +364,7 @@ function FaqList() {
       if (found.length === 0) {
         return (
           <EmptyBox>
-            <Icon name="search" />‘{word}’가 들어간 질문이 없어요. 아래에 의견을 남겨 주세요.
+            <Icon name="search" />‘{word}’{getSubjectParticle(word)} 들어간 질문이 없어요. 아래에 의견을 남겨 주세요.
           </EmptyBox>
         )
       }

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 import { getTips } from '../../api/helpApi'
 import { Button, Chip, EmptyBox, Tag } from '../../styles/common'
+import { getSubjectParticle } from '../../utils/removeText'
 import ChipGroup from '../ui/ChipGroup'
 import Highlight from '../ui/Highlight'
 import Icon from '../ui/Icon'
@@ -11,7 +12,7 @@ import SearchField from '../ui/SearchField'
 
 // HP-08 금융 TIP (SCR-15, /help/tips?open=, 시안 #h-tips): 검색칸 / 분류 칩(+개수) / 'N개' / 제목 + 요약 + 태그 + 펼침 화살표 → 누르면 자세히
 // 목록은 한 번 받아 두고 화면에서 거름 (API-12). 칩은 용어 사전과 같은 분류(category) 필터 (검색창에 넣지 않음), 태그 = 서버 keywords
-// 검색어가 자세히에만 있으면 펼쳐서 보여 줌
+// 검색은 제목, 요약, 자세히, 태그에서. 검색어가 자세히에만 있으면 펼쳐서 보여 줌
 // ?open={번호}: 엑셀 번호(helpNo, DB마다 같음)의 TIP을 펼치고 화면 가운데로. 없는 번호면 아무것도 안 함
 // 0건이면 다른 분류 칩 4개
 // 서버 글은 글자로만 출력, 자세히의 줄바꿈은 그대로 (E1, white-space: pre-line)
@@ -206,7 +207,7 @@ function FinanceTipList() {
   const shown = result.tips.filter(
     (tip) =>
       (category === ALL || tip.category === category) &&
-      (!word || includesWord(`${tip.title} ${tip.summary} ${tip.content}`)),
+      (!word || includesWord(`${tip.title} ${tip.summary} ${tip.content} ${(tip.keywords ?? []).join(' ')}`)),
   )
   const chipOptions = [ALL, ...CATEGORIES].map((name) => {
     const count = name === ALL ? result.tips.length : result.tips.filter((tip) => tip.category === name).length
@@ -230,13 +231,13 @@ function FinanceTipList() {
     return (
       <>
         <CountText aria-live="polite">
-          {word ? `${category === ALL ? '' : `${category} 중 `}‘${word}’가 들어간 팁 ` : `${category} `}
+          {word ? `${category === ALL ? '' : `${category} 중 `}‘${word}’${getSubjectParticle(word)} 들어간 팁 ` : `${category} `}
           <b>{shown.length}</b>개
         </CountText>
         {shown.length === 0 ? (
           <EmptyBox>
             <Icon name="search" />
-            {word ? `‘${word}’가 들어간 팁이 없어요.` : '이 분류의 팁이 아직 없어요.'} 이런 분류는 어때요?
+            {word ? `‘${word}’${getSubjectParticle(word)} 들어간 팁이 없어요.` : '이 분류의 팁이 아직 없어요.'} 이런 분류는 어때요?
             <Suggest>
               {CATEGORIES.filter((name) => name !== category)
                 .slice(0, SUGGEST_COUNT)
@@ -251,7 +252,7 @@ function FinanceTipList() {
           <List>
             {shown.map((tip) => {
               // 검색어가 자세히에만 있거나 ?open= 으로 온 TIP은 펼쳐서 시작
-              const isOnlyInDetail = Boolean(word) && !includesWord(`${tip.title} ${tip.summary}`)
+              const isOnlyInDetail = Boolean(word) && !includesWord(`${tip.title} ${tip.summary}`) && includesWord(tip.content)
               const isOpen = openMap[tip.helpId] ?? (isOnlyInDetail || tip.helpNo === openNo)
               const bodyId = `tip-${tip.helpId}`
               return (
@@ -278,7 +279,9 @@ function FinanceTipList() {
                     <TipSide>
                       <TipTags>
                         {(tip.keywords ?? []).map((name) => (
-                          <Tag key={name}>{name}</Tag>
+                          <Tag key={name}>
+                            <Highlight text={name} keyword={word} />
+                          </Tag>
                         ))}
                       </TipTags>
                       <Arrow $isOpen={isOpen}>

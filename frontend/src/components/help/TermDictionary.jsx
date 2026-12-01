@@ -10,7 +10,7 @@ import LoadingText from '../ui/LoadingText'
 import SearchField from '../ui/SearchField'
 
 // HP-04 대출 용어 사전 (SCR-12, /help/terms, 시안 #h-terms): 검색칸 / 분류 칩 / 용어 카드 (모두 펼친 같은 크기)
-// 목록은 한 번 받아 두고 화면에서 거름 (API-10). 검색어, 분류가 바뀌면 바로 거름
+// 목록은 한 번 받아 두고 화면에서 거름 (API-10). 검색어, 분류가 바뀌면 바로 거름. 검색은 이름, 설명, 관련 단어에서
 // 관련 단어 = 서버 keywords (적은 순서대로). 누르면 분류 '전체' + 검색창에 그 단어
 // 검색 결과가 없으면 [이 단어 추가 요청하기] (API-43, 30자까지, 보내는 중과 보낸 뒤에는 잠금)
 // 서버 글은 글자로만 출력, 설명의 줄바꿈은 그대로 (E1, white-space: pre-line)
@@ -147,6 +147,21 @@ const StateBox = styled.div`
   margin-top: 20px;
 `
 
+// 이름, 설명, 관련 단어에서 찾음. 이름이 맞는 것 → 설명이 맞는 것 → 관련 단어만 맞는 것 순 (DSR을 치면 DSR 카드가 먼저)
+function searchTerms(terms, lower) {
+  const includes = (text) => String(text ?? '').toLowerCase().includes(lower)
+  const getRank = (term) => {
+    if (includes(term.title)) return 0
+    if (includes(term.content)) return 1
+    return (term.keywords ?? []).some(includes) ? 2 : -1
+  }
+  return terms
+    .map((term) => ({ term, rank: getRank(term) }))
+    .filter((item) => item.rank >= 0)
+    .sort((a, b) => a.rank - b.rank)
+    .map((item) => item.term)
+}
+
 function TermDictionary() {
   const showToast = useUiStore((state) => state.showToast)
   const [attempt, setAttempt] = useState(0)
@@ -183,11 +198,8 @@ function TermDictionary() {
 
   const word = keyword.trim()
   const lower = word.toLowerCase()
-  const shown = result.terms.filter(
-    (term) =>
-      (category === ALL || term.category === category) &&
-      (!word || `${term.title} ${term.content}`.toLowerCase().includes(lower)),
-  )
+  const inCategory = result.terms.filter((term) => category === ALL || term.category === category)
+  const shown = word ? searchTerms(inCategory, lower) : inCategory
   const isTooLong = word.length > REQUEST_MAX
   const isRequested = requested.includes(word)
 
@@ -265,7 +277,9 @@ function TermDictionary() {
                     {related.map((name, index) => (
                       <span key={name}>
                         {index > 0 && ', '}
-                        <WordButton onClick={() => handleRelated(name)}>{name}</WordButton>
+                        <WordButton onClick={() => handleRelated(name)}>
+                          <Highlight text={name} keyword={word} />
+                        </WordButton>
                       </span>
                     ))}
                   </div>
