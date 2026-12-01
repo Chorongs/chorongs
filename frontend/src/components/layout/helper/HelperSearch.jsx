@@ -7,7 +7,7 @@ import Icon from '../../ui/Icon'
 // 입력할 때마다 받아 둔 용어 목록(terms)에서 걸러 보여 준다 (서버 재요청 없음). 입력은 50자까지
 // 검색어 강조는 Highlight (E1). 검색어는 HelperPanel이 들고 있다 (검색어가 있으면 '이 화면 용어'를 숨기려고)
 // terms: [{ name, description }] 용어 목록 / inputRef: 열리면 커서를 두려고 HelperPanel이 연결하는 입력칸
-// TODO(API-10, CHORONG-62 장재영): HelperPanel이 용어 목록을 받아 넘기면 여기는 그대로 동작한다. (지금은 목록이 비어 있어 검색하면 '찾는 말이 없어요'가 나옴)
+// isReady: 용어 목록을 다 받았는지 (받기 전에는 '찾는 말이 없어요'를 보이지 않음)
 const MAX_LENGTH = 50
 const MAX_RESULTS = 3
 const SUGGESTED_WORDS = ['DSR', '거치기간', '중도상환']
@@ -103,7 +103,7 @@ function findTerms(terms, word) {
     .slice(0, MAX_RESULTS)
 }
 
-function HelperSearch({ keyword, onKeywordChange, terms = [], inputRef }) {
+function HelperSearch({ keyword, onKeywordChange, terms = [], isReady, inputRef }) {
   const word = keyword.trim()
   const results = word ? findTerms(terms, word) : []
 
@@ -147,7 +147,7 @@ function HelperSearch({ keyword, onKeywordChange, terms = [], inputRef }) {
           ))}
         </Results>
       )}
-      {word && results.length === 0 && (
+      {word && isReady && results.length === 0 && (
         <Note>
           찾는 말이 없어요. <PageLink to="/help/terms">용어 사전</PageLink>에서 둘러보세요.
         </Note>

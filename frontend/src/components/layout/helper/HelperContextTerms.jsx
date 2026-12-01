@@ -5,7 +5,7 @@ import { DEFAULT_SCREEN_TERMS, SCREEN_TERMS } from '../../../constants/screenTer
 // LY-11 이 화면 관련 용어: 지금 주소를 보고 constants/screenTerms.js에서 용어 3개를 골라 카드로 보여 줌
 // 목록에 없는 주소면 기본 용어 3개. 설명은 받아 둔 용어 목록(terms)에서 이름이 같은 것을 찾아 붙인다.
 // terms: [{ name, description }] 용어 목록
-// TODO(API-10, CHORONG-62 장재영): 용어 목록이 올라오면 설명이 붙는다. (지금은 목록이 비어 있어 이름만 보임)
+// 목록을 받기 전이거나 못 받으면 이름만 보임
 const List = styled.div`
   display: flex;
   flex-direction: column;
