@@ -15,8 +15,7 @@ import SearchField from '../ui/SearchField'
 // 검색 결과가 없으면 [이 단어 추가 요청하기] (API-43, 30자까지, 보내는 중과 보낸 뒤에는 잠금)
 // 서버 글은 글자로만 출력, 설명의 줄바꿈은 그대로 (E1, white-space: pre-line)
 // 카드 아래 칸에 관련 단어와 평가 버튼 FeedbackButtons (CM-19)
-// TODO(CM-19, API-42, CHORONG-62 장재영): 목록 맨 아래 '용어 사전 전체' 평가는 서버가 helpId가 있는 글만 받아 아직 안 만듦
-// API-53 못 찾은 용어 수집은 3차 (서버에 없음)
+// 목록 전체 평가는 없음 (서버가 번호 있는 글만 받음)
 const ALL = '전체'
 const CATEGORY_OPTIONS = [ALL, '금리', '상환', '심사/규제', '기관/상품', '생활 금융'].map((name) => ({
   value: name,
