@@ -1,7 +1,7 @@
 package chorong.admin.dto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.List;
@@ -40,7 +40,7 @@ class ImportItemResponseDTOTest {
 		// When
 		ImportItemResponseDTO response = ImportItemResponseDTO.from(fast);
 
-		// Then
-		assertNull(response.getBefore().get("limit_amount"));
+		// Then: 값이 null이어도 칸은 남아 있음 (칸을 빼면 get만으로는 구분이 안 되므로 칸이 있는지를 봄)
+		assertTrue(response.getBefore().containsKey("limit_amount"));
 	}
 }

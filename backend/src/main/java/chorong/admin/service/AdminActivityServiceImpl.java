@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import chorong.admin.dto.AdminActivityResponseDTO;
+import chorong.admin.entity.ActionType;
 import chorong.admin.entity.Admin;
 import chorong.admin.repository.AdminRepository;
 import chorong.common.dto.PageInfo;
@@ -34,9 +35,10 @@ public class AdminActivityServiceImpl implements AdminActivityService {
 	private static final int PAGE_SIZE = 20;		// 한 쪽 (공통 기본 20)
 
 	// 활동 종류 → CSV 글 (화면 constants/options.js ADMIN_ACTIVITY_TYPE_LABEL과 같게). 이 목록에 없는 type은 400
-	// (첫 상품 게시 INIT은 처리자가 없어 활동 기록에 나오지 않으므로 없음)
+	// (첫 상품 게시 INIT은 처리자가 없어 활동 기록에 나오지 않으므로 없음). 반영 이력 종류 글은 반영 이력 CSV와 같은 표
 	private static final Map<String, String> TYPE_LABEL = Map.of(
-			"PUBLISH", "반영", "ROLLBACK", "되돌리기", "HIDE", "숨기기", "SHOW", "다시 보이기",
+			"PUBLISH", historyLabel(ActionType.PUBLISH), "ROLLBACK", historyLabel(ActionType.ROLLBACK),
+			"HIDE", historyLabel(ActionType.HIDE), "SHOW", historyLabel(ActionType.SHOW),
 			"REPORT", "신고 처리", "AUTO_CLOSE_CHECK", "자동 판매 종료 확인", "APPROVE", "가입 승인");
 
 	// 결과 코드 → CSV 글 (신고 처리, 자동 판매 종료 확인, 가입 승인 역할)
@@ -74,6 +76,10 @@ public class AdminActivityServiceImpl implements AdminActivityService {
 						a.getMemo() == null ? "" : a.getMemo()))
 				.toList();
 		return CsvUtil.document(List.of("시각", "누가", "무엇", "대상", "결과", "건수", "메모"), rows);
+	}
+
+	private static String historyLabel(ActionType actionType) {
+		return AdminCatalogServiceImpl.ACTION_LABEL.get(actionType);
 	}
 
 	private static void checkType(String type) {

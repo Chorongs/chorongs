@@ -28,7 +28,7 @@ public class AdminJoinServiceImpl implements AdminJoinService {
 
 	private static final long TOKEN_MINUTES = 10;	// 가입 인증 토큰 유효 시간
 	private static final int MAX_FAIL = 5;			// 5번 틀리면 세션 값 지움
-	private static final long PENDING_DAYS = 14;	// 승인 대기 보관 기간 (BAT-03)
+	static final long PENDING_DAYS = 14;	// 승인 대기 보관 기간 (BAT-03, 새 신청 알림 메일 글도 이 값)
 
 	// 문구 (관리자 상세 기획 4-11 문구 2, 3 / 토큰 문구 9, 10은 AdminAuthServiceImpl 것을 씀)
 	static final String MSG_ALREADY_ACTIVE = "이미 등록된 메일이에요. 로그인해 주세요";

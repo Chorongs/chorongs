@@ -97,6 +97,10 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	public void handleAutoClosed(Long adminId, AutoClosedHandleRequestDTO request) {
 		LocalDateTime now = LocalDateTime.now();
 		List<Long> productIds = request.getProductIds().stream().distinct().toList();
+		// 다시 게시는 상품을 여러 개 바꾸므로 반영, 되돌리기와 한 번에 하나씩: 다른 쓰기(확인 기록)보다 먼저 잠가 순서를 맞춤
+		if (request.getAction() == CheckResult.REOPEN) {
+			productUpdateHistoryRepository.lockImportJobs();
+		}
 
 		// 고른 상품마다 확인 전 자동 판매 종료 기록이 있어야 함 (없으면 이미 처리함 409, B9)
 		List<ProductSnapshot> snapshots = productSnapshotRepository
@@ -122,7 +126,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	@Transactional
 	public int closeExpiredProducts() {
 		// 1. 게시 상품 중 공시 종료일이 어제 이전 (= 오늘 0시 전). 반영, 되돌리기와 한 번에 하나씩 + 상품 행 잠금
-		productUpdateHistoryRepository.lockProductBatch();
+		productUpdateHistoryRepository.lockImportJobs();
 		LocalDateTime now = LocalDateTime.now();
 		List<LoanProduct> products = loanProductRepository
 				.findByProductStatusAndDiscloseEndBefore(ProductStatus.ON, LocalDate.now().atStartOfDay());
@@ -142,9 +146,8 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	}
 
 	// 다시 게시: 판매 종료 상태여야 함 (되돌리기, 불러오기로 이미 바뀌었으면 409) → 이력 SHOW + 변경 기록 + 종료일 비우고 게시
-	// 반영, 되돌리기와 한 번에 하나씩 (판매 종료 상품은 숨기기, 신고 처리가 바꾸지 않아 행 잠금은 안 함)
+	// 잠금은 handleAutoClosed 맨 앞에서 (판매 종료 상품은 숨기기, 신고 처리가 바꾸지 않아 행 잠금은 안 함)
 	private void reopenProducts(Long adminId, List<Long> productIds, LocalDateTime now) {
-		productUpdateHistoryRepository.lockProductBatch();
 		List<LoanProduct> products = loanProductRepository.findAllById(productIds);
 		boolean allClosed = products.size() == productIds.size()
 				&& products.stream().allMatch(p -> p.getProductStatus() == ProductStatus.CLOSED);

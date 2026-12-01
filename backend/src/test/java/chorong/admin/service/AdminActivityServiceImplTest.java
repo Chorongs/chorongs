@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -24,7 +23,6 @@ import chorong.admin.entity.Admin;
 import chorong.admin.repository.AdminRepository;
 import chorong.common.exception.BusinessException;
 import chorong.common.exception.ErrorCode;
-import chorong.common.util.CsvUtil;
 import chorong.product.repository.LoanProductRepository;
 
 /*
@@ -50,6 +48,15 @@ class AdminActivityServiceImplTest {
 	void 모르는_활동_종류는_400() {
 		// Given, When
 		BusinessException e = assertThrows(BusinessException.class, () -> service.getActivities("LOGIN", 1));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
+	}
+
+	@Test
+	void CSV도_모르는_활동_종류는_400() {
+		// Given, When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.exportActivities("LOGIN"));
 
 		// Then
 		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
@@ -111,7 +118,6 @@ class AdminActivityServiceImplTest {
 		List<Object[]> rows = List.<Object[]>of(row);
 		when(adminRepository.findActivities(any(), anyLong(), anyInt())).thenReturn(rows);
 		when(adminRepository.countActivities(any())).thenReturn(1L);
-		when(adminRepository.findActivities(eq(null), eq(0L), eq(CsvUtil.MAX_ROWS))).thenReturn(rows);
 	}
 
 	// 조회 줄 1개 (칸 순서는 AdminRepository.ACTIVITY_UNION, 숫자는 오라클처럼 BigDecimal): 처리한 사람은 2번

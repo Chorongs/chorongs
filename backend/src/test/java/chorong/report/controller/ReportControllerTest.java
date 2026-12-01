@@ -93,15 +93,47 @@ class ReportControllerTest {
 		verifyNoInteractions(reportService);
 	}
 
+	@Test
+	void 신고_사유가_없으면_400() throws Exception {
+		// Given: 회원 세션, 사유 없는 본문 (도우미 안에서)
+
+		// When, Then
+		reportWithBody("{}").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 신고_사유가_없으면_INVALID_INPUT() throws Exception {
+		// Given: 회원 세션, 사유 없는 본문 (도우미 안에서)
+
+		// When, Then
+		reportWithBody("{}").andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+	}
+
+	@Test
+	void 신고_사유가_없으면_서비스를_부르지_않는다() throws Exception {
+		// Given: 회원 세션, 사유 없는 본문 (도우미 안에서)
+
+		// When
+		reportWithBody("{}");
+
+		// Then
+		verifyNoInteractions(reportService);
+	}
+
 	private ResultActions reportWithoutSession() throws Exception {
 		return mockMvc.perform(post("/api/products/1/reports").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"reportType\":\"RATE_ERROR\"}"));
 	}
 
 	private ResultActions reportUnknownType() throws Exception {
+		return reportWithBody("{\"reportType\":\"SPAM\"}");
+	}
+
+	// 회원 세션으로 신고 본문 보내기
+	private ResultActions reportWithBody(String body) throws Exception {
 		MockHttpSession session = new MockHttpSession();
 		session.setAttribute(SessionConst.LOGIN_MEMBER, new LoginMemberDTO(7L, "회원", "2000", "01-01"));
 		return mockMvc.perform(post("/api/products/1/reports").session(session).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"reportType\":\"SPAM\"}"));
+				.content(body));
 	}
 }

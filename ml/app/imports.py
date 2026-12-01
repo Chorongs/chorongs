@@ -358,9 +358,11 @@ def run_import(engine, job_id, sources):
             results = source_results(sources, collected, errors, [])
             raise RuntimeError("출처 모두 실패: " + ", ".join(f"{s} {e}" for s, e in errors.items()))
 
-        with engine.connect() as conn:      # 지금 상품과 그 시점의 기준 버전(상품 내용을 바꾼 마지막 이력 번호)을 같이 읽음
-            existing = read_products(conn)
+        # 기준 버전(상품 내용을 바꾼 마지막 이력 번호)을 상품보다 먼저 읽음: 둘 사이에 다른 반영이 끝나도
+        # 옛 버전이 붙어 반영 때 409로 막힘 (반대 순서면 옛 상품과 비교한 결과에 새 버전이 붙어 막히지 않음)
+        with engine.connect() as conn:
             base_version = conn.execute(CONTENT_VERSION).scalar()
+            existing = read_products(conn)
             reopened_ids = {row.product_id for row in conn.execute(SELECT_REOPENED_IDS)}
         today = date.today()
         bank_names = None if "FSS" in collected else db_bank_names(existing)   # 금감원이 빠지면 DB 은행 이름으로

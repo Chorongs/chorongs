@@ -79,7 +79,8 @@ public class AdminMailServiceImpl implements AdminMailService {
 	@Async
 	public void sendJoinRequested(List<String> approverEmails, String name, String email) {
 		Context context = newContext(List.of("새 관리자 가입 신청이 들어왔습니다.", name + " (" + email + ")"),
-				"관리자 페이지의 관리자 계정에서 승인하거나 거절해 주세요.", "14일 안에 처리하지 않으면 신청이 자동으로 삭제됩니다.");
+				"관리자 페이지의 관리자 계정에서 승인하거나 거절해 주세요.",
+				AdminJoinServiceImpl.PENDING_DAYS + "일 안에 처리하지 않으면 신청이 자동으로 삭제됩니다.");
 		context.setVariable("loginUrl", loginUrl);
 		approverEmails.forEach(to -> sendQuietly("[캐링 관리자] 새 가입 신청", context, to, "가입 신청 알림"));
 	}

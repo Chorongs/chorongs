@@ -66,7 +66,7 @@ class AdminTermRequestServiceImplTest {
 	}
 
 	@Test
-	void 목록은_요청_많은_순_다음_마지막_요청_최신순으로_요청() {
+	void 목록은_요청_많은_순_다음_마지막_요청_최신순_다음_번호_순으로_요청() {
 		// Given, When
 		Pageable pageable = requestedPage(2);
 

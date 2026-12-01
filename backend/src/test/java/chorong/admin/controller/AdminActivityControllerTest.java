@@ -24,6 +24,7 @@ import chorong.admin.repository.AdminRepository;
 import chorong.admin.service.AdminAccountService;
 import chorong.admin.service.AdminActivityService;
 import chorong.common.dto.LoginAdminDTO;
+import chorong.common.dto.LoginMemberDTO;
 import chorong.common.exception.GlobalExceptionHandler;
 import chorong.common.interceptor.AdminInterceptor;
 import chorong.common.util.SessionConst;
@@ -103,17 +104,85 @@ class AdminActivityControllerTest {
 		verifyNoInteractions(adminActivityService);
 	}
 
+	@Test
+	void 관리자_역할로_활동_기록_목록을_부르면_403() throws Exception {
+		// Given: 정상 관리자(MANAGER) 세션 (도우미 안에서)
+
+		// When, Then
+		activitiesAsManager().andExpect(status().isForbidden());
+	}
+
+	@Test
+	void 관리자_역할로_활동_기록_목록을_부르면_FORBIDDEN() throws Exception {
+		// Given: 정상 관리자(MANAGER) 세션 (도우미 안에서)
+
+		// When, Then
+		activitiesAsManager().andExpect(jsonPath("$.code").value("FORBIDDEN"));
+	}
+
+	@Test
+	void 관리자_역할로_활동_기록_목록을_불러도_서비스를_부르지_않는다() throws Exception {
+		// Given: 정상 관리자(MANAGER) 세션 (도우미 안에서)
+
+		// When
+		activitiesAsManager();
+
+		// Then
+		verifyNoInteractions(adminActivityService);
+	}
+
+	@Test
+	void 회원_세션으로_활동_기록을_부르면_403() throws Exception {
+		// Given: 회원 세션 (도우미 안에서)
+
+		// When, Then
+		activitiesAsMember().andExpect(status().isForbidden());
+	}
+
+	@Test
+	void 회원_세션으로_활동_기록을_부르면_FORBIDDEN() throws Exception {
+		// Given: 회원 세션 (도우미 안에서)
+
+		// When, Then
+		activitiesAsMember().andExpect(jsonPath("$.code").value("FORBIDDEN"));
+	}
+
+	@Test
+	void 회원_세션으로_활동_기록을_불러도_서비스를_부르지_않는다() throws Exception {
+		// Given: 회원 세션 (도우미 안에서)
+
+		// When
+		activitiesAsMember();
+
+		// Then
+		verifyNoInteractions(adminActivityService);
+	}
+
 	private ResultActions activitiesWithoutSession() throws Exception {
 		return mockMvc.perform(get("/api/admin/admins/activities"));
 	}
 
 	// 정상 관리자(MANAGER, DB에도 정상) 세션으로 활동 기록 CSV 요청 (승인권자만 됨)
 	private ResultActions exportAsManager() throws Exception {
+		return mockMvc.perform(get("/api/admin/admins/activities/export").session(managerSession()));
+	}
+
+	private ResultActions activitiesAsManager() throws Exception {
+		return mockMvc.perform(get("/api/admin/admins/activities").session(managerSession()));
+	}
+
+	private ResultActions activitiesAsMember() throws Exception {
+		MockHttpSession session = new MockHttpSession();
+		session.setAttribute(SessionConst.LOGIN_MEMBER, new LoginMemberDTO(10L, "회원", "2000", "01-01"));
+		return mockMvc.perform(get("/api/admin/admins/activities").session(session));
+	}
+
+	private MockHttpSession managerSession() {
 		MockHttpSession session = new MockHttpSession();
 		session.setAttribute(SessionConst.LOGIN_ADMIN,
 				new LoginAdminDTO(3L, "관리자", AdminRole.MANAGER, LocalDateTime.now()));
 		when(adminRepository.findById(3L)).thenReturn(Optional.of(Admin.builder().adminId(3L)
 				.adminRole(AdminRole.MANAGER).adminStatus(AdminStatus.ACTIVE).build()));
-		return mockMvc.perform(get("/api/admin/admins/activities/export").session(session));
+		return session;
 	}
 }

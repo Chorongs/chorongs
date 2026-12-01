@@ -1,5 +1,5 @@
 """불러오기 비교 (imports.py) 테스트: DB 없이 되는 함수만
-(compare, changed_fields, match_products, item_row / read_item, start_job은 가짜 conn)
+(compare, changed_fields, match_products, item_row / read_job, read_latest_job, read_item, start_job은 가짜 conn)
 """
 import json
 from datetime import date, datetime
@@ -368,7 +368,10 @@ class _Row:
 
 
 class _FakeConn:
-    """호출 순서대로 정해진 행을 돌려줌 (read_job: SELECT_JOB, SELECT_ITEMS / read_latest_job: 그 앞에 LATEST_JOB_ID)"""
+    """
+        호출 순서대로 정해진 행을 돌려줌 (read_job: SELECT_JOB, SELECT_ITEMS / read_latest_job: 그 앞에 LATEST_JOB_ID /
+        read_item: 항목 행, 지금 상품 행 / start_job: LOCK, FAIL_STALE, COUNT_RUNNING, CONTENT_VERSION)
+    """
 
     def __init__(self, *results):
         self.results = list(results)

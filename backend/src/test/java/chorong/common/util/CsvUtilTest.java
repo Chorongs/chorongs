@@ -19,7 +19,7 @@ class CsvUtilTest {
 		String csv = CsvUtil.document(List.of("상품명"), List.of());
 
 		// Then
-		assertTrue(csv.startsWith("﻿상품명"));
+		assertTrue(csv.startsWith("\uFEFF상품명"));
 	}
 
 	@Test

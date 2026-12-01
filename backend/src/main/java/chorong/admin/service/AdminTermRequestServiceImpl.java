@@ -32,8 +32,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AdminTermRequestServiceImpl implements AdminTermRequestService {
 
-	static final int PAGE_SIZE = 20;
-	static final Sort ORDER = Sort.by(Sort.Order.desc("requestCount"), Sort.Order.desc("lastRequestedAt"),
+	private static final int PAGE_SIZE = 20;		// 한 쪽 (공통 기본 20)
+	// 요청 많은 순 → 마지막 요청 최신순 → 번호 순 (같은 값이어도 쪽마다 순서가 바뀌지 않게)
+	private static final Sort ORDER = Sort.by(Sort.Order.desc("requestCount"), Sort.Order.desc("lastRequestedAt"),
 			Sort.Order.asc("requestId"));
 
 	private final TermRequestRepository termRequestRepository;
@@ -50,7 +51,7 @@ public class AdminTermRequestServiceImpl implements AdminTermRequestService {
 				.map(HelpContent::getTitle)
 				.map(AdminTermRequestServiceImpl::normalize)
 				.collect(Collectors.toSet());
-		return new PageInfo<>(result.getContent().stream().map((row) -> toResponse(row, dictionary)).toList(),
+		return new PageInfo<>(result.getContent().stream().map(row -> toResponse(row, dictionary)).toList(),
 				result.getTotalElements(), page, PAGE_SIZE);
 	}
 

@@ -215,6 +215,7 @@ def test_publish_count_json은_구분별_건수와_상품_전체_집계():
 
 class _RecordConn:
     """execute에 넘긴 값만 모아 두는 가짜 conn"""
+
     def __init__(self):
         self.params = []
 

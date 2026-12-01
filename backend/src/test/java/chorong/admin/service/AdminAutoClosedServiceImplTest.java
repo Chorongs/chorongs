@@ -153,12 +153,12 @@ class AdminAutoClosedServiceImplTest {
 
 		// Then: 반영, 되돌리기와 한 번에 하나씩
 		InOrder order = inOrder(historyRepository, loanProductRepository);
-		order.verify(historyRepository).lockProductBatch();
+		order.verify(historyRepository).lockImportJobs();
 		order.verify(loanProductRepository).findByProductStatusAndDiscloseEndBefore(eq(ProductStatus.ON), any());
 	}
 
 	@Test
-	void 다시_게시는_일괄_잠금_뒤에_상품을_읽는다() {
+	void 다시_게시는_확인_기록을_쓰기_전에_일괄_잠금부터() {
 		// Given
 		when(snapshotRepository.findUncheckedByProductIds(eq(ActionType.AUTO_CLOSE), anyList()))
 				.thenReturn(List.of(unchecked(1L)));
@@ -171,9 +171,9 @@ class AdminAutoClosedServiceImplTest {
 		service.handleAutoClosed(9L, new AutoClosedHandleRequestDTO(List.of(1L), CheckResult.REOPEN));
 
 		// Then: 반영, 되돌리기와 한 번에 하나씩
-		InOrder order = inOrder(historyRepository, loanProductRepository);
-		order.verify(historyRepository).lockProductBatch();
-		order.verify(loanProductRepository).findAllById(List.of(1L));
+		InOrder order = inOrder(historyRepository, snapshotRepository);
+		order.verify(historyRepository).lockImportJobs();
+		order.verify(snapshotRepository).checkUnchecked(anyList(), eq(CheckResult.REOPEN), eq(9L), any());
 	}
 
 	@Test

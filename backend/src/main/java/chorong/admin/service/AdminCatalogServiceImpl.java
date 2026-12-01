@@ -57,8 +57,8 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 	private static final int HISTORY_SIZE = 12;			// 이력 한 쪽 (최신 12건 + 더 보기)
 	private static final long REPORTED_MIN = 1;			// 메뉴 옆 신고 상품 = 처리 대기 (관리자가 아직 처리하지 않은 신고 1건 이상)
 
-	// CSV 글 (화면 constants/options.js HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL과 같게)
-	private static final Map<ActionType, String> ACTION_LABEL = Map.of(
+	// CSV 글 (화면 constants/options.js HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL과 같게). 이력 종류 글은 활동 기록 CSV도 같이 씀
+	static final Map<ActionType, String> ACTION_LABEL = Map.of(
 			ActionType.INIT, "첫 상품 게시", ActionType.PUBLISH, "반영", ActionType.AUTO_CLOSE, "자동 판매 종료",
 			ActionType.HIDE, "숨기기", ActionType.SHOW, "다시 보이기", ActionType.ROLLBACK, "되돌리기");
 	private static final Map<String, String> SOURCE_LABEL = Map.of("KINFA", "서민금융진흥원", "FSS", "금융감독원");

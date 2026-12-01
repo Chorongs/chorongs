@@ -57,13 +57,6 @@ class AdminProductServiceImplTest {
 		when(historyRepository.save(any(ProductUpdateHistory.class))).thenAnswer(invocation -> invocation.getArgument(0));
 	}
 
-	// 잠근 상품의 지금 상태
-	private void givenProduct(ProductStatus status) {
-		LoanProduct product = mock(LoanProduct.class);
-		when(product.getProductStatus()).thenReturn(status);
-		when(loanProductRepository.findLockedByProductId(PRODUCT_ID)).thenReturn(Optional.of(product));
-	}
-
 	@Test
 	void 판매_종료로_바꾸려고_하면_400() {
 		// Given, When
@@ -242,6 +235,13 @@ class AdminProductServiceImplTest {
 
 		// Then
 		assertEquals("{\"product_status\":\"HIDDEN\"}", savedSnapshot().getBeforeData());
+	}
+
+	// 잠근 상품의 지금 상태
+	private void givenProduct(ProductStatus status) {
+		LoanProduct product = mock(LoanProduct.class);
+		when(product.getProductStatus()).thenReturn(status);
+		when(loanProductRepository.findLockedByProductId(PRODUCT_ID)).thenReturn(Optional.of(product));
 	}
 
 	private ProductUpdateHistory savedHistory() {

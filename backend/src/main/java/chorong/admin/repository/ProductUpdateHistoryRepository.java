@@ -29,5 +29,5 @@ public interface ProductUpdateHistoryRepository extends JpaRepository<ProductUpd
 	// FastAPI와 같은 import_job 표 잠금 (ml/app/imports.py LOCK_JOBS). 숨기기, 신고 처리는 이 잠금을 쓰지 않음
 	@Modifying
 	@Query(value = "LOCK TABLE import_job IN EXCLUSIVE MODE", nativeQuery = true)
-	void lockProductBatch();
+	void lockImportJobs();
 }

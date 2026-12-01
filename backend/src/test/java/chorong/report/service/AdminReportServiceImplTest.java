@@ -342,7 +342,6 @@ class AdminReportServiceImplTest {
 		assertTrue(csv.contains(",1,1,판매 종료 1,"));
 	}
 
-	// 목록 한 쪽: 상품 1개 + 그 상품의 신고들
 	@Test
 	void 상품_열기에서_정상_회원은_회원_번호를_보인다() {
 		// Given: 신고한 회원 7번이 정상(member_status 1)
