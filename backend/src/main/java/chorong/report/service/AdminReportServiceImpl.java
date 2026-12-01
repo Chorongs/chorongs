@@ -46,8 +46,6 @@ public class AdminReportServiceImpl implements AdminReportService {
 	private static final int PAGE_SIZE = 20;				// 목록 한 쪽 (공통 기본 20)
 	private static final long NO_MAX = Long.MAX_VALUE;		// 미처리 건수 상한 없음
 	private static final long MINUTES_PER_DAY = 24 * 60;
-	static final int MEMO_MAX = 100;						// 처리 메모 최대 글자 수
-
 	// CSV 글 (화면 constants/options.js의 상태, 신고 사유, 처리 결과 이름과 같게). 사유는 화면 순서대로
 	private static final Map<ProductStatus, String> STATUS_LABEL = Map.of(
 			ProductStatus.ON, "게시 중", ProductStatus.HIDDEN, "숨김", ProductStatus.CLOSED, "판매 종료");
@@ -198,11 +196,7 @@ public class AdminReportServiceImpl implements AdminReportService {
 		if (request.getResult() == ReportResult.FIX && request.getKeepHidden() == null) {
 			throw new BusinessException(ErrorCode.INVALID_INPUT);
 		}
-		// 메모: 앞뒤 공백을 지운 뒤 100자 이하 (공백만이면 없음)
-		String memo = request.getMemo() == null || request.getMemo().isBlank() ? null : request.getMemo().strip();
-		if (memo != null && memo.length() > MEMO_MAX) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT);
-		}
+		String memo = AdminProductService.toMemo(request.getMemo());
 
 		// 상품 행 잠금 (같은 상품의 신고 저장, 다른 관리자의 처리는 끝날 때까지 기다림, 없으면 404)
 		LoanProduct product = loanProductRepository.findLockedByProductId(productId)

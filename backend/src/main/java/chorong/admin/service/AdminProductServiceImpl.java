@@ -56,7 +56,7 @@ public class AdminProductServiceImpl implements AdminProductService {
 		if (to != ProductStatus.HIDDEN && to != ProductStatus.ON) {
 			throw new BusinessException(ErrorCode.INVALID_INPUT);
 		}
-		String memo = request.getMemo() == null || request.getMemo().isBlank() ? null : request.getMemo().strip();
+		String memo = AdminProductService.toMemo(request.getMemo());
 
 		// 1. 상품 행 잠금: 같은 상품의 신고 저장, 신고 처리와 한 건씩 (없으면 404)
 		LoanProduct product = loanProductRepository.findLockedByProductId(productId)

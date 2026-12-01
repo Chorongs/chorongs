@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-import chorong.product.entity.ProductStatus;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
@@ -19,15 +18,6 @@ class ProductStatusRequestDTOTest {
 	void 상태가_없으면_거절() {
 		// Given
 		ProductStatusRequestDTO dto = new ProductStatusRequestDTO(null, null);
-
-		// When, Then
-		assertEquals(1, validator.validate(dto).size());
-	}
-
-	@Test
-	void 메모가_100자를_넘으면_거절() {
-		// Given
-		ProductStatusRequestDTO dto = new ProductStatusRequestDTO(ProductStatus.HIDDEN, "가".repeat(101));
 
 		// When, Then
 		assertEquals(1, validator.validate(dto).size());

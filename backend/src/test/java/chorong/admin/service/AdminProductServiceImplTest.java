@@ -118,6 +118,31 @@ class AdminProductServiceImplTest {
 	}
 
 	@Test
+	void 숨기는_이유가_공백을_지우고도_100자를_넘으면_400() {
+		// Given, When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
+				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.HIDDEN, "가".repeat(101))));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
+	}
+
+	@Test
+	void 숨기는_이유는_앞뒤_공백_때문에_100자를_넘어도_지운_뒤_100자면_이력에_남긴다() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN)).thenReturn(1);
+		String memo = "가".repeat(100);
+
+		// When
+		service.updateProductStatus(ADMIN_ID, PRODUCT_ID,
+				new ProductStatusRequestDTO(ProductStatus.HIDDEN, " " + memo + " "));
+
+		// Then
+		assertEquals(memo, savedHistory().getMemo());
+	}
+
+	@Test
 	void 이미_숨긴_상품을_숨기면_409() {
 		// Given
 		givenProduct(ProductStatus.HIDDEN);

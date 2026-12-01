@@ -3,6 +3,8 @@ package chorong.admin.service;
 import java.util.Map;
 
 import chorong.admin.dto.ProductStatusRequestDTO;
+import chorong.common.exception.BusinessException;
+import chorong.common.exception.ErrorCode;
 import chorong.product.entity.ProductStatus;
 
 /*
@@ -12,6 +14,21 @@ public interface AdminProductService {
 
 	/** 409 문구: 이미 처리함, 동시에 먼저 처리됨, 상품이 이미 그 상태 (신고 처리 SUE-02도 씀) */
 	String MSG_ALREADY_DONE = "다른 관리자가 먼저 처리했거나 상품 상태가 바뀌었어요";
+
+	/** 관리자 메모 최대 글자 수 (숨기는 이유, 신고 처리 메모) */
+	int MEMO_MAX = 100;
+
+	/** 관리자 메모: 앞뒤 공백을 지움 (비었거나 공백만이면 null), 지운 뒤 MEMO_MAX자를 넘으면 400 */
+	static String toMemo(String memo) {
+		if (memo == null || memo.isBlank()) {
+			return null;
+		}
+		String stripped = memo.strip();
+		if (stripped.length() > MEMO_MAX) {
+			throw new BusinessException(ErrorCode.INVALID_INPUT);
+		}
+		return stripped;
+	}
 
 	/**
 	 * 상품 상태 바꾸기 (게시 ↔ 숨김): 지금 상태가 from일 때만 to로 바꾸고 반영 이력 (HIDE 또는 SHOW) + 변경 기록 + 상품 캐시 비우기
