@@ -152,10 +152,7 @@ export const ADMIN_MENU_GROUPS = [
   },
   {
     title: '고객 문의',
-    items: [
-      { key: 'questions', label: '질문 남기기 관리' },
-      { key: 'terms', label: '용어 추가 요청' },
-    ],
+    items: [{ key: 'terms', label: '용어 추가 요청' }],
   },
   {
     title: '계정',
