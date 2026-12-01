@@ -5,6 +5,7 @@ import useUiStore from '../../store/useUiStore'
 import { Chip, FormField, FormLabel, Panel, SegmentedFull } from '../../styles/common'
 import {
   AMOUNT_CAP_MESSAGE,
+  AMOUNT_DECIMALS,
   capInput,
   formatAmount,
   formatSigned,
@@ -20,6 +21,8 @@ import {
   toAmount,
   MAX_AMOUNT,
   MAX_ITEMS,
+  MIN_AMOUNT,
+  roundAmount,
   sumOf,
 } from '../../utils/habit'
 import Medal from '../common/Medal'
@@ -35,8 +38,6 @@ import HabitExpenseForm from './HabitExpenseForm'
 // 입력값은 이 탭에만 임시 저장 (sessionStorage 'habitInput', 탭을 닫거나 로그아웃하면 삭제)
 // 서버로 보내지 않고 console에 출력하지 않는다 (E6)
 const STORAGE_KEY = 'habitInput'
-// 원 그래프에 마우스를 올렸을 때 보여 줄 항목 수
-const HOVER_ITEM_COUNT = 6
 
 const LOAN_OPTIONS = [
   { value: true, label: '대출 있어요' },
@@ -56,15 +57,15 @@ const PRESETS = {
     hasLoan: true,
     income: 250,
     goal: 30,
-    fixed: [['월세', 45], ['관리비', 8], ['통신비', 6], ['보험', 5], ['대출 상환', 20, 'loan'], ['저축', 30, 'save']],
-    variable: [['식비', 45], ['교통', 10], ['사치·여가', 25], ['기타', 10]],
+    fixed: [['월세', 45], ['관리비', 7.5], ['통신비', 5.5], ['보험', 4.8], ['대출 상환', 20, 'loan'], ['저축', 30, 'save']],
+    variable: [['식비', 44.5], ['교통', 9.5], ['사치·여가', 25], ['기타', 10]],
   },
   solo: {
     hasLoan: false,
     income: 120,
     goal: 10,
-    fixed: [['월세', 35], ['관리비', 5], ['통신비', 4], ['대출 상환', 0, 'loan'], ['저축', 5, 'save']],
-    variable: [['식비', 35], ['교통', 6], ['사치·여가', 12], ['기타', 5]],
+    fixed: [['월세', 35], ['관리비', 4.5], ['통신비', 3.8], ['대출 상환', '', 'loan'], ['저축', 5, 'save']],
+    variable: [['식비', 34.5], ['교통', 5.5], ['사치·여가', 12], ['기타', 5]],
   },
   empty: {
     hasLoan: true,
@@ -249,17 +250,22 @@ const Flow = styled.div`
 `
 
 const FlowChart = styled.div`
+  /* 마우스 상자가 이 칸의 폭을 보고 자리를 정함 */
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 24px 32px;
+  /* 원과 범례 사이: 자리가 남을수록 벌려 원은 왼쪽, 범례는 오른쪽으로 (20~96px) */
+  gap: 24px clamp(20px, calc(100% - 490px), 96px);
 `
 
 const Donut = styled.div`
   position: relative;
-  width: 200px;
-  height: 200px;
+  /* 범례는 두고 원만 조금 오른쪽으로 (자리가 남을 때만, 최대 24px) */
+  left: clamp(0px, calc(100% - 520px), 24px);
+  width: min(250px, 100%);
+  aspect-ratio: 1 / 1;
   flex: none;
   & > svg {
     width: 100%;
@@ -283,7 +289,7 @@ const Donut = styled.div`
   }
   /* 긴 금액('99,999억 9,999만원')은 구멍 안에서 두 줄로 */
   & > p > b {
-    max-width: 104px;
+    max-width: 130px;
     color: var(--ink);
     font-family: var(--f-num);
     font-size: var(--fs-lg);
@@ -296,13 +302,26 @@ const Donut = styled.div`
   }
 `
 
-// 조각에 마우스를 올리면 뜨는 항목 상자: 올린 조각 쪽($isRight, $isBottom) 옆에 둠. 좁은 화면은 원 아래 가운데
+// 마우스 상자를 원 아래에 둘 때의 자리
+const BELOW_DONUT = `
+  top: calc(100% + 4px);
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  translate: -50% 0;
+`
+
+// 조각에 마우스를 올리면 뜨는 항목 상자: 올린 조각 쪽($isRight, $isBottom) 옆에 둠
+// 화면이 한 단(899px 이하)이거나 좁아서 범례가 아래로 가면 옆에 자리가 없어 원 아래
 const HoverBox = styled.div`
   position: absolute;
   z-index: 2;
   ${({ $isRight }) => ($isRight ? 'left: 82%;' : 'right: 82%;')}
   ${({ $isBottom }) => ($isBottom ? 'bottom: 0;' : 'top: 0;')}
-  width: 190px;
+  /* 이름과 금액이 잘리지 않게 내용만큼 넓어짐 */
+  width: max-content;
+  min-width: 190px;
+  max-width: 280px;
   padding: 12px 14px;
   border-radius: var(--r-sm);
   background: var(--paper);
@@ -310,11 +329,12 @@ const HoverBox = styled.div`
   /* 상자가 마우스를 가로채 깜빡이지 않게 함 */
   pointer-events: none;
   font-size: var(--fs-sm);
-  @media (max-width: 599px) {
-    top: calc(100% + 4px);
-    right: auto;
-    bottom: auto;
-    left: 5px;
+  @media (max-width: 899px) {
+    ${BELOW_DONUT}
+  }
+  /* 원 250 + 간격 20 + 범례 220보다 좁은 칸 */
+  @container (max-width: 489px) {
+    ${BELOW_DONUT}
   }
   & > b {
     display: block;
@@ -323,32 +343,29 @@ const HoverBox = styled.div`
     border-bottom: 1px solid var(--line);
     font-weight: 900;
   }
+  /* 그래도 한 줄에 안 들어가면 금액을 다음 줄로 */
   & li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    column-gap: 8px;
     line-height: 1.8;
   }
   & li > em {
-    overflow: hidden;
     color: var(--cocoa);
     font-style: normal;
     white-space: nowrap;
-    text-overflow: ellipsis;
   }
   & li > b {
     flex: none;
     margin-left: auto;
+    padding-left: 8px;
     font-weight: 800;
-  }
-  & > small {
-    display: block;
-    color: var(--muted);
-    font-size: var(--fs-xs);
+    white-space: nowrap;
   }
 `
 
-// 항목 상자의 가운뎃점: 줄마다 다른 색 (보여 주는 6줄까지 겹치지 않음)
+// 항목 상자의 가운뎃점: 줄마다 다른 색 (6가지를 되풀이)
 const ITEM_COLORS = ['var(--viz-1)', 'var(--viz-2)', 'var(--good)', 'var(--gold)', 'var(--bad)', 'var(--cocoa)']
 
 const ItemDot = styled.i`
@@ -397,7 +414,7 @@ const SliceText = styled.text`
 
 const Legend = styled.ul`
   /* 금액이 길면 넓어짐 */
-  min-width: min(240px, 100%);
+  min-width: min(220px, 100%);
   max-width: 100%;
   font-size: var(--fs-base);
   & > li {
@@ -679,7 +696,7 @@ function HabitCheck() {
   const [input, setInput] = useState(loadInput)
   // 원형 그래프에서 고른 항목: 'left'(처음), 'fixed', 'variable'
   const [picked, setPicked] = useState('left')
-  // 마우스를 올려놓은 조각 (없으면 null): 색만 바뀌고 아래 카드는 눌렀을 때 바뀜
+  // 마우스를 올려놓은 조각 (없으면 null): 조각이 진해지고 상자가 뜸. 아래 카드는 눌렀을 때 바뀜
   const [hovered, setHovered] = useState(null)
   // 막대에서 고른 비고정지출 항목 (null이면 가장 큰 항목)
   const [pickedItem, setPickedItem] = useState(null)
@@ -703,6 +720,7 @@ function HabitCheck() {
 
   const handlePreset = ({ key, label }) => {
     setInput(createInput(key))
+    setPicked('left')
     showToast(key === 'empty' ? '입력값을 비웠어요' : `${label}로 채웠어요. 내 상황에 맞게 고쳐 보세요`)
   }
 
@@ -711,13 +729,16 @@ function HabitCheck() {
   const hasGoal = goal >= 1
   const fixedTotal = getFixedTotal(input)
   const variableTotal = getVariableTotal(input)
-  const goalMessage = getGoalMessage(getGoalPlan(input))
+  const goalPlan = getGoalPlan(input)
+  const goalMessage = getGoalMessage(goalPlan)
   // 많이 쓰는 비고정지출 (큰 순서 2개까지)
   const topSpending = getTopSpending(input)
   // 실천 포인트를 보여 줄 항목: 고른 항목(금액이 있을 때), 없으면 가장 큰 항목
   const pointItem = input.variable.find((item) => item.id === pickedItem && toAmount(item.amount) > 0) ?? topSpending[0]
   const breakdown = getBreakdown(input)
   const slices = breakdown ? toSlices(breakdown.parts) : []
+  // 원 그래프가 새로 나올 때는 남는 돈(초과 지출)을 누른 화면부터: 그래프가 사라지면 고른 항목을 되돌림
+  if (picked !== 'left' && !(hasGoal && breakdown)) setPicked('left')
   // 범례: 남는 돈이 딱 0이라 조각이 없어도 '남는 돈' 줄은 남겨 다시 고를 수 있게 함
   const legendRows = slices.some((part) => part.key === 'left')
     ? slices
@@ -728,20 +749,21 @@ function HabitCheck() {
   const litPart = [hovered, shownPart].find((key) => slices.some((part) => part.key === key))
   // 조각이 하나면 틈을 두지 않음
   const gap = slices.length > 1 ? 0.5 : 0
-  // 마우스를 올린 조각의 상자. 지출 조각은 들어 있는 항목(6개까지), 남는 돈(초과 지출)은 목표와의 차이
+  // 마우스를 올린 조각의 상자. 지출 조각은 들어 있는 항목 전체, 남는 돈(초과 지출)은 목표와의 차이
   const hoverPart = slices.find((part) => part.key === hovered)
   const isLeft = hoverPart?.key === 'left'
   const getHoverRows = () => {
     if (!hoverPart) return []
     if (isLeft) {
-      const plan = getGoalPlan(input)
-      const isMet = plan.status === 'met'
+      const isMet = goalPlan.status === 'met'
+      // 목표에 못 미칠 때의 이름: 초과 지출은 '부족한 금액', 남는 돈은 '필요한 금액'
+      const shortName = hoverPart.amount < 0 ? '부족한 금액' : '필요한 금액'
       return [
         { id: 'goal', name: '목표 남는 돈', text: formatAmount(goal), color: 'var(--ink-2)' },
         {
           id: 'gap',
-          name: isMet ? '여유 금액' : '필요한 금액',
-          text: isMet ? formatSigned(plan.margin) : formatAmount(plan.shortfall),
+          name: isMet ? '여유 금액' : shortName,
+          text: isMet ? formatSigned(goalPlan.margin) : formatAmount(goalPlan.shortfall),
           color: isMet ? PART_COLOR.left : PART_COLOR.short,
         },
       ]
@@ -754,7 +776,6 @@ function HabitCheck() {
     }))
   }
   const hoverRows = getHoverRows()
-  const hiddenCount = Math.max(hoverRows.length - HOVER_ITEM_COUNT, 0)
 
   return (
     <Layout>
@@ -778,6 +799,8 @@ function HabitCheck() {
             unit="만원"
             hasComma
             placeholder="0"
+            min={MIN_AMOUNT}
+            decimals={AMOUNT_DECIMALS}
             max={MAX_AMOUNT}
             capMessage={AMOUNT_CAP_MESSAGE}
             value={input.income}
@@ -789,6 +812,7 @@ function HabitCheck() {
             unit="만원"
             hasComma
             placeholder="예: 50"
+            decimals={AMOUNT_DECIMALS}
             max={MAX_AMOUNT}
             capMessage={AMOUNT_CAP_MESSAGE}
             value={input.goal}
@@ -812,6 +836,7 @@ function HabitCheck() {
             hint="월세·통신비처럼 항목별로 적어 주세요."
             isFixed
             items={getFixedItems(input)}
+            allItems={input.fixed}
             total={fixedTotal}
             isFull={input.fixed.length >= MAX_ITEMS}
             onChangeAmount={(id, amount) => handleAmount('fixed', id, amount)}
@@ -822,6 +847,7 @@ function HabitCheck() {
             title="비고정지출"
             hint="식비·교통처럼 금액이 달라지는 항목을 적어 주세요."
             items={input.variable}
+            allItems={input.variable}
             total={variableTotal}
             isFull={input.variable.length >= MAX_ITEMS}
             onChangeAmount={(id, amount) => handleAmount('variable', id, amount)}
@@ -830,7 +856,7 @@ function HabitCheck() {
           />
           <GrandTotal>
             <span>총 지출 합계</span>
-            <b>{formatAmount(fixedTotal + variableTotal)}</b>
+            <b>{formatAmount(roundAmount(fixedTotal + variableTotal))}</b>
           </GrandTotal>
         </Columns>
       </Form>
@@ -887,7 +913,7 @@ function HabitCheck() {
                         {hoverPart.label} {formatAmount(hoverPart.amount)}
                       </b>
                       <ul>
-                        {hoverRows.slice(0, HOVER_ITEM_COUNT).map((row) => (
+                        {hoverRows.map((row) => (
                           <li key={row.id}>
                             <ItemDot $color={row.color} aria-hidden="true" />
                             <em>{row.name}</em>
@@ -895,7 +921,6 @@ function HabitCheck() {
                           </li>
                         ))}
                       </ul>
-                      {hiddenCount > 0 && <small>외 {hiddenCount}개</small>}
                     </HoverBox>
                   )}
                 </Donut>
@@ -939,7 +964,7 @@ function HabitCheck() {
                   </dl>
                   <div>
                     <PlanTitle $tone={goalMessage.tone}>{goalMessage.title}</PlanTitle>
-                    {goalMessage.note && <PlanNote>{goalMessage.note}</PlanNote>}
+                    <PlanNote>{goalMessage.note}</PlanNote>
                   </div>
                 </Ratios>
               )}

@@ -9,16 +9,27 @@ export const MAX_NAME_LENGTH = 12
 // 모든 입력칸(실수령액, 목표, 지출 항목): 10조원
 export const MAX_AMOUNT = 1000000000
 export const AMOUNT_CAP_MESSAGE = '10조원(1,000,000,000만원)까지 입력할 수 있어요'
+// 금액은 1만원 이상, 소수 첫째 자리(천원)까지
+export const MIN_AMOUNT = 1
+export const AMOUNT_DECIMALS = 1
 
 const TOP_SPENDING_COUNT = 2
 
-// 빈 값, 숫자 아님, 음수는 0
-export const toAmount = (value) => Math.max(0, Number(value) || 0)
+// 같은 이름의 항목이 있는지: 띄어쓰기와 영문 대소문자는 무시
+const toNameKey = (name) => name.replace(/\s/g, '').toLowerCase()
+
+export const hasItemName = (items, name) => items.some((item) => toNameKey(item.name) === toNameKey(name))
+
+// 소수 첫째 자리로 맞춤: 더하고 빼며 생기는 3.3000000000000003 같은 오차를 없앰
+export const roundAmount = (value) => Math.round(value * 10) / 10
+
+// 빈 값, 숫자 아님, 1만원 미만(0, 음수 포함)은 0
+export const toAmount = (value) => (Number(value) >= MIN_AMOUNT ? roundAmount(Number(value)) : 0)
 
 // 숫자들의 합
 export const sumOf = (values) => values.reduce((total, value) => total + value, 0)
 
-const sumAmounts = (items) => sumOf(items.map((item) => toAmount(item.amount)))
+const sumAmounts = (items) => roundAmount(sumOf(items.map((item) => toAmount(item.amount))))
 
 // 금액 큰 순서로 놓은 새 목록 (같으면 원래 순서)
 export const sortByAmount = (items) => [...items].sort((a, b) => toAmount(b.amount) - toAmount(a.amount))
@@ -32,7 +43,7 @@ export const getFixedTotal = (input) => sumAmounts(getFixedItems(input))
 export const getVariableTotal = (input) => sumAmounts(input.variable)
 
 // 이번 달 남는 돈 (모자라면 음수)
-export const getLeft = (input) => toAmount(input.income) - getFixedTotal(input) - getVariableTotal(input)
+export const getLeft = (input) => roundAmount(toAmount(input.income) - getFixedTotal(input) - getVariableTotal(input))
 
 // 저장해 둔 값이 상한을 넘으면 상한으로 맞춤 (빈 값은 그대로)
 const capValue = (value) => (Number(value) > MAX_AMOUNT ? MAX_AMOUNT : value)
@@ -56,10 +67,9 @@ export const getPartItems = (input, key) => {
 // 많이 쓰는 곳: 비고정지출에서 큰 2개. 고정지출은 바로 줄이기 어려워 넣지 않음
 // [{ id, name, amount }]
 export const getTopSpending = (input) =>
-  sortByAmount(input.variable)
-    .map((item) => ({ id: item.id, name: item.name, amount: toAmount(item.amount) }))
-    .filter((item) => item.amount > 0)
+  getPartItems(input, 'variable')
     .slice(0, TOP_SPENDING_COUNT)
+    .map((item) => ({ id: item.id, name: item.name, amount: toAmount(item.amount) }))
 
 // 비율(%): 정수로 반올림. 금액이 있는데 0%가 되면 소수 한 자리로 (가장 작게 0.1)
 const toPercent = (amount, income) => {
@@ -87,7 +97,7 @@ export const getBreakdown = (input) => {
 
   const fixed = getFixedTotal(input)
   const variable = getVariableTotal(input)
-  const left = income - fixed - variable
+  const left = getLeft(input)
   const used = [
     { key: 'fixed', label: '고정지출', amount: fixed },
     { key: 'variable', label: '비고정지출', amount: variable },
@@ -111,7 +121,7 @@ export const getBreakdown = (input) => {
   return {
     income,
     parts,
-    over: Math.max(fixed + variable - income, 0),
+    over: Math.max(-left, 0),
     save: findShare('save'),
     loan: input.hasLoan ? findShare('loan') : null,
   }
@@ -186,9 +196,9 @@ export const getSavingTips = (item) => {
 export const getGoalPlan = (input) => {
   const goal = toAmount(input.goal)
   const left = getLeft(input)
-  if (left >= goal) return { status: 'met', goal, margin: left - goal }
+  if (left >= goal) return { status: 'met', goal, margin: roundAmount(left - goal) }
 
-  const shortfall = goal - left
+  const shortfall = roundAmount(goal - left)
   return { status: shortfall > getVariableTotal(input) ? 'short' : 'need', goal, shortfall }
 }
 
@@ -202,7 +212,7 @@ export const formatAmount = (value) => {
   return rest === 0 ? `${jo}원` : `${jo} ${formatMoney(rest)}`
 }
 
-// 늘고 주는 것을 보여 줄 때의 금액 글: 양수에 '+'를 붙임 ('+46만원', '-15만원', '0만원')
+// 여유 금액처럼 남는 값을 보여 줄 때의 금액 글: 양수에 '+'를 붙임 ('+46만원', '-15만원', '0만원')
 export const formatSigned = (value) => (value > 0 ? `+${formatAmount(value)}` : formatAmount(value))
 
 const marginText = (margin) => (margin > 0 ? `${formatAmount(margin)} 여유가 있어요` : '목표에 딱 맞아요')

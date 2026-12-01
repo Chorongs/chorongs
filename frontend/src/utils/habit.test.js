@@ -11,6 +11,8 @@ import {
   getSavingTips,
   getTopSpending,
   toAmount,
+  roundAmount,
+  hasItemName,
   getPartItems,
   formatSigned,
   sortByAmount,
@@ -51,6 +53,113 @@ describe('toAmount', () => {
     const result = toAmount(value)
     // Then
     expect(result).toBe(0)
+  })
+})
+
+describe('toAmount 소수와 최솟값', () => {
+  it('1만원 미만은 0이다', () => {
+    // Given
+    const value = 0.5
+    // When
+    const result = toAmount(value)
+    // Then
+    expect(result).toBe(0)
+  })
+
+  it('소수 첫째 자리 금액은 그대로 둔다', () => {
+    // Given
+    const value = 3.5
+    // When
+    const result = toAmount(value)
+    // Then
+    expect(result).toBe(3.5)
+  })
+
+  it('1만원은 인정한다', () => {
+    // Given
+    const value = 1
+    // When
+    const result = toAmount(value)
+    // Then
+    expect(result).toBe(1)
+  })
+})
+
+describe('roundAmount', () => {
+  it('소수 더하기 오차를 없앤다', () => {
+    // Given
+    const value = 1.1 + 2.2
+    // When
+    const result = roundAmount(value)
+    // Then
+    expect(result).toBe(3.3)
+  })
+})
+
+describe('소수 금액 계산', () => {
+  const patch = {
+    income: 10.3,
+    goal: 8,
+    fixed: [{ id: 1, name: '월세', amount: 1.1 }],
+    variable: [{ id: 4, name: '식비', amount: 2.2 }],
+  }
+
+  it('남는 돈은 소수 첫째 자리로 알려 준다', () => {
+    // Given
+    const input = makeInput(patch)
+    // When
+    const result = getLeft(input)
+    // Then
+    expect(result).toBe(7)
+  })
+
+  it('필요한 금액은 소수 첫째 자리로 알려 준다', () => {
+    // Given
+    const input = makeInput({ ...patch, goal: 7.3 })
+    // When
+    const result = getGoalPlan(input)
+    // Then
+    expect(result.shortfall).toBe(0.3)
+  })
+
+  it('초과한 금액은 소수 첫째 자리로 알려 준다', () => {
+    // Given
+    const input = makeInput({ ...patch, income: 3 })
+    // When
+    const result = getBreakdown(input)
+    // Then
+    expect(result.over).toBe(0.3)
+  })
+})
+
+describe('hasItemName', () => {
+  const items = [{ id: 1, name: '교통' }, { id: 2, name: 'OTT 구독' }]
+
+  it('같은 이름이 있으면 true다', () => {
+    // Given
+    const name = '교통'
+    // When
+    const result = hasItemName(items, name)
+    // Then
+    expect(result).toBe(true)
+  })
+
+  it('띄어쓰기와 대소문자만 다르면 같은 이름이다', () => {
+    // Given
+    const name = 'ott구독'
+    // When
+    const result = hasItemName(items, name)
+    // Then
+    expect(result).toBe(true)
+  })
+
+  it('이름이 다르면 false다', () => {
+    // Given
+    const name = '교통비'
+    // When
+    const result = hasItemName(items, name)
+    // Then
+    expect(result).toBe(false)
   })
 })
 

@@ -2,13 +2,22 @@ import { useRef, useState } from 'react'
 import styled from 'styled-components'
 import useUiStore from '../../store/useUiStore'
 import { Button, IconButton } from '../../styles/common'
-import { AMOUNT_CAP_MESSAGE, formatAmount, MAX_AMOUNT, MAX_ITEMS, MAX_NAME_LENGTH } from '../../utils/habit'
+import {
+  AMOUNT_CAP_MESSAGE,
+  AMOUNT_DECIMALS,
+  formatAmount,
+  hasItemName,
+  MAX_AMOUNT,
+  MAX_ITEMS,
+  MAX_NAME_LENGTH,
+  MIN_AMOUNT,
+} from '../../utils/habit'
 import Icon from '../ui/Icon'
 import NumberField from '../ui/NumberField'
 
 // HB-03 지출 항목 입력 (고정지출, 비고정지출에 하나씩). 값은 부모가 관리
 // items: [{ id, name, amount, lock }] / lock이 있는 줄(대출 상환, 저축)은 이름 고정이라 지우기 없음
-// isFull: 항목이 20개 / onChangeAmount(id, 금액), onRemove(id), onAdd(이름, 금액)
+// isFull: 항목이 20개 / allItems: 화면에서 숨긴 줄까지 담은 목록 (이름 중복 확인) / onChangeAmount(id, 금액), onRemove(id), onAdd(이름, 금액)
 // 모양은 시안 .hb-col: 흰 테두리 상자 안에 [이름 | 금액 만원 ×] 한 줄씩, 아래 추가 줄과 합계
 const LOCKED_NOTES = { loan: '원금+이자', save: '적금·비상금' }
 
@@ -186,6 +195,7 @@ function HabitExpenseForm({
   hint,
   isFixed = false,
   items,
+  allItems,
   total,
   isFull,
   onChangeAmount,
@@ -207,13 +217,18 @@ function HabitExpenseForm({
       nameRef.current.focus()
       return
     }
+    if (hasItemName(allItems, trimmed)) {
+      showToast('이미 똑같은 항목이 있어요')
+      nameRef.current.focus()
+      return
+    }
     if (isFull) {
       showToast(`항목은 최대 ${MAX_ITEMS}개까지 추가할 수 있어요`)
       return
     }
-    // 금액을 안 적으면 추가하지 않고 금액 칸으로 보냄
-    if (amount === '') {
-      showToast('금액을 입력해 주세요')
+    // 금액을 안 적었거나 1만원 미만이면 추가하지 않고 금액 칸으로 보냄
+    if (amount === '' || amount < MIN_AMOUNT) {
+      showToast(amount === '' ? '금액을 입력해 주세요' : `${MIN_AMOUNT}만원 이상 입력해 주세요`)
       amountRef.current.querySelector('input').focus()
       return
     }
@@ -245,6 +260,8 @@ function HabitExpenseForm({
             unit="만원"
             hasComma
             placeholder="0"
+            min={MIN_AMOUNT}
+            decimals={AMOUNT_DECIMALS}
             max={MAX_AMOUNT}
             capMessage={AMOUNT_CAP_MESSAGE}
             value={item.amount}
@@ -280,6 +297,8 @@ function HabitExpenseForm({
             unit="만원"
             hasComma
             placeholder="금액"
+            min={MIN_AMOUNT}
+            decimals={AMOUNT_DECIMALS}
             max={MAX_AMOUNT}
             capMessage={AMOUNT_CAP_MESSAGE}
             value={amount}

@@ -144,7 +144,7 @@ function HabitAdjustList({ items, selectedId, onSelect, children }) {
   const largest = toAmount(sorted[0]?.amount)
   const axis = getAxis(largest)
   // 눈금 숫자가 길어 겹치지 않게 1억 이상이면 '억원', 1조 이상이면 '조원' 단위로 줄여 적음
-  const unit = TICK_UNITS.find(({ size }) => axis.max >= size) ?? TICK_UNITS.at(-1)
+  const unit = TICK_UNITS.find(({ size }) => axis.max >= size)
 
   return (
     <section>
