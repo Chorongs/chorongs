@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import * as myApi from '../../api/myApi'
 import * as productApi from '../../api/productApi'
+import { getDocTypeByJob, getDocTypeBySearch } from '../../constants/docs'
 import { CREDIT_BAND_LABEL, FEATURE_LABEL, MONTHS_DEFAULT, REPAY_METHOD_CODE, getKnownFeatures } from '../../constants/options'
 import useAuthStore from '../../store/useAuthStore'
 import useCompareStore, { getComparePage, getCompareBase, getCompareBlock, getPickBaseSlot } from '../../store/useCompareStore'
@@ -37,6 +38,8 @@ import ReportDialog from './ReportDialog'
 // 상품명이 길면 상품명 칸만 줄이 늘고 버튼은 그대로 / 아이콘만 두면 상품 경고로 읽힐 수 있어 '신고' 글자를 같이 둠
 // 이미 신고한 상품(reported), 방금 신고한 상품은 회색 [신고함], 누르면 신고 완료 알림
 // 신고 창은 상세 창 Modal 바깥 바로 뒤에 그림 (안에 두면 Esc, Tab이 상세 창까지 같이 움직임)
+// '기타 상품 정보' 맨 끝 '필요 서류' 줄 [필요 서류 보기 ›]: 서버 값과 상관없이 모든 상품에 보임. 누르면 도움말 필요 서류 체크리스트(HP-05)로 이동 (CHORONG-63)
+//   맞춤 추천에서 연 창은 추천받은 직업, 상품 찾기(/search)에서는 고른 지원 대상, 용도에 맞는 유형을 같이 넘김. 그 밖에는 마지막에 고른 유형
 // 내 조건 안내 EligibilityNotice (CM-08), 추천 이유 ReasonList (RC-09), [이자 계산] 금액(추천 입력 lastInput.need와 한도 중 작은 값)은 CHORONG-45에서 연결됨
 const SOURCE_LABEL = { KINFA: '서민금융진흥원', FSS: '금융감독원' }
 const REPORT_LOGIN_TEXT = '상품 신고는 회원 전용이에요.' // 로그인 안내 창 상황 글 (CM-17)
@@ -179,6 +182,17 @@ const ExternalLink = styled.a`
   font-weight: 700;
 `
 
+// '필요 서류' 줄의 링크 (사이트 링크와 같은 모양)
+const DocLink = styled(Link)`
+  color: var(--brand-text);
+  font-weight: 700;
+  white-space: nowrap;
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+`
+
 // 버튼 줄 칸 수: [+ 비교]가 있으면 3칸(찜하기 / + 비교 / 이자 계산), 없으면 2칸(찜하기 / 이자 계산)
 const Actions = styled.div`
   display: grid;
@@ -249,7 +263,7 @@ function getPrepayText(prepayFeeMax) {
 }
 
 // 구획별 표 줄. 값 없는 칸은 줄째 숨기고(content가 false/null), 줄이 하나도 없는 구획은 구획째 숨긴다.
-function buildSections(product) {
+function buildSections(product, docLink) {
   const isFss = product.source === 'FSS'
   const repay = getTagValues(product, 'REPAY')
   const target = getTagValues(product, 'TARGET')
@@ -297,6 +311,8 @@ function buildSections(product) {
         info?.contact && { label: '연락처', content: info.contact },
         info?.siteUrl && { label: '사이트', content: getSiteContent(info.siteUrl) },
         features.length > 0 && { label: '특징', content: features.join(', ') },
+        // 서버 값과 상관없이 모든 상품에 항상 보이는 줄 (신청 정보가 없는 상품도 체크리스트로 갈 수 있게)
+        { label: '필요 서류', content: docLink },
       ],
     },
   ]
@@ -342,7 +358,7 @@ function CloseButton({ onClose }) {
 
 function ProductDetail({ product, onClose, onReport }) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const sheetFrom = useUiStore((state) => state.sheetFrom)
   const startCompare = useCompareStore((state) => state.startCompare)
   // 비교 화면에서 칸을 고르러 나온 중이면 남겨 둔 상품은 'A 담음' / 그 상품과 용도, 상환 방식이 안 겹치면 '비교 불가' (상품 한 줄과 같은 표시)
@@ -353,6 +369,7 @@ function ProductDetail({ product, onClose, onReport }) {
   })
   const hasCompare = getComparePage(pathname) !== null && sheetFrom !== 'ranking' && product.productStatus === 'ON'
   const lastNeed = useRecommendStore((state) => state.lastInput?.need)
+  const lastJob = useRecommendStore((state) => state.lastInput?.job)
   const needMan = lastNeed > 0 ? lastNeed : FALLBACK_AMOUNT_MAN
   const sector = getTagValues(product, 'SECTOR')[0]
   const showToast = useUiStore((state) => state.showToast)
@@ -398,6 +415,18 @@ function ProductDetail({ product, onClose, onReport }) {
   const hasRate = product.rateMin != null || product.rateMax != null
 
   const handleCalc = () => navigate('/calc', { state: buildCalcState(product, needMan) })
+
+  // 필요 서류 체크리스트가 처음 보여 줄 유형 (정할 수 없으면 null)
+  const getParamList = (name) => (new URLSearchParams(search).get(name) ?? '').split(',').map((value) => value.trim())
+  let docType = null
+  if (sheetFrom === 'recommend') docType = getDocTypeByJob(lastJob)
+  else if (pathname === '/search') docType = getDocTypeBySearch(getParamList('target'), getParamList('purpose'))
+
+  const docLink = (
+    <DocLink to="/help/docs" state={docType ? { docType } : null}>
+      필요 서류 보기 ›
+    </DocLink>
+  )
 
   // 비교 화면에 넣고 바로 이동 (상품 한 줄의 [+ 비교]와 같음). 용도, 상환 방식이 안 맞으면 알림만 띄우고 그대로
   const handleCompare = () => {
@@ -468,7 +497,7 @@ function ProductDetail({ product, onClose, onReport }) {
         </SectionBox>
       )}
 
-      {buildSections(product).map((section) => (
+      {buildSections(product, docLink).map((section) => (
         <SectionBox key={section.title}>
           <SectionTitle>{section.title}</SectionTitle>
           <Kv>

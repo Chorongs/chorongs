@@ -31,19 +31,24 @@ import chorong.common.util.MemoryCache;
 import chorong.common.util.SessionConst;
 import chorong.help.dto.FeedbackRequestDTO;
 import chorong.help.dto.HelpContentResponseDTO;
+import chorong.help.dto.HelpFeedbackResponseDTO;
 import chorong.help.dto.QuestionRequestDTO;
 import chorong.help.dto.TermAddRequestDTO;
 import chorong.help.entity.HelpContent;
 import chorong.help.entity.HelpQuestion;
 import chorong.help.entity.HelpStat;
 import chorong.help.entity.HelpType;
+import chorong.help.entity.HelpVote;
 import chorong.help.entity.QuestionStatus;
 import chorong.help.entity.TermRequest;
 import chorong.help.entity.Vote;
 import chorong.help.repository.HelpContentRepository;
 import chorong.help.repository.HelpQuestionRepository;
 import chorong.help.repository.HelpStatRepository;
+import chorong.help.repository.HelpVoteRepository;
 import chorong.help.repository.TermRequestRepository;
+import chorong.member.entity.Member;
+import chorong.member.repository.MemberRepository;
 
 /*
  * HelpServiceImpl 테스트: getTerms (HELP-02 용어 사전), getTips (HELP-03 금융 TIP), getFaqs (HELP-01 자주 묻는 질문)
@@ -73,6 +78,9 @@ class HelpServiceImplTest {
 	private HelpStatRepository helpStatRepository;
 	private TermRequestRepository termRequestRepository;
 	private HelpQuestionRepository helpQuestionRepository;
+	private MemberRepository memberRepository;
+	private HelpVoteRepository helpVoteRepository;
+	private static final Long MEMBER_ID = 7L;
 	private MemoryCache memoryCache;
 	private HelpServiceImpl helpService;
 
@@ -83,8 +91,11 @@ class HelpServiceImplTest {
 		termRequestRepository = mock(TermRequestRepository.class);
 		helpQuestionRepository = mock(HelpQuestionRepository.class);
 		memoryCache = new MemoryCache();
+		memberRepository = mock(MemberRepository.class);
+		helpVoteRepository = mock(HelpVoteRepository.class);
+		when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(Member.builder().memberId(MEMBER_ID).build()));
 		helpService = new HelpServiceImpl(helpContentRepository, memoryCache, helpStatRepository, termRequestRepository,
-				helpQuestionRepository);
+				helpQuestionRepository, memberRepository, helpVoteRepository);
 	}
 
 	private static HelpContent term(int helpNo, String title, String... keywords) {
@@ -726,7 +737,7 @@ class HelpServiceImplTest {
 		helpStatRepository = mock(HelpStatRepository.class, invocation ->
 				Arrays.asList(invocation.getArguments()).contains(targetKey) ? Optional.of(stat) : Optional.empty());
 		helpService = new HelpServiceImpl(helpContentRepository, memoryCache, helpStatRepository, termRequestRepository,
-				helpQuestionRepository);
+				helpQuestionRepository, memberRepository, helpVoteRepository);
 	}
 
 	@Test
@@ -1200,7 +1211,7 @@ class HelpServiceImplTest {
 		assertThrows(BusinessException.class, () -> ask("가"));
 
 		// Then
-		verifyNoInteractions(helpQuestionRepository);
+		verifyNoInteractions(helpQuestionRepository, memberRepository, helpVoteRepository);
 	}
 
 	@Test
@@ -1237,8 +1248,23 @@ class HelpServiceImplTest {
 		return stat;
 	}
 
-	private void feedback(Vote vote, boolean cancel) {
-		helpService.addFeedback(new FeedbackRequestDTO(HelpType.FAQ, 201L, vote, cancel));
+	// 누르기: 종류, 대상, 누른 값 (cancel 없음 = 취소 아님)
+	private void feedback(Vote vote) {
+		FeedbackRequestDTO request = new FeedbackRequestDTO();
+		request.setType(HelpType.FAQ);
+		request.setTargetKey(201L);
+		request.setVote(vote);
+		helpService.addFeedback(request, MEMBER_ID);
+	}
+
+	// 눌러 둔 버튼을 다시 눌러 취소 (cancel true)
+	private void cancelVote(Vote vote) {
+		FeedbackRequestDTO request = new FeedbackRequestDTO();
+		request.setType(HelpType.FAQ);
+		request.setTargetKey(201L);
+		request.setVote(vote);
+		request.setCancel(true);
+		helpService.addFeedback(request, MEMBER_ID);
 	}
 
 	@Test
@@ -1246,7 +1272,7 @@ class HelpServiceImplTest {
 		// Given (가짜 Repository는 아무것도 찾지 못함)
 
 		// When
-		BusinessException e = assertThrows(BusinessException.class, () -> feedback(Vote.UP, false));
+		BusinessException e = assertThrows(BusinessException.class, () -> feedback(Vote.UP));
 
 		// Then
 		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
@@ -1257,7 +1283,7 @@ class HelpServiceImplTest {
 		// Given (없는 대상)
 
 		// When
-		assertThrows(BusinessException.class, () -> feedback(Vote.UP, false));
+		assertThrows(BusinessException.class, () -> feedback(Vote.UP));
 
 		// Then
 		verifyNoInteractions(helpStatRepository);
@@ -1269,7 +1295,7 @@ class HelpServiceImplTest {
 		givenFeedbackTarget();
 
 		// When
-		feedback(Vote.UP, false);
+		feedback(Vote.UP);
 
 		// Then
 		HelpStat stat = savedStat();
@@ -1283,7 +1309,7 @@ class HelpServiceImplTest {
 		givenFeedbackTarget();
 
 		// When
-		feedback(Vote.UP, false);
+		feedback(Vote.UP);
 
 		// Then
 		HelpStat stat = savedStat();
@@ -1297,7 +1323,7 @@ class HelpServiceImplTest {
 		givenFeedbackTarget();
 
 		// When
-		feedback(Vote.DOWN, false);
+		feedback(Vote.DOWN);
 
 		// Then
 		HelpStat stat = savedStat();
@@ -1311,24 +1337,23 @@ class HelpServiceImplTest {
 		givenFeedbackTarget();
 
 		// When
-		feedback(Vote.UP, false);
+		feedback(Vote.UP);
 
 		// Then
 		assertEquals(0L, savedStat().getOpenCount());
 	}
 
 	@Test
-	void 행이_없는_취소는_0인_행을_추가한다() {
-		// Given (명세: 0 밑으로 안 내림, 없으면 행 추가)
-		givenFeedbackTarget();
+	void 취소하면_내_기록을_삭제한다() {
+		// Given
+		givenFeedbackStat(3, 2);
+		HelpVote mine = givenMyVote(Vote.UP);
 
 		// When
-		feedback(Vote.UP, true);
+		cancelVote(Vote.UP);
 
 		// Then
-		HelpStat stat = savedStat();
-		assertEquals(0L, stat.getHelpfulCount());
-		assertEquals(0L, stat.getUnhelpfulCount());
+		verify(helpVoteRepository).delete(mine);
 	}
 
 	@Test
@@ -1337,7 +1362,7 @@ class HelpServiceImplTest {
 		HelpStat stat = givenFeedbackStat(3, 2);
 
 		// When
-		feedback(Vote.UP, false);
+		feedback(Vote.UP);
 
 		// Then
 		assertEquals(4L, stat.getHelpfulCount());
@@ -1350,7 +1375,7 @@ class HelpServiceImplTest {
 		HelpStat stat = givenFeedbackStat(3, 2);
 
 		// When
-		feedback(Vote.DOWN, false);
+		feedback(Vote.DOWN);
 
 		// Then
 		assertEquals(3L, stat.getHelpfulCount());
@@ -1358,12 +1383,13 @@ class HelpServiceImplTest {
 	}
 
 	@Test
-	void UP_취소는_도움돼요를_1_줄인다() {
+	void UP을_취소하면_도움돼요를_1_줄인다() {
 		// Given
 		HelpStat stat = givenFeedbackStat(3, 2);
+		givenMyVote(Vote.UP);
 
 		// When
-		feedback(Vote.UP, true);
+		cancelVote(Vote.UP);
 
 		// Then
 		assertEquals(2L, stat.getHelpfulCount());
@@ -1371,12 +1397,13 @@ class HelpServiceImplTest {
 	}
 
 	@Test
-	void DOWN_취소는_별로예요를_1_줄인다() {
+	void DOWN을_취소하면_별로예요를_1_줄인다() {
 		// Given
 		HelpStat stat = givenFeedbackStat(3, 2);
+		givenMyVote(Vote.DOWN);
 
 		// When
-		feedback(Vote.DOWN, true);
+		cancelVote(Vote.DOWN);
 
 		// Then
 		assertEquals(3L, stat.getHelpfulCount());
@@ -1387,62 +1414,65 @@ class HelpServiceImplTest {
 	void 취소해도_0_밑으로_내려가지_않는다() {
 		// Given
 		HelpStat stat = givenFeedbackStat(0, 0);
+		givenMyVote(Vote.UP);
 
 		// When
-		feedback(Vote.UP, true);
-		feedback(Vote.DOWN, true);
+		cancelVote(Vote.UP);
 
 		// Then
 		assertEquals(0L, stat.getHelpfulCount());
-		assertEquals(0L, stat.getUnhelpfulCount());
 	}
 
 	@Test
-	void UP_취소는_별로예요를_바꾸지_않는다() {
-		// Given (도움돼요가 0인 상태)
-		HelpStat stat = givenFeedbackStat(0, 3);
+	void 다른_값을_누르면_이전_횟수를_1_줄인다() {
+		// Given
+		HelpStat stat = givenFeedbackStat(3, 2);
+		givenMyVote(Vote.UP);
 
 		// When
-		feedback(Vote.UP, true);
+		feedback(Vote.DOWN);
+
+		// Then
+		assertEquals(2L, stat.getHelpfulCount());
+	}
+
+	@Test
+	void 다른_값을_누르면_새_횟수를_1_늘린다() {
+		// Given
+		HelpStat stat = givenFeedbackStat(3, 2);
+		givenMyVote(Vote.UP);
+
+		// When
+		feedback(Vote.DOWN);
 
 		// Then
 		assertEquals(3L, stat.getUnhelpfulCount());
 	}
 
 	@Test
-	void DOWN_취소는_도움돼요를_바꾸지_않는다() {
-		// Given (별로예요가 0인 상태)
-		HelpStat stat = givenFeedbackStat(3, 0);
-
-		// When
-		feedback(Vote.DOWN, true);
-
-		// Then
-		assertEquals(3L, stat.getHelpfulCount());
-	}
-
-	@Test
-	void 행이_있고_cancel이_없으면_1_늘린다() {
-		// Given (담당자 결정: cancel을 보내지 않으면 취소가 아님)
-		HelpStat stat = givenFeedbackStat(3, 2);
-
-		// When
-		helpService.addFeedback(new FeedbackRequestDTO(HelpType.FAQ, 201L, Vote.UP, null));
-
-		// Then
-		assertEquals(4L, stat.getHelpfulCount());
-	}
-
-	@Test
-	void 행이_없고_cancel이_없으면_1인_행을_만든다() {
+	void 같은_값을_다시_누르면_기록을_새로_저장하지_않는다() {
 		// Given
-		givenFeedbackTarget();
+		givenFeedbackStat(3, 2);
+		givenMyVote(Vote.UP);
 
 		// When
-		helpService.addFeedback(new FeedbackRequestDTO(HelpType.FAQ, 201L, Vote.UP, null));
+		feedback(Vote.UP);
 
 		// Then
-		assertEquals(1L, savedStat().getHelpfulCount());
+		verify(helpVoteRepository, never()).save(any(HelpVote.class));
+	}
+
+	@Test
+	void 다른_값을_누르면_기록을_삭제하지_않는다() {
+		// Given
+		givenFeedbackStat(3, 2);
+		givenMyVote(Vote.UP);
+
+		// When
+		feedback(Vote.DOWN);
+
+		// Then
+		verify(helpVoteRepository, never()).delete(any(HelpVote.class));
 	}
 
 	@Test
@@ -1452,7 +1482,7 @@ class HelpServiceImplTest {
 		when(helpStatRepository.save(any(HelpStat.class))).thenThrow(new DataIntegrityViolationException("uq_help_stat"));
 
 		// When
-		BusinessException e = assertThrows(BusinessException.class, () -> feedback(Vote.UP, false));
+		BusinessException e = assertThrows(BusinessException.class, () -> feedback(Vote.UP));
 
 		// Then
 		assertEquals(ErrorCode.CONFLICT, e.getErrorCode());
@@ -1464,9 +1494,151 @@ class HelpServiceImplTest {
 		HelpStat stat = givenFeedbackStat(3, 2);
 
 		// When
-		feedback(Vote.UP, false);
+		feedback(Vote.UP);
 
 		// Then
 		assertEquals(5L, stat.getOpenCount());
+	}
+
+	// ========== CHORONG-94 회원별 평가 기록 (help_vote) ==========
+	// 기대값 출처: 담당자 결정 (회원만 평가, 회원 + 글마다 기록 1개, cancel 유지 + 중복 방지)
+	// 누름: 기록 없음 추가 +1 / 같은 값 그대로 / 다른 값 이전 -1, 새 값 +1
+	// 취소: 같은 값만 삭제 -1 / 없거나 다른 값이면 그대로. HELP-06 명세에는 회원 기록이 아직 없음
+
+	private HelpVote givenMyVote(Vote vote) {
+		HelpVote mine = HelpVote.builder().memberId(MEMBER_ID).voteType(vote)
+				.createdAt(LocalDateTime.of(2026, 11, 1, 9, 0, 0)).build();
+		when(helpVoteRepository.findByMemberIdAndHelpId(MEMBER_ID, 201L)).thenReturn(Optional.of(mine));
+		return mine;
+	}
+
+	private HelpVote savedVote() {
+		ArgumentCaptor<HelpVote> captor = ArgumentCaptor.forClass(HelpVote.class);
+		verify(helpVoteRepository).save(captor.capture());
+		return captor.getValue();
+	}
+
+	@Test
+	void 처음_평가하면_내_기록을_저장한다() {
+		// Given
+		givenFeedbackTarget();
+
+		// When
+		feedback(Vote.UP);
+
+		// Then
+		HelpVote saved = savedVote();
+		assertEquals(MEMBER_ID, saved.getMemberId());
+		assertEquals(Vote.UP, saved.getVoteType());
+	}
+
+	@Test
+	void 집계는_있고_내_기록이_없으면_내_기록을_저장한다() {
+		// Given (다른 사람이 평가했거나 FAQ를 연 적이 있어 집계 행만 있음)
+		givenFeedbackStat(3, 2);
+
+		// When
+		feedback(Vote.DOWN);
+
+		// Then
+		assertEquals(Vote.DOWN, savedVote().getVoteType());
+	}
+
+	@Test
+	void 다른_값을_누르면_내_기록의_값을_바꾼다() {
+		// Given
+		givenFeedbackStat(3, 2);
+		HelpVote mine = givenMyVote(Vote.UP);
+
+		// When
+		feedback(Vote.DOWN);
+
+		// Then
+		assertEquals(Vote.DOWN, mine.getVoteType());
+	}
+
+	@Test
+	void 같은_값을_다시_눌러도_횟수가_늘지_않는다() {
+		// Given
+		HelpStat stat = givenFeedbackStat(3, 2);
+		givenMyVote(Vote.UP);
+
+		// When
+		feedback(Vote.UP);
+
+		// Then
+		assertEquals(3L, stat.getHelpfulCount());
+	}
+
+	@Test
+	void 누른_적_없는_취소는_횟수를_줄이지_않는다() {
+		// Given
+		HelpStat stat = givenFeedbackStat(3, 2);
+
+		// When
+		cancelVote(Vote.UP);
+
+		// Then
+		assertEquals(3L, stat.getHelpfulCount());
+	}
+
+	@Test
+	void 누른_적_없는_취소는_기록을_만들지_않는다() {
+		// Given
+		givenFeedbackStat(3, 2);
+
+		// When
+		cancelVote(Vote.UP);
+
+		// Then
+		verify(helpVoteRepository, never()).save(any(HelpVote.class));
+	}
+
+	@Test
+	void 누르지_않은_값의_취소는_횟수를_그대로_둔다() {
+		// Given
+		HelpStat stat = givenFeedbackStat(3, 2);
+		givenMyVote(Vote.UP);
+
+		// When
+		cancelVote(Vote.DOWN);
+
+		// Then
+		assertEquals(2L, stat.getUnhelpfulCount());
+	}
+
+	// ========== 내 평가 목록 (getMyFeedback) ==========
+	// 기대값 출처: 담당자 요청 "GET /api/me/help-feedback" (내가 누른 것 전체, type, targetKey, vote). 명세에는 아직 없음
+
+	@Test
+	void 내_평가를_종류와_번호와_값으로_돌려준다() {
+		// Given
+		when(helpVoteRepository.findByMemberId(MEMBER_ID))
+				.thenReturn(List.of(HelpVote.builder().memberId(MEMBER_ID).helpId(201L).voteType(Vote.UP).build()));
+		when(helpContentRepository.findAllById(List.of(201L))).thenReturn(List.of(faq(1, "가입")));
+
+		// When
+		List<HelpFeedbackResponseDTO> mine = helpService.getMyFeedback(MEMBER_ID);
+
+		// Then
+		assertEquals(List.of(new HelpFeedbackResponseDTO(HelpType.FAQ, 201L, Vote.UP)), mine);
+	}
+
+	@Test
+	void 요청한_회원의_평가만_조회한다() {
+		// Given, When
+		helpService.getMyFeedback(MEMBER_ID);
+
+		// Then
+		verify(helpVoteRepository).findByMemberId(MEMBER_ID);
+	}
+
+	@Test
+	void 누른_평가가_없으면_빈_목록이다() {
+		// Given, When
+		List<HelpFeedbackResponseDTO> mine = helpService.getMyFeedback(MEMBER_ID);
+
+		// Then
+		assertTrue(mine.isEmpty());
 	}
 }

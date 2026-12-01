@@ -15,6 +15,7 @@ import Toast from '../ui/Toast'
 import { AdminLogoutDialog, LogoutDialog } from './AccountMenu'
 import Footer from './Footer'
 import Header from './Header'
+import HelperPanel from './helper/HelperPanel'
 import MobileMenu from './MobileMenu'
 import MobileTabBar from './MobileTabBar'
 
@@ -25,7 +26,7 @@ import MobileTabBar from './MobileTabBar'
 // 로그아웃 창(LY-08, MY-02 같이 씀)과 관리자 로그아웃 창(LY-08 관리자 메뉴, AD-03 같이 씀)도 여기서 그림 (상단바 안에서 그리면 하단 탭바 아래에 깔림. UI-15 Layout에서 그림)
 // 맞춤 추천 창(RC-14)도 여기서 그림 (열림 상태는 useUiStore의 recommendOpen, recommendSkipGate)
 // 본문 오른쪽에는 300px 칸(#page-side)이 있다: 화면(예: 대출 비교의 '비교할 상품 고르기')이 portal로 내용을 끼워 넣고, 칸이 비어 있으면 안 보인다. (1180 미만은 본문 아래)
-// TODO(LY-09, CHORONG-63 김채희): 상시 도우미 HelperPanel이 올라오면 #page-side 칸 안, 끼워 넣은 내용 아래에 그린다. (칸은 도우미가 열려 있거나 끼워 넣은 내용이 있을 때 보이게 바꾼다)
+// 상시 도우미 HelperPanel(LY-09)은 오른쪽 칸(SideColumn)에서 #page-side 아래에 그린다. 도우미가 보이거나 #page-side에 내용이 있을 때만 2열 (도우미가 접혀 있으면 본문 전체 폭)
 const Shell = styled.div`
   display: flex;
   flex-direction: column;
@@ -62,9 +63,9 @@ const Main = styled.main`
   @media (min-width: 768px) {
     width: min(100% - 64px, 1304px);
   }
-  /* 오른쪽 칸에 내용이 있을 때만 2열 (본문 + 300, 사이 간격 48) */
+  /* 오른쪽 칸에 보이는 것(끼워 넣은 내용 또는 도우미)이 있을 때만 2열 (본문 + 300, 사이 간격 48) */
   @media (min-width: 1180px) {
-    &:has(> aside:not(:empty)) {
+    &:has(> div > aside:not(:empty):not([hidden])) {
       grid-template-columns: minmax(0, 1fr) 300px;
       column-gap: 48px;
       align-items: start;
@@ -80,7 +81,19 @@ const Content = styled.div`
   min-width: 0;
 `
 
-// 본문 오른쪽 칸: 화면이 내용을 끼워 넣는 자리 (위: 화면 내용, 아래: 상시 도우미)
+// 본문 오른쪽 묶음: 위 #page-side(화면이 내용을 끼워 넣는 자리), 아래 상시 도우미
+// 1180px 이상에서는 본문 높이만큼 늘어나 도우미(sticky)가 스크롤을 따라다닐 수 있게 함
+const SideColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  @media (min-width: 1180px) {
+    align-self: stretch;
+  }
+`
+
+// 화면이 내용을 끼워 넣는 칸 (비어 있으면 안 보임)
 const Side = styled.aside`
   display: flex;
   flex-direction: column;
@@ -277,7 +290,10 @@ function Layout() {
         <Content>
           <Outlet />
         </Content>
-        <Side id="page-side" />
+        <SideColumn>
+          <Side id="page-side" />
+          <HelperPanel />
+        </SideColumn>
       </Main>
       <Footer />
       <MobileTabBar />
