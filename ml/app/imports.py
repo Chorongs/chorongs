@@ -12,7 +12,7 @@
       이 단계에서 loan_product는 바꾸지 않음. 반영은 publish.py
     - 진행 확인 (main.py GET /imports/{job_id}, GET /imports/latest): read_job, read_latest_job (가장 최근 작업, 화면을 다시 열었을 때)
       시작한 지 30분 넘은 RUNNING은 읽을 때 FAILED로 바꾸고 그 상태로 응답 (서버가 갱신 중에 꺼져 남은 작업이 다음 갱신을 막지 않게)
-      반영 등으로 표가 잠겨 있으면 기다리지 않고 이번 응답만 FAILED (DB는 다음에 읽을 때 바꿈)
+      다른 일(반영, 되돌리기, 늦게 끝나 결과를 저장하는 갱신 등)이 표나 그 작업 행을 잠그고 있으면 기다리지 않고 이번 응답만 FAILED (DB는 다음에 읽을 때 바꿈)
     - 항목 미리 보기 (main.py GET /imports/{job_id}/items/{item_id}): read_item (지금 값과 반영할 값)
     - 비교 구분: NEW 신규 / CHANGE 변경 / REMOVE 판매 종료 / REOPEN 다시 게시 (판매 종료 상품이 다시 옴) / CHECK 확인 필요 (반영 불가)
     - 비교하는 칸: 상품 내용 칸 (COMPARE_COLS) + 칩 (tags) + 구간 금리 (rates) + 금감원 공시월 (dcls_month)
@@ -104,7 +104,7 @@ SELECT_JOB = text("SELECT job_id, job_status, base_version, source_result, creat
                   "FROM import_job WHERE job_id = :job_id")
 # 멈춘 작업 1개를 FAILED로 (FAIL_STALE_JOBS에 작업 번호만 더함. 그사이 끝났으면 RUNNING이 아니라 안 바뀜)
 FAIL_STALE_JOB = text(FAIL_STALE_JOBS.text + " AND job_id = :job_id")
-# 그 작업 행을 기다리지 않고 잠금: 반영, 되돌리기 등이 표를 잠그고 있으면 바로 ORA-00054 (진행 확인이 몇 분씩 묶이지 않게)
+# 그 작업 행을 기다리지 않고 잠금: 반영, 되돌리기 등이 표를, 또는 다른 요청이 그 행을 잠그고 있으면 바로 ORA-00054 (진행 확인이 몇 분씩 묶이지 않게)
 LOCK_JOB_ROW = text("SELECT job_id FROM import_job WHERE job_id = :job_id FOR UPDATE NOWAIT")
 LATEST_JOB_ID = text("SELECT MAX(job_id) FROM import_job")    # 가장 최근 작업 (화면을 다시 열었을 때 이어서 보기)
 SELECT_ITEMS = text("SELECT item_id, diff_type, product_id, product_name, company_name, source, "
@@ -412,7 +412,7 @@ def read_latest_job(conn):
 
 
 def lock_job_row(conn, job_id):
-    """그 작업 행을 기다리지 않고 잠금 (같은 트랜잭션의 UPDATE 전). 다른 일이 표를 잠그고 있으면 False (ORA-00054)"""
+    """그 작업 행을 기다리지 않고 잠금 (같은 트랜잭션의 UPDATE 전). 다른 일이 표나 그 행을 잠그고 있으면 False (ORA-00054)"""
     try:
         conn.execute(LOCK_JOB_ROW, {"job_id": job_id})
         return True
@@ -426,13 +426,13 @@ def read_job(conn, job_id):
     """
         진행 상태 응답 (GET /imports/{job_id}). 없는 작업은 None. DONE 뒤 24시간 지났으면 EXPIRED로 보여 줌
         시작한 지 30분 넘은 RUNNING은 FAILED로 바꾼 뒤 다시 읽어 응답 (conn은 트랜잭션 안. 멈춘 작업일 때만 UPDATE)
-        반영 등으로 표가 잠겨 있으면 기다리지 않고 이번 응답만 FAILED (DB는 다음에 읽을 때 바꿈)
+        다른 일이 표나 그 작업 행을 잠그고 있으면 기다리지 않고 이번 응답만 FAILED (DB는 다음에 읽을 때 바꿈. 이때 끝난 시각은 비어 있음)
     """
     params = {"job_id": job_id, "hours": KEEP_HOURS, "minutes": STALE_MINUTES}
     job = conn.execute(SELECT_JOB, params).first()
     if job is None:
         return None
-    is_failed_now = False   # 멈춘 작업인데 표가 잠겨 DB는 아직 RUNNING
+    is_failed_now = False   # 멈춘 작업인데 잠겨 있어 DB는 아직 RUNNING
     if job.stale:
         if lock_job_row(conn, job_id):
             conn.execute(FAIL_STALE_JOB, {"job_id": job_id, "msg": STALE_MSG, "minutes": STALE_MINUTES})
