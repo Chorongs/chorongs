@@ -30,6 +30,7 @@ import { RetryStatus, StepHead } from './AdminList'
 // 이 단계는 사이트 안 바뀜. 매일 자동 수집 없음 (갱신 버튼으로만)
 // 현황은 AdminPage가 불러와 props로 (catalog, catalogStatus, onReloadCatalog). 메뉴 개수와 같은 응답 (CatalogResponseDTO)
 const POLL_MS = 1000
+const POLL_TIMEOUT_MS = 10 * 1000 // 진행 확인 요청 1번의 응답 제한 (DB만 읽어 보통 1초 안)
 const MAX_WAIT_MS = 15 * 60 * 1000 // 15분 (금감원 공시 API를 쪽마다 받아 2분 안팎 걸림. 외부 API가 느린 날을 생각해 넉넉히)
 const FAILED_TEXT = '갱신에 실패했어요. 다시 갱신해 주세요'
 // 불러올 갱신 결과가 없을 때: 사이트에 이미 게시한 버전(현황 currentVersion)과 헷갈리지 않게 둘을 나눠 알림
@@ -270,7 +271,8 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
 
   // 진행 확인 (API-33): 1초마다, 갱신 시작부터 MAX_WAIT_MS까지. 앞 요청이 안 끝났으면 그 번은 건너뜀
   //   기다리지 않기 중에 끝나면 ②에 넣지 않고 'ready' (버튼 옆에 [최신 상품 불러오기] 안내)
-  //   시간이 지나면 멈추고 다시 갱신 안내: 서버가 오래 멈춘 작업을 다음 갱신을 시작할 때 실패로 정리함 (그 전이면 '이미 갱신하는 중' 409)
+  //   시간이 지나면 멈추고 다시 갱신 안내 / 서버는 시작한 지 30분 넘은 RUNNING을 진행 확인 때 FAILED로 정리해 알려 줌 (아래 실패 글)
+  //   (데이터 서버가 갱신 중에 꺼져 RUNNING이 남아도 30분 뒤 [최신 상품 갱신하기]로 새로 갱신할 수 있음)
   useEffect(() => {
     if (!isPolling || jobId === null) return undefined
     // 제한 시간은 갱신 시작 시각부터 셈 ([기다리지 않기]로 진행 확인을 다시 시작해도 처음부터 세지 않게)
@@ -278,10 +280,16 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     let isWaiting = false
     // 서버에 한 번은 물어본 뒤에만 시간 초과로 멈춤 (화면을 열 때 이미 시간이 지난 작업도 그사이 끝났을 수 있음)
     let hasChecked = false
+    // 멈춘 뒤(시간 초과, 화면 떠남) 늦게 온 응답은 무시 (안내 글을 지우거나 상태를 바꾸지 않게)
+    let isStopped = false
+    const stop = () => {
+      isStopped = true
+      clearInterval(timer)
+    }
     const timer = setInterval(async () => {
       setSeconds(Math.max(0, Math.round((Date.now() - limitFrom) / 1000)))
       if (hasChecked && Date.now() - limitFrom > MAX_WAIT_MS) {
-        clearInterval(timer)
+        stop()
         setJobStatus('failed')
         setError('진행 확인 시간이 지났어요. 잠시 뒤 다시 갱신해 주세요')
         return
@@ -289,7 +297,9 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
       if (isWaiting) return
       isWaiting = true
       try {
-        const job = await adminApi.getImport(jobId)
+        // 응답 없는 요청에 묶이지 않게 시간 제한 (넘으면 실패로 끝나고 다음 번에 다시 물음)
+        const job = await adminApi.getImport(jobId, POLL_TIMEOUT_MS)
+        if (isStopped) return
         // 다시 응답하면 503 안내를 지움 (끝난 응답이면 아래에서 상태별 글을 다시 넣음)
         setError('')
         if (job?.jobStatus === 'RUNNING') return
@@ -315,15 +325,16 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
           setError(FAILED_TEXT)
         }
       } catch (err) {
+        if (isStopped) return
         // 401은 axiosInstance가 로그인 화면으로 보냄. 그 밖의 실패는 다음 번에 다시 확인 (데이터 서버가 꺼졌으면 안내를 띄운 채)
-        if (err.response?.status === 401) clearInterval(timer)
+        if (err.response?.status === 401) stop()
         else if (adminApi.isServiceDown(err)) setError(adminApi.SERVICE_DOWN_TEXT)
       } finally {
         isWaiting = false
         hasChecked = true
       }
     }, POLL_MS)
-    return () => clearInterval(timer)
+    return stop
   }, [isPolling, isDetached, jobId, startedAt, onDone])
 
   // [최신 상품 불러오기]: 갱신해 둔 최근 작업을 읽어 ②에 보여 줌 (외부 API 안 부름). 상태별 안내는 버튼 옆, 아래

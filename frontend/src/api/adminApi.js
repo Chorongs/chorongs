@@ -52,8 +52,9 @@ export async function postImport(sources) {
 }
 
 // API-33 갱신 진행, 비교 결과 → ImportStatusResponseDTO (jobId, jobStatus, baseVersion, createdAt, finishedAt, sourceResults, items)
-export async function getImport(jobId) {
-  const response = await api.get(`/api/admin/imports/${jobId}`)
+// timeoutMs (선택): 이 시간 안에 응답이 없으면 실패로 끝냄 (진행 확인이 응답 없는 요청에 묶이지 않게)
+export async function getImport(jobId, timeoutMs) {
+  const response = await api.get(`/api/admin/imports/${jobId}`, timeoutMs ? { timeout: timeoutMs } : undefined)
   return response.data.data
 }
 
