@@ -51,7 +51,7 @@ const NumberButton = styled.button.attrs({ type: 'button' })`
   color: ${({ $isCurrent }) => ($isCurrent ? 'var(--brand-text)' : 'var(--cocoa)')};
   font-family: var(--f-num);
   font-size: var(--fs-md);
-  font-weight: ${({ $isCurrent }) => ($isCurrent ? 800 : 400)};
+  font-weight: ${({ $isCurrent }) => ($isCurrent ? 800 : 500)};
   font-variant-numeric: tabular-nums;
   line-height: 1;
   cursor: pointer;

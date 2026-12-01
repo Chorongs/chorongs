@@ -129,6 +129,10 @@ const DialogText = styled.p`
   line-height: 1.6;
 `
 
+// 자동 로그아웃 알림창은 [확인]으로만 닫음 (Esc, 바깥 누르기로는 안 닫힘: 로그아웃된 이유를 꼭 읽게)
+// 컴포넌트 밖에 두어 Modal이 Esc를 받는 효과가 다시 그릴 때마다 새로 걸리지 않게
+const keepNoticeOpen = () => {}
+
 function AdminLoginPage() {
   const status = useAdminStore((state) => state.status)
   const check = useAdminStore((state) => state.check)
@@ -301,7 +305,7 @@ function AdminLoginPage() {
         <br />
         <Link to="/admin/join">관리자 가입 신청</Link>
       </JoinLink>
-      <Modal isOpen={Boolean(logoutNotice)} onClose={clearLogoutNotice} label="자동 로그아웃 안내" width={420} showClose={false}>
+      <Modal isOpen={Boolean(logoutNotice)} onClose={keepNoticeOpen} label="자동 로그아웃 안내" width={420} showClose={false}>
         <DialogTitle>로그아웃됐어요</DialogTitle>
         <DialogText>{logoutNotice}</DialogText>
         <DialogActions>
