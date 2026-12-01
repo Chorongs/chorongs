@@ -1,6 +1,6 @@
 // 필요 서류 고정 글 (HP-05 DocChecklist, LY-12 도우미 준비율이 같이 씀). 서버 요청 없음 (API-13)
 // 서류 목록과 발급처는 이 파일에만 둔다. 화면에는 글자로만 출력 (E1)
-// 체크 상태는 useDocStore가 브라우저에 저장하고, 서류 id(id)가 저장 키라 한 번 정하면 바꾸지 않는다.
+// 체크 상태는 useDocStore가 유형별로 따로 브라우저에 저장하고, 서류 id(id)가 저장 키라 한 번 정하면 바꾸지 않는다.
 
 // 발급처 외부 링크: 코드 안 고정 목록만 쓴다 (E9: 새 창 + rel="noopener noreferrer")
 export const DOC_ISSUERS = {
@@ -315,13 +315,57 @@ export function getSafeDocType(type) {
   return DOC_TYPES.includes(type) ? type : DOC_TYPE_DEFAULT
 }
 
+// 상품 상세 창에서 넘어올 때 처음 보여 줄 유형 (CM-07 → HP-05). 맞는 것이 없으면 null (마지막에 고른 유형 그대로)
+// 맞춤 추천 직업 코드 8개(JOB_OPTIONS) → 유형
+const JOB_DOC_TYPE = {
+  OFFICE: '직장인',
+  BIZ: '사업자',
+  FREELANCER: '프리랜서',
+  STUDENT: '학생/취준생',
+  PART_TIME: '알바/계약직',
+  HOMEMAKER: '주부/무소득',
+  NO_INCOME: '주부/무소득',
+  FARM: '농/어업인',
+}
+// 상품 찾기 지원 대상 칩 → 유형. 유형 하나로 정할 수 있는 칩만 (제한 없음, 저신용/서민 등은 직업을 알 수 없어 뺌)
+const TARGET_DOC_TYPE = { 직장인: '직장인', 사업자: '사업자', '청년/학생': '학생/취준생' }
+
+export function getDocTypeByJob(job) {
+  return Object.hasOwn(JOB_DOC_TYPE, job ?? '') ? JOB_DOC_TYPE[job] : null
+}
+
+// targets, purposes: 상품 찾기 주소의 target, purpose 값 목록. 지원 대상이 여러 유형이면 정하지 않음, 지원 대상으로 못 정하고 용도가 전월세면 '전월세'
+export function getDocTypeBySearch(targets, purposes) {
+  const matched = targets.filter((target) => Object.hasOwn(TARGET_DOC_TYPE, target))
+  const types = [...new Set(matched.map((target) => TARGET_DOC_TYPE[target]))]
+  if (types.length === 1) return types[0]
+  if (types.length === 0 && purposes.includes('전월세')) return '전월세'
+  return null
+}
+
 // 한 유형이 내는 서류 전체: 공통 서류 + 유형 서류
 export function getDocList(type) {
   return [...DOC_COMMON, ...DOC_BY_TYPE[getSafeDocType(type)]]
 }
 
+// 브라우저에서 읽은 체크 { 유형: { 서류 id: true } }에서 정해진 유형, 그 유형에 있는 서류 id만 남김
+// 예전 모양 { 서류 id: true }(유형 구분 없음)은 마지막에 고른 유형(docType)의 체크로 옮김
+export function sanitizeDocChecks(checks, docType) {
+  if (!checks || typeof checks !== 'object') return {}
+  const isOldShape = Object.values(checks).some((value) => value === true)
+  const source = isOldShape ? { [getSafeDocType(docType)]: checks } : checks
+  const result = {}
+  DOC_TYPES.forEach((type) => {
+    const ids = getDocList(type)
+      .map((doc) => doc.id)
+      .filter((id) => source[type]?.[id] === true)
+    if (ids.length > 0) result[type] = Object.fromEntries(ids.map((id) => [id, true]))
+  })
+  return result
+}
+
 // 준비 현황: { total 서류 수, done 체크한 수, percent 0~100 정수 }
-// checks에 남은 옛 서류 id는 세지 않는다. 서류가 0개여도 0으로 나누지 않는다.
+// checks: 그 유형의 체크 { 서류 id: true }. 남은 옛 서류 id는 세지 않는다. 서류가 0개여도 0으로 나누지 않는다.
 export function getDocProgress(type, checks) {
   const list = getDocList(type)
   const done = list.filter((doc) => checks?.[doc.id] === true).length

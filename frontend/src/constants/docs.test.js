@@ -7,8 +7,12 @@ import {
   getDocCheer,
   getDocList,
   getDocProgress,
+  getDocTypeByJob,
+  getDocTypeBySearch,
   getSafeDocType,
+  sanitizeDocChecks,
 } from './docs'
+import { JOB_OPTIONS } from './options'
 
 describe('getSafeDocType', () => {
   it('정해진 유형이 아니면 기본값 직장인을 쓴다', () => {
@@ -96,5 +100,74 @@ describe('getDocCheer', () => {
       '벌써 절반 넘게 왔어요',
       '차곡차곡 잘 쌓이고 있어요',
     ])
+  })
+})
+
+describe('getDocTypeByJob', () => {
+  it('추천 직업 8개는 모두 서류 유형이 있다', () => {
+    // Given
+    const jobs = JOB_OPTIONS.map((job) => job.value)
+    // When
+    const result = jobs.map(getDocTypeByJob)
+    // Then
+    expect(result.every((type) => DOC_TYPES.includes(type))).toBe(true)
+  })
+
+  it('알바/계약직은 알바/계약직, 모르는 값은 null', () => {
+    // Given
+    const jobs = ['PART_TIME', undefined, 'toString']
+    // When
+    const result = jobs.map(getDocTypeByJob)
+    // Then
+    expect(result).toEqual(['알바/계약직', null, null])
+  })
+})
+
+describe('getDocTypeBySearch', () => {
+  it('청년/학생 지원 대상은 학생/취준생 유형이다', () => {
+    // Given
+    const targets = ['청년/학생']
+    // When
+    const result = getDocTypeBySearch(targets, [''])
+    // Then
+    expect(result).toBe('학생/취준생')
+  })
+
+  it('지원 대상이 없고 용도가 전월세면 전월세 유형이다', () => {
+    // Given
+    const purposes = ['전월세']
+    // When
+    const result = getDocTypeBySearch([''], purposes)
+    // Then
+    expect(result).toBe('전월세')
+  })
+
+  it('유형 하나로 정할 수 없으면 null', () => {
+    // Given 두 유형, 직업을 알 수 없는 칩, 빈 값
+    const cases = [['직장인', '사업자'], ['제한 없음'], ['']]
+    // When
+    const result = cases.map((targets) => getDocTypeBySearch(targets, ['']))
+    // Then
+    expect(result).toEqual([null, null, null])
+  })
+})
+
+describe('sanitizeDocChecks', () => {
+  it('유형별 체크에서 정해진 유형, 그 유형의 서류만 남긴다', () => {
+    // Given
+    const checks = { 직장인: { 'common-id': true, 'old-id': true }, 외계인: { 'common-id': true }, 사업자: { 'common-id': 'yes' } }
+    // When
+    const result = sanitizeDocChecks(checks, '직장인')
+    // Then
+    expect(result).toEqual({ 직장인: { 'common-id': true } })
+  })
+
+  it('예전 모양은 마지막에 고른 유형의 체크로 옮긴다', () => {
+    // Given 유형 구분 없이 저장된 체크
+    const checks = { 'common-id': true }
+    // When
+    const result = sanitizeDocChecks(checks, '사업자')
+    // Then
+    expect(result).toEqual({ 사업자: { 'common-id': true } })
   })
 })

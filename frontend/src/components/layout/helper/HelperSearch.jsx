@@ -127,7 +127,7 @@ function HelperSearch({ keyword, onKeywordChange, terms = [], isReady, inputRef 
           자주 찾는 말:{' '}
           {SUGGESTED_WORDS.map((suggested, index) => (
             <span key={suggested}>
-              {index > 0 && ' · '}
+              {index > 0 && ', '}
               <WordButton onClick={() => onKeywordChange(suggested)}>{suggested}</WordButton>
             </span>
           ))}

@@ -80,7 +80,7 @@ const Alert = styled.div`
 function HelperLinks() {
   const docType = useDocStore((state) => state.docType)
   const checks = useDocStore((state) => state.checks)
-  const { percent } = getDocProgress(docType, checks)
+  const { percent } = getDocProgress(docType, checks[docType])
 
   return (
     <>

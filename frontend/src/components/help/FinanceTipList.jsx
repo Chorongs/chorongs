@@ -9,14 +9,14 @@ import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import SearchField from '../ui/SearchField'
 
-// HP-08 금융 TIP (SCR-15, /help/tips?open=, 시안 #h-tips): 검색칸 / 키워드 칩(+개수) / 'N개' / 제목 + 요약 + 태그 → 누르면 자세히
-// 목록은 한 번 받아 두고 화면에서 거름 (API-12). 칩은 분류 필터 (검색창에 넣지 않음), 태그 = 서버 keywords
+// HP-08 금융 TIP (SCR-15, /help/tips?open=, 시안 #h-tips): 검색칸 / 분류 칩(+개수) / 'N개' / 제목 + 요약 + 태그 + 펼침 화살표 → 누르면 자세히
+// 목록은 한 번 받아 두고 화면에서 거름 (API-12). 칩은 용어 사전과 같은 분류(category) 필터 (검색창에 넣지 않음), 태그 = 서버 keywords
 // 검색어가 자세히에만 있으면 펼쳐서 보여 줌
 // ?open={번호}: 엑셀 번호(helpNo, DB마다 같음)의 TIP을 펼치고 화면 가운데로. 없는 번호면 아무것도 안 함
-// 0건이면 다른 키워드 칩 4개
+// 0건이면 다른 분류 칩 4개
 // 서버 글은 글자로만 출력, 자세히의 줄바꿈은 그대로 (E1, white-space: pre-line)
 const ALL = '전체'
-const KEYWORDS = ['금리', '수수료', '상환', '계약', '불법/사기', '연체']
+const CATEGORIES = ['금리', '상환', '심사/규제', '기관/상품', '생활 금융']
 const SUGGEST_COUNT = 4
 
 const Head = styled.div`
@@ -78,9 +78,6 @@ const TipButton = styled.button.attrs({ type: 'button' })`
   &:hover {
     background: var(--brand-soft);
   }
-  @media (max-width: 899px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
 `
 
 const TipText = styled.span`
@@ -97,6 +94,33 @@ const TipText = styled.span`
     color: var(--cocoa);
     font-size: var(--fs-md);
   }
+  @media (max-width: 899px) {
+    grid-area: 1 / 1;
+  }
+`
+
+// 오른쪽: 태그 + 펼침 화살표. 좁은 화면에서는 묶음을 풀어(display: contents) 화살표는 제목 오른쪽, 태그는 글 아래에
+const TipSide = styled.span`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  @media (max-width: 899px) {
+    display: contents;
+  }
+`
+
+// 자주 묻는 질문과 같은 모양의 펼침 화살표
+const Arrow = styled.span`
+  display: flex;
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--t-pop);
+  transform: rotate(${({ $isOpen }) => ($isOpen ? '180deg' : '0deg')});
+  @media (max-width: 899px) {
+    grid-area: 1 / 2;
+    align-self: start;
+  }
 `
 
 const TipTags = styled.span`
@@ -105,6 +129,7 @@ const TipTags = styled.span`
   justify-content: flex-end;
   gap: 4px;
   @media (max-width: 899px) {
+    grid-area: 2 / 1;
     justify-content: flex-start;
   }
 `
@@ -128,8 +153,6 @@ const Suggest = styled.div`
 const StateBox = styled.div`
   margin-top: 20px;
 `
-
-const hasKeyword = (tip, name) => (tip.keywords ?? []).includes(name)
 
 function FinanceTipList() {
   const [searchParams] = useSearchParams()
@@ -182,11 +205,11 @@ function FinanceTipList() {
   const includesWord = (text) => String(text ?? '').toLowerCase().includes(lower)
   const shown = result.tips.filter(
     (tip) =>
-      (category === ALL || hasKeyword(tip, category)) &&
+      (category === ALL || tip.category === category) &&
       (!word || includesWord(`${tip.title} ${tip.summary} ${tip.content}`)),
   )
-  const chipOptions = [ALL, ...KEYWORDS].map((name) => {
-    const count = name === ALL ? result.tips.length : result.tips.filter((tip) => hasKeyword(tip, name)).length
+  const chipOptions = [ALL, ...CATEGORIES].map((name) => {
+    const count = name === ALL ? result.tips.length : result.tips.filter((tip) => tip.category === name).length
     return { value: name, label: `${name} ${count}` }
   })
 
@@ -213,9 +236,9 @@ function FinanceTipList() {
         {shown.length === 0 ? (
           <EmptyBox>
             <Icon name="search" />
-            {word ? `‘${word}’가 들어간 팁이 없어요.` : '이 키워드의 팁이 아직 없어요.'} 이런 키워드는 어때요?
+            {word ? `‘${word}’가 들어간 팁이 없어요.` : '이 분류의 팁이 아직 없어요.'} 이런 분류는 어때요?
             <Suggest>
-              {KEYWORDS.filter((name) => name !== category)
+              {CATEGORIES.filter((name) => name !== category)
                 .slice(0, SUGGEST_COUNT)
                 .map((name) => (
                   <Chip key={name} $size="sm" onClick={() => handleSuggest(name)}>
@@ -252,11 +275,16 @@ function FinanceTipList() {
                         <Highlight text={tip.summary} keyword={word} />
                       </span>
                     </TipText>
-                    <TipTags>
-                      {(tip.keywords ?? []).map((name) => (
-                        <Tag key={name}>{name}</Tag>
-                      ))}
-                    </TipTags>
+                    <TipSide>
+                      <TipTags>
+                        {(tip.keywords ?? []).map((name) => (
+                          <Tag key={name}>{name}</Tag>
+                        ))}
+                      </TipTags>
+                      <Arrow $isOpen={isOpen}>
+                        <Icon name="chevron_down" />
+                      </Arrow>
+                    </TipSide>
                   </TipButton>
                   <Detail id={bodyId} hidden={!isOpen}>
                     <Highlight text={tip.content} keyword={word} />
@@ -274,13 +302,13 @@ function FinanceTipList() {
     <div>
       <Head>
         <h2>금융 TIP</h2>
-        <p>대출을 알아볼 때 알아두면 손해 보지 않는 내용이에요. 궁금한 단어를 검색하거나 키워드를 눌러 보세요.</p>
+        <p>대출을 알아볼 때 알아두면 손해 보지 않는 내용이에요. 궁금한 단어를 검색하거나 분류를 눌러 보세요.</p>
       </Head>
       <Tools>
         <SearchBox>
           <SearchField value={keyword} onChange={handleKeywordChange} placeholder="팁 검색 (예: 수수료, 연체)" label="팁 검색" />
         </SearchBox>
-        <ChipGroup label="키워드" size="sm" options={chipOptions} value={category} onChange={setCategory} />
+        <ChipGroup label="분류" size="sm" options={chipOptions} value={category} onChange={setCategory} />
       </Tools>
       {renderList()}
     </div>

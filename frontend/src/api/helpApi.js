@@ -1,8 +1,7 @@
 import api from './axiosInstance'
 
-// 도움말 (API-10~12, 43). 본문 { success, data }의 data만 꺼내 돌려준다. 204는 본문이 없어 돌려주는 값이 없다.
+// 도움말 (API-10~12, 40, 42, 43). 본문 { success, data }의 data만 꺼내 돌려준다. 204는 본문이 없어 돌려주는 값이 없다.
 // 목록 한 줄(HelpContentResponseDTO): helpId, helpNo, category, title, content, keywords, summary, openCount (종류에 따라 빈 칸은 null)
-// TODO(API-40, 42, CHORONG-63 김채희): 질문 남기기(postQuestion), 도움말 평가(postFeedback)는 2차 화면을 만들 때 추가
 
 // API-10 용어 목록
 export async function getTerms() {
@@ -25,6 +24,16 @@ export async function postFaqOpen(helpId) {
 export async function getTips() {
   const response = await api.get('/api/help/tips')
   return response.data.data
+}
+
+// API-40 의견 남기기 (content 4~300자, 201)
+export async function postQuestion(content) {
+  await api.post('/api/help/questions', { content })
+}
+
+// API-42 도움말 평가. type 'FAQ' | 'TERM' | 'TIP', targetKey = helpId, vote 'UP' | 'DOWN', cancel true면 취소
+export async function postFeedback({ type, targetKey, vote, cancel }) {
+  await api.post('/api/help/feedback', { type, targetKey, vote, cancel })
 }
 
 // API-43 용어 추가 요청 (word 30자까지)

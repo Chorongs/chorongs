@@ -3,17 +3,20 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import { getFaqs, postFaqOpen } from '../../api/helpApi'
 import { Button, EmptyBox } from '../../styles/common'
+import FeedbackButtons from '../common/FeedbackButtons'
 import Highlight from '../ui/Highlight'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import SearchField from '../ui/SearchField'
+import FaqAskBox from './FaqAskBox'
 
 // HP-02 자주 묻는 질문 (SCR-11, /help/faq, 시안 #h-faq): 검색칸 / 많이 묻는 질문 TOP 3 / 분류 → 질문 → 답
 // 목록은 한 번 받아 두고 화면에서 거름 (API-11). 질문을 펼치면 연 횟수 +1 (실패해도 화면에는 안 보임)
 // 검색하면 분류 없이 결과만, 검색어 강조. 첫 결과(결과가 3개 이하면 모두)는 펼쳐 보여 줌 (시안, 이때는 횟수를 올리지 않음)
 // 답은 서버 글을 글자로만 출력하고 줄바꿈은 그대로 (E1, white-space: pre-line)
 // 펼치기에 '열 때 횟수 올리기'가 필요해서 UI-14 Accordion 대신 이 파일에서 만듦
-// TODO(HP-03, API-40, CM-19, API-42, CHORONG-63 김채희, 2차): 평가 버튼과 질문 남기기 칸. 붙이면 0건 문구에 '질문 남기기' 안내를 더함
+// 답 옆에 평가 버튼 FeedbackButtons (CM-19, 자리와 모양은 시안, 좁으면 답 아래 오른쪽 끝)
+// 목록 아래에 의견 남기기 칸 FaqAskBox (HP-03). 검색 결과가 없으면 아래에 의견을 남기라고 안내
 const CATEGORY_ORDER = ['사이트 이용', '대출 상식', '신용/금리']
 const TOP_COUNT = 3
 
@@ -194,11 +197,18 @@ const Category = styled.small`
 `
 
 const Answer = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 28px;
   padding: 0 4px 22px 30px;
   color: var(--ink-2);
   line-height: 1.75;
+  &[hidden] {
+    display: none;
+  }
   p {
-    max-width: 68ch;
     white-space: pre-line;
   }
   a {
@@ -207,6 +217,18 @@ const Answer = styled.div`
   @media (max-width: 899px) {
     padding-left: 4px;
   }
+`
+
+const AnswerText = styled.div`
+  flex: 1 1 360px;
+  max-width: 68ch;
+`
+
+const AnswerFeedback = styled(FeedbackButtons)`
+  margin-left: auto;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--r-sm);
+  background: var(--mist);
 `
 
 // 분류 순서는 명세서 순서, 목록에 없는 분류는 뒤에 붙임
@@ -307,15 +329,18 @@ function FaqList() {
           </Arrow>
         </Question>
         <Answer id={bodyId} hidden={!isOpen}>
-          <p>
-            <Highlight text={faq.content} keyword={word} />
-          </p>
-          {CALC_LINKS[faq.helpNo] && (
-            <Button as={Link} to={CALC_LINKS[faq.helpNo]} $variant="outline" $size="sm">
-              계산기로 가기
-              <Icon name="arrow" size={13} />
-            </Button>
-          )}
+          <AnswerText>
+            <p>
+              <Highlight text={faq.content} keyword={word} />
+            </p>
+            {CALC_LINKS[faq.helpNo] && (
+              <Button as={Link} to={CALC_LINKS[faq.helpNo]} $variant="outline" $size="sm">
+                계산기로 가기
+                <Icon name="arrow" size={13} />
+              </Button>
+            )}
+          </AnswerText>
+          <AnswerFeedback type="FAQ" targetKey={faq.helpId} downText="더 좋은 답변으로 고칠게요" />
         </Answer>
       </Item>
     )
@@ -338,7 +363,7 @@ function FaqList() {
       if (found.length === 0) {
         return (
           <EmptyBox>
-            <Icon name="search" />‘{word}’가 들어간 질문이 없어요.
+            <Icon name="search" />‘{word}’가 들어간 질문이 없어요. 아래에 의견을 남겨 주세요.
           </EmptyBox>
         )
       }
@@ -404,6 +429,7 @@ function FaqList() {
         />
       </SearchBox>
       {renderList()}
+      <FaqAskBox />
     </div>
   )
 }

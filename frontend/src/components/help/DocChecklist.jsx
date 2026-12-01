@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import {
   DOC_BY_TYPE,
@@ -18,7 +19,8 @@ import Icon from '../ui/Icon'
 
 // HP-05 필요 서류 체크리스트 (SCR-13, /help/docs): 서버 요청 없음 (서류 목록은 constants/docs.js, 체크는 useDocStore)
 // 보이는 것: 유효기간 팁 / 준비 진행(벽돌 + 응원 문구 + [서류에 맞는 상품 찾기]) / 유형 칩 / 체크 목록 + 발급처 / 서류 설명
-// 체크, 유형을 바꾸면 바로 브라우저(localStorage)에 저장되고 도우미 준비율에도 반영된다.
+// 체크, 유형을 바꾸면 바로 브라우저(localStorage)에 저장되고 도우미 준비율에도 반영된다. 체크는 유형별로 따로 (공통 서류 포함)
+// 상품 상세 창의 [필요 서류 보기]가 유형(location.state.docType)을 넘기면 그 유형으로 열림
 // 다 채웠을 때만 보이는 [서류에 맞는 상품 찾기]: 유형별 필터(DOC_SEARCH_FILTER)를 걸고 /search로 이동 + 알림
 // 발급처 외부 링크는 코드 안 고정 목록(DOC_ISSUERS)만, 새 창 + rel="noopener noreferrer" (E9)
 const Head = styled.div`
@@ -243,6 +245,8 @@ function DocColumn({ title, docs, checks, onToggle }) {
 
 function DocChecklist() {
   const navigate = useNavigate()
+  const { pathname, state: linkState } = useLocation()
+  const linkedType = linkState?.docType
   const storedType = useDocStore((state) => state.docType)
   const checks = useDocStore((state) => state.checks)
   const toggle = useDocStore((state) => state.toggle)
@@ -251,9 +255,17 @@ function DocChecklist() {
 
   // 유형은 정해진 목록만 (아니면 직장인)
   const docType = getSafeDocType(storedType)
+  const typeChecks = checks[docType] ?? {}
   const typeDocs = DOC_BY_TYPE[docType]
-  const { total, done } = getDocProgress(docType, checks)
+  const { total, done } = getDocProgress(docType, typeChecks)
   const isDone = total > 0 && done === total
+
+  // 넘겨받은 유형은 한 번만 적용 (state를 비워서 새로고침 때 사용자가 바꾼 유형을 덮지 않음)
+  useEffect(() => {
+    if (!DOC_TYPES.includes(linkedType)) return
+    setType(linkedType)
+    navigate(pathname, { replace: true, state: null })
+  }, [linkedType, pathname, navigate, setType])
 
   // 전부 체크했을 때만 보이는 [서류에 맞는 상품 찾기]: 유형별 필터를 걸고 /search로 이동 + 알림
   const handleFind = () => {
@@ -300,8 +312,8 @@ function DocChecklist() {
       </TypeChips>
 
       <Columns>
-        <DocColumn title="공통 서류" docs={DOC_COMMON} checks={checks} onToggle={toggle} />
-        <DocColumn title={`${docType} 서류`} docs={typeDocs} checks={checks} onToggle={toggle} />
+        <DocColumn title="공통 서류" docs={DOC_COMMON} checks={typeChecks} onToggle={toggle} />
+        <DocColumn title={`${docType} 서류`} docs={typeDocs} checks={typeChecks} onToggle={toggle} />
       </Columns>
 
       <Description>

@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import { getTerms, postTermRequest } from '../../api/helpApi'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, InlineError, Tag } from '../../styles/common'
+import FeedbackButtons from '../common/FeedbackButtons'
 import ChipGroup from '../ui/ChipGroup'
 import Highlight from '../ui/Highlight'
 import LoadingText from '../ui/LoadingText'
@@ -13,7 +14,8 @@ import SearchField from '../ui/SearchField'
 // 관련 단어 = 서버 keywords (적은 순서대로). 누르면 분류 '전체' + 검색창에 그 단어
 // 검색 결과가 없으면 [이 단어 추가 요청하기] (API-43, 30자까지, 보내는 중과 보낸 뒤에는 잠금)
 // 서버 글은 글자로만 출력, 설명의 줄바꿈은 그대로 (E1, white-space: pre-line)
-// TODO(CM-19, API-42, CHORONG-63 김채희, 2차): '도움이 됐나요' 평가 버튼
+// 카드 아래 칸에 관련 단어와 평가 버튼 FeedbackButtons (CM-19)
+// TODO(CM-19, API-42, CHORONG-62 장재영): 목록 맨 아래 '용어 사전 전체' 평가는 서버가 helpId가 있는 글만 받아 아직 안 만듦
 // API-53 못 찾은 용어 수집은 3차 (서버에 없음)
 const ALL = '전체'
 const CATEGORY_OPTIONS = [ALL, '금리', '상환', '심사/규제', '기관/상품', '생활 금융'].map((name) => ({
@@ -90,6 +92,9 @@ const CardTitle = styled.div`
 `
 
 const Related = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin-top: auto;
   padding: 12px 16px;
   border-radius: var(--r-sm);
@@ -253,17 +258,20 @@ function TermDictionary() {
               <p>
                 <Highlight text={term.content} keyword={word} />
               </p>
-              {related.length > 0 && (
-                <Related>
-                  관련 단어:{' '}
-                  {related.map((name, index) => (
-                    <span key={name}>
-                      {index > 0 && ' · '}
-                      <WordButton onClick={() => handleRelated(name)}>{name}</WordButton>
-                    </span>
-                  ))}
-                </Related>
-              )}
+              <Related>
+                {related.length > 0 && (
+                  <div>
+                    관련 단어:{' '}
+                    {related.map((name, index) => (
+                      <span key={name}>
+                        {index > 0 && ', '}
+                        <WordButton onClick={() => handleRelated(name)}>{name}</WordButton>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <FeedbackButtons type="TERM" targetKey={term.helpId} />
+              </Related>
             </Card>
           )
         })}

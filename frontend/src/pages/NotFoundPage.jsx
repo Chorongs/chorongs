@@ -9,7 +9,6 @@ import { Button } from '../styles/common'
 //   그 화면 Route가 App.jsx(LY-01)에 생기면 목록에서 그 줄을 지움 (LY-16)
 const PREPARING_PATHS = [
   '/diagnosis/habit', // 소비 습관 분석
-  '/help', // 도움말
 ]
 
 const isPreparingPath = (pathname) =>
