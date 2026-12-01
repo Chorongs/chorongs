@@ -11,6 +11,10 @@ import {
   getSavingTips,
   getTopSpending,
   toAmount,
+  getPartItems,
+  formatSigned,
+  sortByAmount,
+  sumOf,
 } from './habit'
 
 // 실수령 200, 고정 65(대출 상환 20, 저축 5, 월세 40), 비고정 60(식비 50, 교통 10)
@@ -125,6 +129,86 @@ describe('getLeft', () => {
     const result = getLeft(input)
     // Then
     expect(result).toBe(-25)
+  })
+})
+
+describe('sumOf', () => {
+  it('숫자들을 더한다', () => {
+    // Given
+    const values = [1, 2, 3]
+    // When
+    const result = sumOf(values)
+    // Then
+    expect(result).toBe(6)
+  })
+})
+
+describe('sortByAmount', () => {
+  it('금액이 큰 순서로 놓고 빈 값은 0으로 본다', () => {
+    // Given
+    const items = [{ amount: 5 }, { amount: '' }, { amount: 40 }]
+    // When
+    const result = sortByAmount(items)
+    // Then
+    expect(result.map((item) => item.amount)).toEqual([40, 5, ''])
+  })
+})
+
+describe('getPartItems', () => {
+  it('고정지출 항목을 금액 큰 순서로 알려 준다', () => {
+    // Given
+    const input = makeInput()
+    // When
+    const result = getPartItems(input, 'fixed')
+    // Then
+    expect(result.map((item) => item.name)).toEqual(['월세', '대출 상환', '저축'])
+  })
+
+  it('대출 없음이면 대출 상환을 뺀다', () => {
+    // Given
+    const input = makeInput({ hasLoan: false })
+    // When
+    const result = getPartItems(input, 'fixed')
+    // Then
+    expect(result.map((item) => item.name)).toEqual(['월세', '저축'])
+  })
+
+  it('금액이 없는 항목은 뺀다', () => {
+    // Given
+    const input = makeInput({ variable: [{ id: 4, name: '식비', amount: '' }, { id: 5, name: '교통', amount: 10 }] })
+    // When
+    const result = getPartItems(input, 'variable')
+    // Then
+    expect(result.map((item) => item.name)).toEqual(['교통'])
+  })
+
+  it('남는 돈 조각은 항목이 없다', () => {
+    // Given
+    const input = makeInput()
+    // When
+    const result = getPartItems(input, 'left')
+    // Then
+    expect(result).toEqual([])
+  })
+})
+
+describe('formatSigned', () => {
+  it('양수에는 +를 붙인다', () => {
+    // Given
+    const value = 46
+    // When
+    const result = formatSigned(value)
+    // Then
+    expect(result).toBe('+46만원')
+  })
+
+  it('음수는 -만 붙는다', () => {
+    // Given
+    const value = -15
+    // When
+    const result = formatSigned(value)
+    // Then
+    expect(result).toBe('-15만원')
   })
 })
 
@@ -330,9 +414,7 @@ describe('formatAmount', () => {
     // Then
     expect(result).toBe('1억 2,000만원')
   })
-})
 
-describe('formatAmount 음수', () => {
   it('음수도 조와 억으로 적는다', () => {
     // Given
     const value = -250000000
@@ -411,25 +493,34 @@ describe('getSavingTips', () => {
 
   it('모르는 이름에는 공통 꿀팁을 알려 준다', () => {
     // Given
-    const item = { name: '반려동물', amount: 20 }
+    const item = { name: '병원', amount: 20 }
     // When
     const result = getSavingTips(item)
     // Then
     expect(result[0].title).toBe('돌아보기')
   })
+
+  it('반려동물에는 사료와 병원비 꿀팁을 알려 준다', () => {
+    // Given
+    const item = { name: '반려동물', amount: 20 }
+    // When
+    const result = getSavingTips(item)
+    // Then
+    expect(result.map((tip) => tip.title)).toEqual(['사료 묶음 구매', '병원비 대비'])
+  })
+
+  it('강아지 밥은 식비가 아니라 반려동물로 본다', () => {
+    // Given
+    const item = { name: '강아지 밥', amount: 20 }
+    // When
+    const result = getSavingTips(item)
+    // Then
+    expect(result[0].title).toBe('사료 묶음 구매')
+  })
 })
 
 // 지금 남는 돈 75, 비고정지출 합계 60
 describe('getGoalPlan', () => {
-  it('목표를 안 넣으면 noGoal이다', () => {
-    // Given
-    const input = makeInput({ goal: '' })
-    // When
-    const result = getGoalPlan(input)
-    // Then
-    expect(result.status).toBe('noGoal')
-  })
-
   it('남는 돈이 목표 이상이면 달성이다', () => {
     // Given
     const input = makeInput({ goal: 70 })

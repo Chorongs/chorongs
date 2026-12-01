@@ -15,7 +15,13 @@ const TOP_SPENDING_COUNT = 2
 // 빈 값, 숫자 아님, 음수는 0
 export const toAmount = (value) => Math.max(0, Number(value) || 0)
 
-const sumAmounts = (items) => items.reduce((total, item) => total + toAmount(item.amount), 0)
+// 숫자들의 합
+export const sumOf = (values) => values.reduce((total, value) => total + value, 0)
+
+const sumAmounts = (items) => sumOf(items.map((item) => toAmount(item.amount)))
+
+// 금액 큰 순서로 놓은 새 목록 (같으면 원래 순서)
+export const sortByAmount = (items) => [...items].sort((a, b) => toAmount(b.amount) - toAmount(a.amount))
 
 // 화면과 계산에 쓰는 고정지출: 대출 없음이면 '대출 상환' 줄을 뺌
 export const getFixedItems = (input) =>
@@ -41,13 +47,18 @@ export const capInput = (input) => ({
   variable: capItems(input.variable),
 })
 
+// 원 그래프 조각('fixed', 'variable')에 들어 있는 항목: 금액이 있는 것만 큰 순서. 다른 조각(남는 돈)은 빈 목록
+export const getPartItems = (input, key) => {
+  const items = { fixed: getFixedItems(input), variable: input.variable }[key] ?? []
+  return sortByAmount(items).filter((item) => toAmount(item.amount) > 0)
+}
+
 // 많이 쓰는 곳: 비고정지출에서 큰 2개. 고정지출은 바로 줄이기 어려워 넣지 않음
 // [{ id, name, amount }]
 export const getTopSpending = (input) =>
-  input.variable
+  sortByAmount(input.variable)
     .map((item) => ({ id: item.id, name: item.name, amount: toAmount(item.amount) }))
     .filter((item) => item.amount > 0)
-    .sort((a, b) => b.amount - a.amount)
     .slice(0, TOP_SPENDING_COUNT)
 
 // 비율(%): 정수로 반올림. 금액이 있는데 0%가 되면 소수 한 자리로 (가장 작게 0.1)
@@ -59,7 +70,7 @@ const toPercent = (amount, income) => {
 
 // 반올림 때문에 비율의 합이 100에서 어긋나면 가장 큰 조각에서 맞춤 (소수 한 자리까지)
 const fitTo100 = (parts) => {
-  const gap = 100 - parts.reduce((total, part) => total + part.percent, 0)
+  const gap = 100 - sumOf(parts.map((part) => part.percent))
   const largest = parts.reduce((best, part) => (part.amount > best.amount ? part : best), parts[0])
   const fit = (percent) => Math.round((percent + gap) * 10) / 10
   return parts.map((part) => (part === largest ? { ...part, percent: fit(part.percent) } : part))
@@ -82,7 +93,7 @@ export const getBreakdown = (input) => {
     { key: 'variable', label: '비고정지출', amount: variable },
     { key: 'left', label: '남는 돈', amount: Math.max(left, 0) },
   ].filter((part) => part.amount > 0)
-  const total = used.reduce((sum, part) => sum + part.amount, 0)
+  const total = sumOf(used.map((part) => part.amount))
   const shares = used.length
     ? fitTo100(used.map((part) => ({ ...part, percent: toPercent(part.amount, total) })))
     : []
@@ -116,10 +127,19 @@ export const getAxis = (maxAmount) => {
   return { max: step * count, ticks: Array.from({ length: count + 1 }, (_, index) => index * step) }
 }
 
-// 많이 쓰는 곳 항목마다 보여 주는 절약 꿀팁 카드. 항목 이름에 든 낱말로 종류를 고름 (위에서부터 먼저 맞는 것)
+// 막대에서 고른 비고정지출 항목에 보여 주는 절약 꿀팁 카드. 항목 이름에 든 낱말로 종류를 고름 (위에서부터 먼저 맞는 것)
 // 카드 모양: title(작은 제목), value(큰 글), text(설명 한 줄). tone 'good'은 아끼는 금액
-// 금액 예시는 한 번에 얼마인지 가정한 값이라 설명에 가정을 같이 적음. needs(만원)보다 적게 쓰면 그 카드는 뺌
+// 금액 예시는 가정한 값 (커피 1잔 5천원, 배달 1번 2만원, 택시 1번 1만원, 구독 1개 1만원). 문장에는 가정을 다 적지 않음
+// needs(만원)보다 적게 쓰면 그 카드는 뺌
 const SAVING_TIPS = [
+  // '강아지 밥'이 식비로 잡히지 않게 맨 앞에 둠
+  {
+    words: ['반려', '강아지', '고양이', '애견', '애묘', '펫', '사료','애완'],
+    tips: [
+      { title: '사료 묶음 구매', value: '큰 봉지로', text: '먹는 양에 맞는 큰 봉지가 더 저렴할 때가 많아요' },
+      { title: '병원비 대비', value: '미리 모으기', text: '매달 조금씩 모아 두면 갑작스런 병원비가 덜 부담돼요' },
+    ],
+  },
   {
     words: ['커피', '카페'],
     tips: [
@@ -161,11 +181,9 @@ export const getSavingTips = (item) => {
 }
 
 // 목표까지 얼마 남았는지. 어디서 아낄지는 정해 주지 않고 사용자가 고름
-// status: noGoal, noIncome, met(달성), need(아끼면 달성), short(비고정지출을 다 아껴도 모자람)
+// status: met(달성), need(아끼면 달성), short(비고정지출을 다 아껴도 모자람)
+// 화면은 목표와 월 실수령액이 있을 때만 결과를 보여 줌
 export const getGoalPlan = (input) => {
-  if (input.goal === '' || input.goal === null || input.goal === undefined) return { status: 'noGoal' }
-  if (toAmount(input.income) === 0) return { status: 'noIncome' }
-
   const goal = toAmount(input.goal)
   const left = getLeft(input)
   if (left >= goal) return { status: 'met', goal, margin: left - goal }
@@ -184,15 +202,14 @@ export const formatAmount = (value) => {
   return rest === 0 ? `${jo}원` : `${jo} ${formatMoney(rest)}`
 }
 
+// 늘고 주는 것을 보여 줄 때의 금액 글: 양수에 '+'를 붙임 ('+46만원', '-15만원', '0만원')
+export const formatSigned = (value) => (value > 0 ? `+${formatAmount(value)}` : formatAmount(value))
+
 const marginText = (margin) => (margin > 0 ? `${formatAmount(margin)} 여유가 있어요` : '목표에 딱 맞아요')
 
 // 목표까지 가는 방법을 화면 글로: { title: 큰 한 문장, note: 아래 작은 글, tone: 'good' | 'warn' | 'plain' }
 export const getGoalMessage = (plan) => {
   switch (plan.status) {
-    case 'noGoal':
-      return { title: '목표 남는 돈을 넣으면 얼마를 더 아껴야 하는지 알려 드려요', note: '', tone: 'plain' }
-    case 'noIncome':
-      return { title: '월 실수령액을 넣으면 목표까지 얼마 남았는지 알려 드려요', note: '', tone: 'plain' }
     case 'met':
       return { title: '목표를 달성했어요 🎉', note: `줄이지 않아도 돼요. ${marginText(plan.margin)}`, tone: 'good' }
     case 'need':

@@ -1,6 +1,6 @@
 import styled from 'styled-components'
 import { formatNumber } from '../../utils/format'
-import { formatAmount, getAxis, toAmount } from '../../utils/habit'
+import { formatAmount, getAxis, sortByAmount, toAmount } from '../../utils/habit'
 
 // HB-02 비고정지출 막대: 왼쪽에 적은 금액을 금액 큰 순서로 한 줄씩 보여 줌. 여기서는 값을 바꾸지 않음
 // 줄을 누르면 그 항목을 고르고, 고른 항목의 실천 포인트(children)를 같은 상자 아래에 보여 줌
@@ -140,8 +140,7 @@ const Unit = styled.p`
 `
 
 function HabitAdjustList({ items, selectedId, onSelect, children }) {
-  // 금액 큰 순서 (같으면 적은 순서 그대로)
-  const sorted = [...items].sort((a, b) => toAmount(b.amount) - toAmount(a.amount))
+  const sorted = sortByAmount(items)
   const largest = toAmount(sorted[0]?.amount)
   const axis = getAxis(largest)
   // 눈금 숫자가 길어 겹치지 않게 1억 이상이면 '억원', 1조 이상이면 '조원' 단위로 줄여 적음

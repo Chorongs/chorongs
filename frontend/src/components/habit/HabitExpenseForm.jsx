@@ -49,7 +49,7 @@ const ColumnHint = styled(Hint)`
   margin-top: -6px;
 `
 
-// 줄의 이름 칸은 96 고정, 긴 이름은 말줄임
+// 줄의 이름 칸은 96 (좁은 화면은 72, 60), 긴 이름은 말줄임
 const List = styled.div`
   display: flex;
   flex-direction: column;

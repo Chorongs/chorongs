@@ -7,18 +7,22 @@ import {
   AMOUNT_CAP_MESSAGE,
   capInput,
   formatAmount,
+  formatSigned,
   getBreakdown,
   getFixedItems,
   getFixedTotal,
   getGoalMessage,
   getGoalPlan,
+  getPartItems,
   getSavingTips,
   getTopSpending,
   getVariableTotal,
   toAmount,
   MAX_AMOUNT,
   MAX_ITEMS,
+  sumOf,
 } from '../../utils/habit'
+import Medal from '../common/Medal'
 import Icon from '../ui/Icon'
 import NumberField from '../ui/NumberField'
 import Segmented from '../ui/Segmented'
@@ -31,6 +35,8 @@ import HabitExpenseForm from './HabitExpenseForm'
 // 입력값은 이 탭에만 임시 저장 (sessionStorage 'habitInput', 탭을 닫거나 로그아웃하면 삭제)
 // 서버로 보내지 않고 console에 출력하지 않는다 (E6)
 const STORAGE_KEY = 'habitInput'
+// 원 그래프에 마우스를 올렸을 때 보여 줄 항목 수
+const HOVER_ITEM_COUNT = 6
 
 const LOAN_OPTIONS = [
   { value: true, label: '대출 있어요' },
@@ -290,6 +296,69 @@ const Donut = styled.div`
   }
 `
 
+// 조각에 마우스를 올리면 뜨는 항목 상자: 올린 조각 쪽($isRight, $isBottom) 옆에 둠. 좁은 화면은 원 아래 가운데
+const HoverBox = styled.div`
+  position: absolute;
+  z-index: 2;
+  ${({ $isRight }) => ($isRight ? 'left: 82%;' : 'right: 82%;')}
+  ${({ $isBottom }) => ($isBottom ? 'bottom: 0;' : 'top: 0;')}
+  width: 190px;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  box-shadow: var(--shadow-pop);
+  /* 상자가 마우스를 가로채 깜빡이지 않게 함 */
+  pointer-events: none;
+  font-size: var(--fs-sm);
+  @media (max-width: 599px) {
+    top: calc(100% + 4px);
+    right: auto;
+    bottom: auto;
+    left: 5px;
+  }
+  & > b {
+    display: block;
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 900;
+  }
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.8;
+  }
+  & li > em {
+    overflow: hidden;
+    color: var(--cocoa);
+    font-style: normal;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  & li > b {
+    flex: none;
+    margin-left: auto;
+    font-weight: 800;
+  }
+  & > small {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+  }
+`
+
+// 항목 상자의 가운뎃점: 줄마다 다른 색 (보여 주는 6줄까지 겹치지 않음)
+const ITEM_COLORS = ['var(--viz-1)', 'var(--viz-2)', 'var(--good)', 'var(--gold)', 'var(--bad)', 'var(--cocoa)']
+
+const ItemDot = styled.i`
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: ${({ $color }) => $color};
+`
+
 // 둘레가 100인 원에 비율만큼 두꺼운 선을 그음
 const Slice = styled.circle`
   fill: none;
@@ -388,6 +457,14 @@ const PickHint = styled.p`
 const ColorWord = styled.b`
   color: ${({ $part }) => PART_COLOR[$part]};
   font-weight: 900;
+`
+
+// 많이 쓰는 곳 카드의 이름 줄: 메달 + 항목 이름
+const RankName = styled.dt`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
 `
 
 // 고른 항목의 카드 위 작은 제목
@@ -574,7 +651,6 @@ function loadInput() {
 // 있는 항목은 비율이 작아도 글자가 들어가게 최소 길이로 그리고, 나머지를 그만큼 줄임 (글자의 비율은 실제 값)
 const RADIUS = 15.9155
 const MIN_SLICE = 9
-const sumOf = (values) => values.reduce((sum, value) => sum + value, 0)
 const toSlices = (parts) => {
   const smallCount = parts.filter((part) => part.width < MIN_SLICE).length
   const largeTotal = sumOf(parts.filter((part) => part.width >= MIN_SLICE).map((part) => part.width))
@@ -652,6 +728,33 @@ function HabitCheck() {
   const litPart = [hovered, shownPart].find((key) => slices.some((part) => part.key === key))
   // 조각이 하나면 틈을 두지 않음
   const gap = slices.length > 1 ? 0.5 : 0
+  // 마우스를 올린 조각의 상자. 지출 조각은 들어 있는 항목(6개까지), 남는 돈(초과 지출)은 목표와의 차이
+  const hoverPart = slices.find((part) => part.key === hovered)
+  const isLeft = hoverPart?.key === 'left'
+  const getHoverRows = () => {
+    if (!hoverPart) return []
+    if (isLeft) {
+      const plan = getGoalPlan(input)
+      const isMet = plan.status === 'met'
+      return [
+        { id: 'goal', name: '목표 남는 돈', text: formatAmount(goal), color: 'var(--ink-2)' },
+        {
+          id: 'gap',
+          name: isMet ? '여유 금액' : '필요한 금액',
+          text: isMet ? formatSigned(plan.margin) : formatAmount(plan.shortfall),
+          color: isMet ? PART_COLOR.left : PART_COLOR.short,
+        },
+      ]
+    }
+    return getPartItems(input, hoverPart.key).map((item, index) => ({
+      id: item.id,
+      name: item.name,
+      text: formatAmount(toAmount(item.amount)),
+      color: ITEM_COLORS[index % ITEM_COLORS.length],
+    }))
+  }
+  const hoverRows = getHoverRows()
+  const hiddenCount = Math.max(hoverRows.length - HOVER_ITEM_COUNT, 0)
 
   return (
     <Layout>
@@ -778,6 +881,23 @@ function HabitCheck() {
                   <p>
                     월 실수령액<b>{formatAmount(breakdown.income)}</b>
                   </p>
+                  {hoverRows.length > 0 && (
+                    <HoverBox role="tooltip" $isRight={hoverPart.x >= 21} $isBottom={hoverPart.y > 21}>
+                      <b>
+                        {hoverPart.label} {formatAmount(hoverPart.amount)}
+                      </b>
+                      <ul>
+                        {hoverRows.slice(0, HOVER_ITEM_COUNT).map((row) => (
+                          <li key={row.id}>
+                            <ItemDot $color={row.color} aria-hidden="true" />
+                            <em>{row.name}</em>
+                            <b>{row.text}</b>
+                          </li>
+                        ))}
+                      </ul>
+                      {hiddenCount > 0 && <small>외 {hiddenCount}개</small>}
+                    </HoverBox>
+                  )}
                 </Donut>
                 <Legend>
                   {legendRows.map((part) => (
@@ -847,9 +967,11 @@ function HabitCheck() {
                   <Ratios>
                     {topSpending.map((item, index) => (
                       <div key={item.id}>
-                        <dt>
-                          {index + 1}등 {item.name}
-                        </dt>
+                        <RankName>
+                          {/* 대출 랭킹과 같은 금, 은 메달 (CM-20) */}
+                          <Medal rank={index + 1} size={30} />
+                          {item.name}
+                        </RankName>
                         <dd>{formatAmount(item.amount)}</dd>
                       </div>
                     ))}
