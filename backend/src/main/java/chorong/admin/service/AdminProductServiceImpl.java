@@ -17,6 +17,7 @@ import chorong.common.client.FastApiClient;
 import chorong.common.exception.BusinessException;
 import chorong.common.exception.ErrorCode;
 import chorong.common.util.MemoryCache;
+import chorong.product.entity.LoanProduct;
 import chorong.product.entity.ProductStatus;
 import chorong.product.repository.LoanProductRepository;
 import chorong.report.entity.ReportStatus;
@@ -26,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 /*
  * 상품 상태만 바꾸는 일 (숨기기, 다시 보이기): 변경 기록 before_data는 {"product_status": 바뀌기 전 값}만
  * (FastAPI 되돌리기가 그대로 읽는 형식, 자동 판매 종료와 같은 statusJson)
+ * + 상품 전체 값 보기 (숨김 상품 포함, FastAPI가 읽어 줌)
  */
 @Service
 @RequiredArgsConstructor
@@ -57,21 +59,26 @@ public class AdminProductServiceImpl implements AdminProductService {
 		String memo = request.getMemo() == null || request.getMemo().isBlank() ? null : request.getMemo().strip();
 
 		// 1. 상품 행 잠금: 같은 상품의 신고 저장, 신고 처리와 한 건씩 (없으면 404)
-		loanProductRepository.findLockedByProductId(productId)
+		LoanProduct product = loanProductRepository.findLockedByProductId(productId)
 				.orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-		if (to == ProductStatus.ON) {
+		// 이미 그 상태이거나 판매 종료(CLOSED) 상품이면 409 (메모 확인보다 먼저: 판매 종료 상품은 메모가 없어도 409)
+		ProductStatus from = to == ProductStatus.ON ? ProductStatus.HIDDEN : ProductStatus.ON;
+		if (product.getProductStatus() != from) {
+			throw new BusinessException(ErrorCode.CONFLICT, MSG_ALREADY_DONE);
+		}
+
+		long unhandled = loanReportRepository.countByProductIdAndReportStatus(productId, ReportStatus.RECEIVED);
+		if (to == ProductStatus.ON && unhandled > 0) {
 			// 2. 다시 보이기: 미처리 신고가 남았으면 409
-			if (loanReportRepository.countByProductIdAndReportStatus(productId, ReportStatus.RECEIVED) > 0) {
-				throw new BusinessException(ErrorCode.UNHANDLED_REPORTS, MSG_UNHANDLED_REPORTS);
-			}
-		} else if (memo == null && !loanReportRepository.existsByProductId(productId)) {
-			// 신고가 없는 상품을 숨길 때는 숨기는 이유(메모) 필수
+			throw new BusinessException(ErrorCode.UNHANDLED_REPORTS, MSG_UNHANDLED_REPORTS);
+		}
+		if (to == ProductStatus.HIDDEN && unhandled == 0 && memo == null) {
+			// 미처리 신고가 없는 상품을 숨길 때는 숨기는 이유(메모) 필수 (처리가 끝난 신고만 있어도 같음)
 			throw new BusinessException(ErrorCode.INVALID_INPUT, MSG_MEMO_REQUIRED);
 		}
 
-		// 3, 4, 5. 상태 바꾸기 + 이력 + 변경 기록 + 캐시: 이미 그 상태이거나 판매 종료면 안 바뀌어 409
-		ProductStatus from = to == ProductStatus.ON ? ProductStatus.HIDDEN : ProductStatus.ON;
+		// 3, 4, 5. 상태 바꾸기 + 이력 + 변경 기록 + 캐시: 그사이 다른 요청이 바꿨으면 안 바뀌어 409
 		if (!changeStatus(productId, from, to, adminId, memo)) {
 			throw new BusinessException(ErrorCode.CONFLICT, MSG_ALREADY_DONE);
 		}
@@ -85,15 +92,8 @@ public class AdminProductServiceImpl implements AdminProductService {
 			return false;
 		}
 		boolean isHide = to == ProductStatus.HIDDEN;
-		ProductUpdateHistory history = productUpdateHistoryRepository.save(ProductUpdateHistory.builder()
-				.adminId(adminId)
-				.actionType(isHide ? ActionType.HIDE : ActionType.SHOW)
-				.addedCount(0)
-				.changedCount(1)
-				.removedCount(0)
-				.memo(memo)
-				.updatedAt(LocalDateTime.now())
-				.build());
+		ProductUpdateHistory history = productUpdateHistoryRepository.save(AdminAutoClosedServiceImpl.newHistory(
+				isHide ? ActionType.HIDE : ActionType.SHOW, adminId, 1, 0, memo, LocalDateTime.now()));
 		productSnapshotRepository.save(ProductSnapshot.builder()
 				.historyId(history.getHistoryId())
 				.productId(productId)

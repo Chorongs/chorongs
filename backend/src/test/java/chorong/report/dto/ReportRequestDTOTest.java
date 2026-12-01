@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-import chorong.report.entity.ReportType;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
@@ -24,21 +23,4 @@ class ReportRequestDTOTest {
 		assertEquals(1, validator.validate(dto).size());
 	}
 
-	@Test
-	void 내용이_100자를_넘으면_거절() {
-		// Given
-		ReportRequestDTO dto = new ReportRequestDTO(ReportType.ETC, "가".repeat(101));
-
-		// When, Then
-		assertEquals(1, validator.validate(dto).size());
-	}
-
-	@Test
-	void 내용이_100자면_통과() {
-		// Given
-		ReportRequestDTO dto = new ReportRequestDTO(ReportType.ETC, "가".repeat(100));
-
-		// When, Then
-		assertEquals(0, validator.validate(dto).size());
-	}
 }

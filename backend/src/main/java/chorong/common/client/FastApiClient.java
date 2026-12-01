@@ -51,7 +51,7 @@ public class FastApiClient {
 	static final String MSG_NOT_INITIALIZED = "사이트에 첫 상품 게시가 아직 안 됐어요. 첫 상품 게시를 마친 뒤 갱신해 주세요";
 	public static final String MSG_NOTHING_TO_ROLLBACK = "되돌릴 변경이 없어요";
 
-	private final RestClient restClient;	// 신용 진단 점수, 갱신 시작, 진행 확인 (응답 3초)
+	private final RestClient restClient;	// 신용 진단 점수, 갱신 시작, 진행 확인, 최근 작업, 항목 미리 보기, 상품 전체 값 (응답 3초)
 	private final RestClient writeClient;	// 반영, 되돌리기 (응답 5분)
 
 	public FastApiClient(@Value("${fastapi.base-url}") String baseUrl,
@@ -176,7 +176,7 @@ public class FastApiClient {
 		if (status == 422 && "NOT_PUBLISHABLE".equals(detail)) {
 			return new BusinessException(ErrorCode.NOT_PUBLISHABLE);
 		}
-		if (status == 404) {	// 없는 작업 번호, 없는 이력 번호 (JOB_NOT_FOUND, HISTORY_NOT_FOUND)
+		if (status == 404) {	// 없는 작업, 이력, 항목, 상품 번호 (JOB_NOT_FOUND, HISTORY_NOT_FOUND, ITEM_NOT_FOUND, PRODUCT_NOT_FOUND)
 			return new BusinessException(ErrorCode.NOT_FOUND);
 		}
 		return new BusinessException(ErrorCode.SERVICE_UNAVAILABLE);

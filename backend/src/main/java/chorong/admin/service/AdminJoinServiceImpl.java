@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import chorong.admin.dto.AdminJoinRequestDTO;
 import chorong.admin.dto.AdminJoinResponseDTO;
@@ -71,13 +73,15 @@ public class AdminJoinServiceImpl implements AdminJoinService {
 			return new AdminJoinResponseDTO(AdminStatus.ACTIVE);
 		}
 		Admin pending = adminRepository.save(request.toEntity(AdminRole.MANAGER, AdminStatus.PENDING, now));
-		// 5. 정상 승인권자 모두에게 새 신청 알림 메일 (응답 뒤 보냄, 실패는 로그만. 승인권자가 로그인해야만 알던 신청을 놓치지 않게)
+		// 4. 정상 승인권자 모두에게 새 신청 알림 메일 (실패는 로그만. 승인권자가 로그인해야만 알던 신청을 놓치지 않게)
 		List<String> approverEmails = adminRepository.findByAdminStatusInOrderByAdminIdAsc(List.of(AdminStatus.ACTIVE)).stream()
 				.filter(admin -> admin.getAdminRole() == AdminRole.APPROVER && admin.getAdminEmail() != null)
 				.map(Admin::getAdminEmail)
 				.toList();
 		if (!approverEmails.isEmpty()) {
-			adminMailService.sendJoinRequested(approverEmails, pending.getAdminName(), pending.getAdminEmail());
+			String pendingName = pending.getAdminName();
+			String pendingEmail = pending.getAdminEmail();
+			runAfterCommit(() -> adminMailService.sendJoinRequested(approverEmails, pendingName, pendingEmail));
 		}
 		return new AdminJoinResponseDTO(AdminStatus.PENDING);
 	}
@@ -127,5 +131,19 @@ public class AdminJoinServiceImpl implements AdminJoinService {
 		session.removeAttribute(SessionConst.ADMIN_JOIN_HASH);
 		session.removeAttribute(SessionConst.ADMIN_JOIN_AT);
 		session.removeAttribute(SessionConst.ADMIN_JOIN_FAIL);
+	}
+
+	// 신청 저장(커밋)이 끝난 뒤에 실행: 저장이 되돌려지면(롤백) 없는 신청을 알리지 않게. 트랜잭션 밖이면 바로 (MemoryCache와 같은 방식)
+	private static void runAfterCommit(Runnable task) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			task.run();
+			return;
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				task.run();
+			}
+		});
 	}
 }

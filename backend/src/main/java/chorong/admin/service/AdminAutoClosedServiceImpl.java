@@ -156,7 +156,8 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 		});
 	}
 
-	private static ProductUpdateHistory newHistory(ActionType actionType, Long adminId,
+	// 상품 상태를 바꾼 이력 1건 (추가 0건). 숨기기, 다시 보이기(AdminProductServiceImpl)도 같이 씀
+	static ProductUpdateHistory newHistory(ActionType actionType, Long adminId,
 			int changedCount, int removedCount, String memo, LocalDateTime now) {
 		return ProductUpdateHistory.builder()
 				.adminId(adminId)

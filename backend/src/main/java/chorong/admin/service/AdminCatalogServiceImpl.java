@@ -1,6 +1,5 @@
 package chorong.admin.service;
 
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -56,10 +55,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminCatalogServiceImpl implements AdminCatalogService {
 
 	private static final int HISTORY_SIZE = 12;			// 이력 한 쪽 (최신 12건 + 더 보기)
-	private static final int IN_LIMIT = 1000;			// 오라클 IN 목록 최대 개수
 	private static final long REPORTED_MIN = 1;			// 메뉴 옆 신고 상품 = 처리 대기 (관리자가 아직 처리하지 않은 신고 1건 이상)
-	static final int EXPORT_MAX = 5000;					// 반영 이력 CSV 최대 줄 수
-	private static final DateTimeFormatter CSV_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
 	// CSV 글 (화면 constants/options.js HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL과 같게)
 	private static final Map<ActionType, String> ACTION_LABEL = Map.of(
@@ -135,7 +131,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 	@Override
 	@Transactional(readOnly = true)
 	public String exportHistories(ActionType actionType) {
-		Pageable pageable = PageRequest.of(0, EXPORT_MAX, Sort.by(Sort.Direction.DESC, "historyId"));
+		Pageable pageable = PageRequest.of(0, CsvUtil.MAX_ROWS, Sort.by(Sort.Direction.DESC, "historyId"));
 		List<ProductUpdateHistory> histories = (actionType == null
 				? productUpdateHistoryRepository.findAll(pageable)
 				: productUpdateHistoryRepository.findByActionType(actionType, pageable)).getContent();
@@ -143,12 +139,12 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 		List<List<Object>> rows = histories.stream()
 				.map(h -> List.<Object>of(
 						"v" + h.getHistoryId(),
-						h.getUpdatedAt() == null ? "" : h.getUpdatedAt().format(CSV_TIME),
+						h.getUpdatedAt() == null ? "" : h.getUpdatedAt().format(CsvUtil.TIME),
 						ACTION_LABEL.getOrDefault(h.getActionType(), CsvUtil.UNKNOWN_LABEL),
 						Objects.requireNonNullElse(h.getAddedCount(), 0), Objects.requireNonNullElse(h.getChangedCount(), 0),
 						Objects.requireNonNullElse(h.getRemovedCount(), 0),
 						sourceText(h.getSource()),
-						h.getAdminId() == null ? "자동" : adminNames.getOrDefault(h.getAdminId(), "탈퇴한 관리자"),
+						h.getAdminId() == null ? "자동" : adminNames.getOrDefault(h.getAdminId(), CsvUtil.REMOVED_ADMIN),
 						h.getMemo() == null ? "" : h.getMemo()))
 				.toList();
 		return CsvUtil.document(List.of("버전", "시각", "종류", "신규", "변경", "판매 종료", "출처", "누가", "메모"), rows);
@@ -213,13 +209,11 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 		return HistoryProductResponseDTO.from(snapshot, loanProductRepository.findById(productId).orElse(null), true);
 	}
 
-	// 상품 번호 → 상품 (한 번에 IN_LIMIT개씩: 오라클 IN 목록은 1,000개까지, 반영 1건에 상품 1,600여 개가 있을 수 있음)
+	// 상품 번호 → 상품 (1,000개씩 나눠 조회: 오라클 IN 목록은 1,000개까지, 반영 1건에 상품 1,600여 개가 있을 수 있음)
 	private Map<Long, LoanProduct> findProducts(List<Long> productIds) {
 		Map<Long, LoanProduct> products = new HashMap<>();
-		for (int from = 0; from < productIds.size(); from += IN_LIMIT) {
-			List<Long> part = productIds.subList(from, Math.min(from + IN_LIMIT, productIds.size()));
-			loanProductRepository.findAllById(part).forEach(p -> products.put(p.getProductId(), p));
-		}
+		CsvUtil.findInChunks(productIds, loanProductRepository::findAllById)
+				.forEach(p -> products.put(p.getProductId(), p));
 		return products;
 	}
 

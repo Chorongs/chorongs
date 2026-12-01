@@ -12,6 +12,6 @@ public interface AdminActivityService {
 	/** 활동 기록 한 쪽 (20건): type이 null이면 전체, 모르는 type이나 page 0 이하는 400 */
 	PageInfo<AdminActivityResponseDTO> getActivities(String type, int page);
 
-	/** 활동 기록 CSV (지금 칩 기준, 최신순 최대 EXPORT_MAX줄) */
+	/** 활동 기록 CSV (지금 칩 기준, 최신순 최대 CsvUtil.MAX_ROWS줄) */
 	String exportActivities(String type);
 }

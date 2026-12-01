@@ -22,7 +22,7 @@ public interface AdminCatalogService {
 	/** 반영 이력 최신순 12건씩, actionType 없으면 전체 (ADMIN-05) */
 	PageInfo<HistoryResponseDTO> getHistories(ActionType actionType, int page);
 
-	/** 반영 이력 CSV (지금 칩 기준, 최신순 최대 EXPORT_MAX줄) */
+	/** 반영 이력 CSV (지금 칩 기준, 최신순 최대 CsvUtil.MAX_ROWS줄) */
 	String exportHistories(ActionType actionType);
 
 	/** 되돌리기 미리보기: 취소되는 이력 수, 바뀌는 상품 수, 숨김이 풀리는 상품의 미처리 신고 건수 + 기준 버전 (ADMIN-05) */

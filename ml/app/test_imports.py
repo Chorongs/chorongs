@@ -470,7 +470,7 @@ def test_read_item_신규는_지금_값이_없다():
     assert result["before"] is None
 
 
-def test_read_item_판매_중단은_반영할_값이_없다():
+def test_read_item_판매_종료는_반영할_값이_없다():
     # Given
     conn = _FakeConn(_item_row("REMOVE", 1, None, None), *_current_rows())
     # When
@@ -524,7 +524,7 @@ def test_read_item_바뀐_칸은_쉼표를_나눠_목록으로():
     assert result["changed_fields"] == ["rate_min", "tags"]
 
 
-# ---------- start_job (가짜 conn: LOCK, FAIL_STALE, COUNT_RUNNING, LAST_VERSION 순서) ----------
+# ---------- start_job (가짜 conn: LOCK, FAIL_STALE, COUNT_RUNNING, CONTENT_VERSION 순서) ----------
 
 def test_start_job_첫_적재_전이면_NOT_INITIALIZED():
     # Given: 진행 중 0개, 이력 없음

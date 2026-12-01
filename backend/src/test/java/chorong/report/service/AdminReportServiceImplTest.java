@@ -212,18 +212,35 @@ class AdminReportServiceImplTest {
 	}
 
 	@Test
-	void 모르는_칩이면_400() {
+	void 처리_메모가_공백을_지우고도_100자를_넘으면_400() {
 		// Given, When
-		BusinessException e = assertThrows(BusinessException.class, () -> service.getReports("ALL", 1));
+		BusinessException e = assertThrows(BusinessException.class, () -> service.handleReport(ADMIN_ID, PRODUCT_ID,
+				new ReportHandleRequestDTO(ReportResult.OK, "가".repeat(101), null, LAST_REPORT_ID)));
 
 		// Then
 		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
 	}
 
 	@Test
-	void 없어진_칩_OVER5면_400() {
-		// Given, When: '미처리 5건 이상' 칩은 '처리 대기'(OPEN)로 합쳐짐
-		BusinessException e = assertThrows(BusinessException.class, () -> service.getReports("OVER5", 1));
+	void 처리_메모는_앞뒤_공백_때문에_100자를_넘어도_지운_뒤_100자면_통과() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		givenReceived(1);
+		givenHandled(1);
+		String memo = "가".repeat(100);
+
+		// When
+		service.handleReport(ADMIN_ID, PRODUCT_ID,
+				new ReportHandleRequestDTO(ReportResult.CLOSE, " " + memo + " ", null, LAST_REPORT_ID));
+
+		// Then
+		verify(adminProductService).changeStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN, ADMIN_ID, memo);
+	}
+
+	@Test
+	void 모르는_칩이면_400() {
+		// Given, When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.getReports("ALL", 1));
 
 		// Then
 		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());

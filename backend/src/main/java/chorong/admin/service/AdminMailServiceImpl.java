@@ -89,7 +89,7 @@ public class AdminMailServiceImpl implements AdminMailService {
 		try {
 			sendMail(subject, context, to, what);
 		} catch (BusinessException e) {
-			// 응답은 이미 나감. 화면은 60초 뒤 '토큰 다시 받기'
+			// 응답은 이미 나감. 실패는 로그만 (토큰 메일이면 화면이 60초 뒤 '토큰 다시 받기')
 		}
 	}
 

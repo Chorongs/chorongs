@@ -90,6 +90,31 @@ class ReportServiceImplTest {
 	}
 
 	@Test
+	void 기타_내용이_공백을_지우고도_100자를_넘으면_400() {
+		// Given
+		givenProduct(ProductStatus.ON);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.saveReport(MEMBER_ID, PRODUCT_ID,
+				new ReportRequestDTO(ReportType.ETC, "가".repeat(101))));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, e.getErrorCode());
+	}
+
+	@Test
+	void 기타_내용은_앞뒤_공백_때문에_100자를_넘어도_지운_뒤_100자면_저장() {
+		// Given
+		givenProduct(ProductStatus.ON);
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.ETC, " " + "가".repeat(100) + " "));
+
+		// Then
+		assertEquals(100, savedReport().getContent().length());
+	}
+
+	@Test
 	void 기타가_아니면_내용을_저장하지_않는다() {
 		// Given
 		givenProduct(ProductStatus.ON);
@@ -143,7 +168,7 @@ class ReportServiceImplTest {
 	}
 
 	@Test
-	void 찾을_수_없는_회원이면_401() {
+	void 탈퇴한_회원이면_401() {
 		// Given
 		givenProduct(ProductStatus.ON);
 		givenMember(0);
@@ -169,7 +194,7 @@ class ReportServiceImplTest {
 	}
 
 	@Test
-	void 신고_키는_16진수_64자() {
+	void 신고_키는_64자() {
 		// Given
 		givenProduct(ProductStatus.ON);
 

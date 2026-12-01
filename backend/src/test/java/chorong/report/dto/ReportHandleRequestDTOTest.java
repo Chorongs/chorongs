@@ -25,15 +25,6 @@ class ReportHandleRequestDTOTest {
 	}
 
 	@Test
-	void 메모가_100자를_넘으면_거절() {
-		// Given
-		ReportHandleRequestDTO dto = new ReportHandleRequestDTO(ReportResult.OK, "가".repeat(101), null, 1L);
-
-		// When, Then
-		assertEquals(1, validator.validate(dto).size());
-	}
-
-	@Test
 	void 마지막_신고_번호가_없으면_거절() {
 		// Given
 		ReportHandleRequestDTO dto = new ReportHandleRequestDTO(ReportResult.OK, null, null, null);

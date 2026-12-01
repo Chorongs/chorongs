@@ -24,6 +24,7 @@ import chorong.admin.entity.Admin;
 import chorong.admin.repository.AdminRepository;
 import chorong.common.exception.BusinessException;
 import chorong.common.exception.ErrorCode;
+import chorong.common.util.CsvUtil;
 import chorong.product.repository.LoanProductRepository;
 
 /*
@@ -69,7 +70,7 @@ class AdminActivityServiceImplTest {
 	}
 
 	@Test
-	void 오라클_DATE와_숫자를_시각과_번호로() {
+	void 오라클_DATE를_시각으로() {
 		// Given
 		givenRows(row("PUBLISH", 21L, null, null));
 		when(adminRepository.findAllById(any())).thenReturn(List.of());
@@ -83,7 +84,7 @@ class AdminActivityServiceImplTest {
 
 	@Test
 	void CSV는_종류와_결과를_한글로() {
-		// Given: 관리자 2번 '새관리자'가 승인권자로 승인
+		// Given: 관리자 2번 '승인한사람'이 5번 '새관리자'를 승인권자로 승인
 		givenRows(row("APPROVE", null, "APPROVER", 5L));
 		when(adminRepository.findAllById(any())).thenReturn(List.of(
 				Admin.builder().adminId(2L).adminName("승인한사람").build(),
@@ -100,7 +101,7 @@ class AdminActivityServiceImplTest {
 		List<Object[]> rows = List.<Object[]>of(row);
 		when(adminRepository.findActivities(any(), anyLong(), anyInt())).thenReturn(rows);
 		when(adminRepository.countActivities(any())).thenReturn(1L);
-		when(adminRepository.findActivities(eq(null), eq(0L), eq(AdminActivityServiceImpl.EXPORT_MAX))).thenReturn(rows);
+		when(adminRepository.findActivities(eq(null), eq(0L), eq(CsvUtil.MAX_ROWS))).thenReturn(rows);
 	}
 
 	// 조회 줄 1개 (칸 순서는 AdminRepository.ACTIVITY_UNION, 숫자는 오라클처럼 BigDecimal): 처리한 사람은 2번

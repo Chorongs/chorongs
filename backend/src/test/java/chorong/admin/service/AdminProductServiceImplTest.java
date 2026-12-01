@@ -55,7 +55,13 @@ class AdminProductServiceImplTest {
 		service = new AdminProductServiceImpl(loanProductRepository, historyRepository, snapshotRepository,
 				loanReportRepository, new MemoryCache(), mock(FastApiClient.class));
 		when(historyRepository.save(any(ProductUpdateHistory.class))).thenAnswer(invocation -> invocation.getArgument(0));
-		when(loanProductRepository.findLockedByProductId(PRODUCT_ID)).thenReturn(Optional.of(mock(LoanProduct.class)));
+	}
+
+	// 잠근 상품의 지금 상태
+	private void givenProduct(ProductStatus status) {
+		LoanProduct product = mock(LoanProduct.class);
+		when(product.getProductStatus()).thenReturn(status);
+		when(loanProductRepository.findLockedByProductId(PRODUCT_ID)).thenReturn(Optional.of(product));
 	}
 
 	@Test
@@ -71,6 +77,7 @@ class AdminProductServiceImplTest {
 	@Test
 	void 미처리_신고가_남았는데_다시_보이면_409_UNHANDLED_REPORTS() {
 		// Given
+		givenProduct(ProductStatus.HIDDEN);
 		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(2L);
 
 		// When
@@ -82,9 +89,10 @@ class AdminProductServiceImplTest {
 	}
 
 	@Test
-	void 신고_없는_상품을_메모_없이_숨기면_400() {
-		// Given
-		when(loanReportRepository.existsByProductId(PRODUCT_ID)).thenReturn(false);
+	void 미처리_신고_없는_상품을_메모_없이_숨기면_400() {
+		// Given: 처리가 끝난 신고만 있어도 미처리 0건
+		givenProduct(ProductStatus.ON);
+		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(0L);
 
 		// When
 		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
@@ -95,9 +103,10 @@ class AdminProductServiceImplTest {
 	}
 
 	@Test
-	void 신고_없는_상품도_메모가_있으면_숨긴다() {
+	void 미처리_신고_없는_상품도_메모가_있으면_숨긴다() {
 		// Given
-		when(loanReportRepository.existsByProductId(PRODUCT_ID)).thenReturn(false);
+		givenProduct(ProductStatus.ON);
+		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(0L);
 		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN)).thenReturn(1);
 
 		// When
@@ -109,9 +118,36 @@ class AdminProductServiceImplTest {
 	}
 
 	@Test
-	void 이미_그_상태면_409_다른_작업이_먼저_됨() {
-		// Given: 조건부 UPDATE가 0줄 (이미 숨김이거나 판매 종료)
-		when(loanReportRepository.existsByProductId(PRODUCT_ID)).thenReturn(true);
+	void 이미_숨긴_상품을_숨기면_409() {
+		// Given
+		givenProduct(ProductStatus.HIDDEN);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
+				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.HIDDEN, "메모")));
+
+		// Then
+		assertEquals(AdminProductService.MSG_ALREADY_DONE, e.getMessage());
+	}
+
+	@Test
+	void 판매_종료_상품은_메모_없이_숨겨도_400이_아니라_409() {
+		// Given
+		givenProduct(ProductStatus.CLOSED);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.updateProductStatus(ADMIN_ID,
+				PRODUCT_ID, new ProductStatusRequestDTO(ProductStatus.HIDDEN, null)));
+
+		// Then
+		assertEquals(ErrorCode.CONFLICT, e.getErrorCode());
+	}
+
+	@Test
+	void 그사이_다른_요청이_상태를_바꿨으면_409() {
+		// Given: 잠근 뒤에도 조건부 UPDATE가 0줄
+		givenProduct(ProductStatus.ON);
+		when(loanReportRepository.countByProductIdAndReportStatus(PRODUCT_ID, ReportStatus.RECEIVED)).thenReturn(1L);
 		when(loanProductRepository.updateStatus(PRODUCT_ID, ProductStatus.ON, ProductStatus.HIDDEN)).thenReturn(0);
 
 		// When

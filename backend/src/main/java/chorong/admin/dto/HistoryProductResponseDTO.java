@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 /*
  * 반영 이력 1건에서 바뀐 상품 1개 (반영 이력 줄을 눌렀을 때 목록, 그중 상품 1개)
  * beforeData: 바뀌기 전 값 JSON 글 그대로 (product_snapshot.before_data, 키는 DB 칼럼 이름). 목록에서는 null, 상품 1개에서만 채움
- *   신규(ADD)는 null / 숨기기, 다시 보이기, 자동 판매 종료는 {"product_status": 값}만 있음
+ *   신규(ADD)는 null / 숨기기, 다시 보이기, 자동 판매 종료는 {"product_status": 값}만 있음 (다시 게시 ADMIN-10은 disclose_end도)
  */
 @Data
 @NoArgsConstructor

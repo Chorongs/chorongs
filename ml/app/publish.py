@@ -24,8 +24,8 @@ from datetime import date, datetime
 
 from sqlalchemy import CLOB, bindparam, text
 
-from app.imports import (CONTENT_VERSION, KEEP_HOURS, LAST_VERSION, JobConflict, NotFound, NotPublishable, after_data, read_products,
-                         to_json)
+from app.imports import (CONTENT_VERSION, KEEP_HOURS, LAST_VERSION, JobConflict, NotFound, NotPublishable,
+                         after_data, read_products, to_json)
 from app.load import (DATE_COLS, INSERT_PRODUCT, PRODUCT_COLS, SELECT_PRODUCT_IDS, catalog_summary, ensure_tags,
                       id_map, insert_links, link_rows, product_key)
 

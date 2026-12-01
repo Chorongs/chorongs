@@ -2,7 +2,6 @@ package chorong.report.service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -46,10 +45,8 @@ public class AdminReportServiceImpl implements AdminReportService {
 
 	private static final int PAGE_SIZE = 20;				// 목록 한 쪽 (공통 기본 20)
 	private static final long NO_MAX = Long.MAX_VALUE;		// 미처리 건수 상한 없음
-	private static final int MEMBER_ACTIVE = 1;			// member_status 정상
 	private static final long MINUTES_PER_DAY = 24 * 60;
-	static final int EXPORT_MAX = 5000;					// CSV 최대 줄 수
-	private static final DateTimeFormatter CSV_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+	static final int MEMO_MAX = 100;						// 처리 메모 최대 글자 수
 
 	// CSV 글 (화면 constants/options.js의 상태, 신고 사유, 처리 결과 이름과 같게). 사유는 화면 순서대로
 	private static final Map<ProductStatus, String> STATUS_LABEL = Map.of(
@@ -92,7 +89,7 @@ public class AdminReportServiceImpl implements AdminReportService {
 	@Override
 	@Transactional(readOnly = true)
 	public String exportReports(String filter) {
-		List<List<Object>> rows = toItems(findProductIds(filter, PageRequest.of(0, EXPORT_MAX)).getContent()).stream()
+		List<List<Object>> rows = toItems(findProductIds(filter, PageRequest.of(0, CsvUtil.MAX_ROWS)).getContent()).stream()
 				.map(item -> List.<Object>of(
 						item.getProductName() == null ? "" : item.getProductName(),
 						item.getCompanyName() == null ? "" : item.getCompanyName(),
@@ -101,9 +98,9 @@ public class AdminReportServiceImpl implements AdminReportService {
 						item.getReceivedCount(),
 						typeCountsText(item.getTypeCounts()),
 						Boolean.TRUE.equals(item.getPriority()) ? "우선 확인" : "",
-						item.getLastReportedAt() == null ? "" : item.getLastReportedAt().format(CSV_TIME),
+						item.getLastReportedAt() == null ? "" : item.getLastReportedAt().format(CsvUtil.TIME),
 						item.getLastResult() == null ? "" : RESULT_LABEL.getOrDefault(item.getLastResult(), CsvUtil.UNKNOWN_LABEL),
-						item.getLastHandledAt() == null ? "" : item.getLastHandledAt().format(CSV_TIME),
+						item.getLastHandledAt() == null ? "" : item.getLastHandledAt().format(CsvUtil.TIME),
 						item.getGraceDaysLeft() == null ? "" : item.getGraceDaysLeft() + "일"))
 				.toList();
 		return CsvUtil.document(List.of("상품명", "기관", "상태", "신고 수", "미처리", "사유별 건수", "우선 확인",
@@ -141,12 +138,13 @@ public class AdminReportServiceImpl implements AdminReportService {
 	}
 
 	// 고른 상품과 그 상품들의 신고를 한 번에 조회해 줄마다 계산 (상품 번호 순서 그대로)
+	// 번호는 1,000개씩 나눠 조회 (CSV는 최대 5,000줄, 오라클 IN 제한)
 	private List<AdminReportListResponseDTO.ProductItem> toItems(List<Long> pageIds) {
-		Map<Long, LoanProduct> products = loanProductRepository.findAllById(pageIds).stream()
+		Map<Long, LoanProduct> products = CsvUtil.findInChunks(pageIds, loanProductRepository::findAllById).stream()
 				.collect(Collectors.toMap(LoanProduct::getProductId, Function.identity()));
-		Map<Long, List<LoanReport>> reports = pageIds.isEmpty() ? Map.of()
-				: loanReportRepository.findByProductIdIn(pageIds).stream()
-						.collect(Collectors.groupingBy(LoanReport::getProductId));
+		Map<Long, List<LoanReport>> reports = CsvUtil.findInChunks(pageIds, loanReportRepository::findByProductIdIn)
+				.stream()
+				.collect(Collectors.groupingBy(LoanReport::getProductId));
 		LocalDateTime now = LocalDateTime.now();
 		return pageIds.stream()
 				.filter(products::containsKey)
@@ -165,7 +163,7 @@ public class AdminReportServiceImpl implements AdminReportService {
 		// 신고자는 회원 번호만, 탈퇴 회원(정상이 아님)은 null
 		Set<Long> activeMembers = memberRepository
 				.findAllById(received.stream().map(LoanReport::getMemberId).distinct().toList()).stream()
-				.filter(m -> m.getMemberStatus() == MEMBER_ACTIVE)
+				.filter(m -> m.getMemberStatus() == ReportService.MEMBER_ACTIVE)
 				.map(Member::getMemberId)
 				.collect(Collectors.toSet());
 		List<AdminReportDetailResponseDTO.ReportItem> items = received.stream()
@@ -200,7 +198,11 @@ public class AdminReportServiceImpl implements AdminReportService {
 		if (request.getResult() == ReportResult.FIX && request.getKeepHidden() == null) {
 			throw new BusinessException(ErrorCode.INVALID_INPUT);
 		}
+		// 메모: 앞뒤 공백을 지운 뒤 100자 이하 (공백만이면 없음)
 		String memo = request.getMemo() == null || request.getMemo().isBlank() ? null : request.getMemo().strip();
+		if (memo != null && memo.length() > MEMO_MAX) {
+			throw new BusinessException(ErrorCode.INVALID_INPUT);
+		}
 
 		// 상품 행 잠금 (같은 상품의 신고 저장, 다른 관리자의 처리는 끝날 때까지 기다림, 없으면 404)
 		LoanProduct product = loanProductRepository.findLockedByProductId(productId)

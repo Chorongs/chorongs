@@ -2,7 +2,7 @@
     상품 갱신 작업 ([최신 상품 갱신하기], ADMIN-04, EXT-01, 02의 6번 비교 저장, EXT-05)
 
     - 시작 (main.py POST /imports): import_job 1행 (RUNNING) → 작업 번호 바로 응답
-      base_version(기준 버전)은 시작 때 일단 넣고, 비교하려고 지금 상품을 읽는 시점의 마지막 이력 번호로 DONE 때 다시 씀 (ADMIN-04 '비교할 때의')
+      base_version(기준 버전)은 시작 때 일단 넣고, 비교하려고 지금 상품을 읽는 시점에 상품 내용을 바꾼 마지막 이력 번호(CONTENT_VERSION)로 DONE 때 다시 씀 (ADMIN-04 '비교할 때의')
       동시에 1개 (B9): import_job 표를 잠그고 RUNNING이 있으면 IMPORT_RUNNING. 시작한 지 30분 넘은 RUNNING은 FAILED로 바꾸고 진행
       첫 적재(INIT 이력) 전에는 NOT_INITIALIZED: 빈 상품 표와 비교한 결과는 기준 버전이 없어 반영할 수 없으므로 (먼저 load.py)
     - 응답 뒤 (BackgroundTasks → run_import): 수집 → 지금 상품 읽기 → 정제 (첫 적재와 같은 clean_products) → 비교

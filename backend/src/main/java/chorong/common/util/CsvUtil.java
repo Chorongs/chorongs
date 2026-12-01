@@ -1,7 +1,11 @@
 package chorong.common.util;
 
 import java.nio.charset.StandardCharsets;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.http.ContentDisposition;
@@ -25,9 +29,33 @@ public class CsvUtil {
 	/** 코드 → 글 표에 없는 코드를 칸에 쓸 글 (영어 코드가 그대로 보이지 않게) */
 	public static final String UNKNOWN_LABEL = "기타";
 
+	/** CSV 최대 줄 수 (활동 기록, 신고 상품 목록, 반영 이력 모두 최신순 또는 목록 순서로 이만큼) */
+	public static final int MAX_ROWS = 5000;
+
+	/** 시각 칸 모양 */
+	public static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+	/** 처리한 관리자가 탈퇴해 이름이 없을 때 '누가' 칸 */
+	public static final String REMOVED_ADMIN = "탈퇴한 관리자";
+
+	/** 오라클 IN 목록 최대 개수 */
+	public static final int IN_LIMIT = 1000;
+
+	/**
+	 * 번호 목록을 IN_LIMIT개씩 나눠 조회해 합침 (CSV는 최대 5,000줄이라 상품, 관리자 번호가 1,000개를 넘을 수 있음)
+	 * finder: 번호 1,000개 이하를 받아 조회하는 함수 (예: repository::findAllById)
+	 */
+	public static <T> List<T> findInChunks(List<Long> ids, Function<List<Long>, ? extends Collection<T>> finder) {
+		List<T> found = new ArrayList<>();
+		for (int from = 0; from < ids.size(); from += IN_LIMIT) {
+			found.addAll(finder.apply(ids.subList(from, Math.min(from + IN_LIMIT, ids.size()))));
+		}
+		return found;
+	}
+
 	/** 머리 줄 + 내용 줄들 → CSV 글 전체 (null 칸은 빈칸) */
 	public static String document(List<String> header, List<List<Object>> rows) {
-		StringBuilder csv = new StringBuilder(BOM).append(line(List.copyOf(header)));
+		StringBuilder csv = new StringBuilder(BOM).append(line(header));
 		rows.forEach(row -> csv.append(line(row)));
 		return csv.toString();
 	}

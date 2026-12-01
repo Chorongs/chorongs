@@ -2,7 +2,6 @@ package chorong.admin.service;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -33,13 +32,11 @@ import lombok.RequiredArgsConstructor;
 public class AdminActivityServiceImpl implements AdminActivityService {
 
 	private static final int PAGE_SIZE = 20;		// 한 쪽 (공통 기본 20)
-	static final int EXPORT_MAX = 5000;			// CSV 최대 줄 수 (최신순)
-	private static final String REMOVED_ADMIN = "탈퇴한 관리자";
-	private static final DateTimeFormatter CSV_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
 	// 활동 종류 → CSV 글 (화면 constants/options.js ADMIN_ACTIVITY_TYPE_LABEL과 같게). 이 목록에 없는 type은 400
+	// (첫 상품 게시 INIT은 처리자가 없어 활동 기록에 나오지 않으므로 없음)
 	static final Map<String, String> TYPE_LABEL = Map.of(
-			"PUBLISH", "반영", "ROLLBACK", "되돌리기", "HIDE", "숨기기", "SHOW", "다시 보이기", "INIT", "첫 상품 게시",
+			"PUBLISH", "반영", "ROLLBACK", "되돌리기", "HIDE", "숨기기", "SHOW", "다시 보이기",
 			"REPORT", "신고 처리", "AUTO_CLOSE_CHECK", "자동 판매 종료 확인", "APPROVE", "가입 승인");
 
 	// 결과 코드 → CSV 글 (신고 처리, 자동 판매 종료 확인, 가입 승인 역할)
@@ -66,10 +63,10 @@ public class AdminActivityServiceImpl implements AdminActivityService {
 	@Transactional(readOnly = true)
 	public String exportActivities(String type) {
 		checkType(type);
-		List<List<Object>> rows = toResponses(adminRepository.findActivities(type, 0, EXPORT_MAX)).stream()
+		List<List<Object>> rows = toResponses(adminRepository.findActivities(type, 0, CsvUtil.MAX_ROWS)).stream()
 				.map(a -> List.<Object>of(
-						a.getActedAt() == null ? "" : a.getActedAt().format(CSV_TIME),
-						a.getAdminName() == null ? REMOVED_ADMIN : a.getAdminName(),
+						a.getActedAt() == null ? "" : a.getActedAt().format(CsvUtil.TIME),
+						a.getAdminName() == null ? CsvUtil.REMOVED_ADMIN : a.getAdminName(),
 						a.getActivityType() == null ? "" : TYPE_LABEL.getOrDefault(a.getActivityType(), CsvUtil.UNKNOWN_LABEL),
 						targetText(a),
 						a.getResultCode() == null ? "" : RESULT_LABEL.getOrDefault(a.getResultCode(), CsvUtil.UNKNOWN_LABEL),
@@ -94,20 +91,21 @@ public class AdminActivityServiceImpl implements AdminActivityService {
 			return a.getProductName() == null ? "" : a.getProductName();
 		}
 		if (a.getTargetAdminId() != null) {
-			return a.getTargetAdminName() == null ? REMOVED_ADMIN : a.getTargetAdminName();
+			return a.getTargetAdminName() == null ? CsvUtil.REMOVED_ADMIN : a.getTargetAdminName();
 		}
 		return "";
 	}
 
 	// 조회 줄 (칸 순서는 AdminRepository.ACTIVITY_UNION) → 응답 + 관리자, 상품 이름 (탈퇴한 관리자는 이름 null)
+	// 이름은 번호를 1,000개씩 나눠 한 번에 조회 (CSV는 최대 5,000줄, 오라클 IN 제한)
 	private List<AdminActivityResponseDTO> toResponses(List<Object[]> rows) {
 		List<Long> adminIds = rows.stream().flatMap(r -> Stream.of(toLong(r[1]), toLong(r[7])))
 				.filter(Objects::nonNull).distinct().toList();
-		Map<Long, String> adminNames = adminRepository.findAllById(adminIds).stream()
+		Map<Long, String> adminNames = CsvUtil.findInChunks(adminIds, adminRepository::findAllById).stream()
 				.filter(a -> a.getAdminName() != null)
 				.collect(Collectors.toMap(Admin::getAdminId, Admin::getAdminName));
 		List<Long> productIds = rows.stream().map(r -> toLong(r[4])).filter(Objects::nonNull).distinct().toList();
-		Map<Long, LoanProduct> products = loanProductRepository.findAllById(productIds).stream()
+		Map<Long, LoanProduct> products = CsvUtil.findInChunks(productIds, loanProductRepository::findAllById).stream()
 				.collect(Collectors.toMap(LoanProduct::getProductId, Function.identity()));
 
 		return rows.stream().map(r -> {

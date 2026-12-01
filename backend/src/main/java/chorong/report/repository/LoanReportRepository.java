@@ -80,9 +80,6 @@ public interface LoanReportRepository extends JpaRepository<LoanReport, Long> {
 	long countByProductIdAndReportStatusAndReportIdLessThanEqual(Long productId, ReportStatus reportStatus,
 			Long reportId);
 
-	// 신고가 1건이라도 있는 상품인지 (신고 없는 상품을 숨길 때 메모 필수, ADMIN-11)
-	boolean existsByProductId(Long productId);
-
 	// 이 번호까지의 미처리 신고만 완료로 바꾸는 한 번의 UPDATE, 바뀐 줄 수 (그 뒤 신고는 접수로 남음, SUE-02)
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("UPDATE LoanReport r SET r.reportStatus = :done, r.reportResult = :result, r.handledBy = :adminId,"
