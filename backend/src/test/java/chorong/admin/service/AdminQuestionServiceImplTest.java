@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import chorong.admin.dto.AdminQuestionDeleteRequestDTO;
 import chorong.admin.dto.AdminQuestionResponseDTO;
@@ -65,7 +66,7 @@ class AdminQuestionServiceImplTest {
 		Pageable pageable = requestedPage(2);
 
 		// Then
-		assertEquals("createdAt: DESC,questionId: DESC", pageable.getSort().toString());
+		assertEquals(Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("questionId")), pageable.getSort());
 	}
 
 	@Test

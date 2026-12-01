@@ -53,9 +53,7 @@ public class AdminActivityServiceImpl implements AdminActivityService {
 	@Transactional(readOnly = true)
 	public PageInfo<AdminActivityResponseDTO> getActivities(String type, int page) {
 		checkType(type);
-		if (page < 1) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT);
-		}
+		PageInfo.checkPage(page, PAGE_SIZE);
 		List<AdminActivityResponseDTO> list = toResponses(
 				adminRepository.findActivities(type, (long) (page - 1) * PAGE_SIZE, PAGE_SIZE));
 		return new PageInfo<>(list, adminRepository.countActivities(type), page, PAGE_SIZE);

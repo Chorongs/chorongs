@@ -9,8 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 import chorong.admin.dto.AdminQuestionDeleteRequestDTO;
 import chorong.admin.dto.AdminQuestionResponseDTO;
 import chorong.common.dto.PageInfo;
-import chorong.common.exception.BusinessException;
-import chorong.common.exception.ErrorCode;
 import chorong.help.entity.HelpQuestion;
 import chorong.help.repository.HelpQuestionRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,9 +31,7 @@ public class AdminQuestionServiceImpl implements AdminQuestionService {
 	@Override
 	@Transactional(readOnly = true)
 	public PageInfo<AdminQuestionResponseDTO> getQuestions(int page) {
-		if (page < 1) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT);
-		}
+		PageInfo.checkPage(page, PAGE_SIZE);
 		Page<HelpQuestion> result = helpQuestionRepository.findAll(PageRequest.of(page - 1, PAGE_SIZE, ORDER));
 		return new PageInfo<>(result.getContent().stream().map(AdminQuestionServiceImpl::toResponse).toList(),
 				result.getTotalElements(), page, PAGE_SIZE);

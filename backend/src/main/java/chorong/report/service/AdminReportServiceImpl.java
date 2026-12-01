@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import chorong.admin.service.AdminProductService;
+import chorong.common.dto.PageInfo;
 import chorong.common.exception.BusinessException;
 import chorong.common.exception.ErrorCode;
 import chorong.common.util.CsvUtil;
@@ -72,9 +73,7 @@ public class AdminReportServiceImpl implements AdminReportService {
 	@Override
 	@Transactional(readOnly = true)
 	public AdminReportListResponseDTO getReports(String filter, int page) {
-		if (page < 1) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT);
-		}
+		PageInfo.checkPage(page, PAGE_SIZE);
 		Page<Long> ids = findProductIds(filter, PageRequest.of(page - 1, PAGE_SIZE));
 		return AdminReportListResponseDTO.builder()
 				.products(toItems(ids.getContent()))

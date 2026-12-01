@@ -58,9 +58,7 @@ public class AdminAutoClosedServiceImpl implements AdminAutoClosedService {
 	@Override
 	@Transactional(readOnly = true)
 	public PageInfo<AutoClosedResponseDTO> getAutoClosed(String filter, int page) {
-		if (page < 1) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT);
-		}
+		PageInfo.checkPage(page, PAGE_SIZE);
 		Pageable pageable = PageRequest.of(page - 1, PAGE_SIZE);
 		Page<ProductSnapshot> snapshots = filter == null || UNCHECKED.equals(filter)
 				? productSnapshotRepository.findUnchecked(ActionType.AUTO_CLOSE, pageable)

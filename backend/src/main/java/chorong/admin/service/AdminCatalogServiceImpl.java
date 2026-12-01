@@ -106,9 +106,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 	@Override
 	@Transactional(readOnly = true)
 	public PageInfo<HistoryResponseDTO> getHistories(ActionType actionType, int page) {
-		if (page < 1) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT);
-		}
+		PageInfo.checkPage(page, HISTORY_SIZE);
 		Pageable pageable = PageRequest.of(page - 1, HISTORY_SIZE, Sort.by(Sort.Direction.DESC, "historyId"));
 		Page<ProductUpdateHistory> histories = actionType == null
 				? productUpdateHistoryRepository.findAll(pageable)
@@ -246,7 +244,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 		if (unhidden.isEmpty()) {
 			return 0;
 		}
-		// 건수도 1,000개씩 세어 더함
+		// 건수도 1,000개씩 세어 더함 (덩어리마다 건수 1개를 목록으로 받아 모은 뒤 합침)
 		List<Long> counts = CsvUtil.findInChunks(List.copyOf(unhidden),
 				ids -> List.of(loanReportRepository.countByProductIdInAndReportStatus(ids, ReportStatus.RECEIVED)));
 		return Math.toIntExact(counts.stream().mapToLong(Long::longValue).sum());

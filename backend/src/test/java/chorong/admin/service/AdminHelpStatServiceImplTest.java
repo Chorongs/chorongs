@@ -92,9 +92,9 @@ class AdminHelpStatServiceImplTest {
 
 	@Test
 	void 다른_종류의_평가는_섞이지_않음() {
-		// Given: FAQ 1번 글, 같은 번호의 용어 평가 별로예요 4
+		// Given: FAQ 1번 글, 같은 번호의 용어 평가 별로예요 4 (FAQ 평가 줄은 없음)
 		givenContents(content(1L, 1));
-		givenStats(stat(HelpType.TERM, 1L, 0, 4));
+		when(helpStatRepository.findByTargetType(HelpType.TERM)).thenReturn(List.of(stat(HelpType.TERM, 1L, 0, 4)));
 
 		// When
 		HelpStatResponseDTO row = service.getHelpStats(HelpType.FAQ, 1).getList().get(0);
@@ -187,12 +187,23 @@ class AdminHelpStatServiceImplTest {
 		verifyNoInteractions(helpContentRepository);
 	}
 
+	@Test
+	void 쪽_번호가_너무_크면_400() {
+		// Given, When: 앞 쪽들의 줄 수가 int 범위를 넘는 쪽
+		BusinessException exception = assertThrows(BusinessException.class,
+				() -> service.getHelpStats(HelpType.FAQ, Integer.MAX_VALUE));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, exception.getErrorCode());
+	}
+
 	private void givenContents(HelpContent... contents) {
 		when(helpContentRepository.findByHelpTypeOrderByHelpNoAsc(HelpType.FAQ)).thenReturn(List.of(contents));
 	}
 
+	// FAQ 평가 줄 (다른 종류는 조회 결과가 빈 목록)
 	private void givenStats(HelpStat... stats) {
-		when(helpStatRepository.findAll()).thenReturn(List.of(stats));
+		when(helpStatRepository.findByTargetType(HelpType.FAQ)).thenReturn(List.of(stats));
 	}
 
 	// FAQ 글 (제목은 '글 번호')

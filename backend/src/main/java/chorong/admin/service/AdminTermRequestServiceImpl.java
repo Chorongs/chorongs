@@ -13,8 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 import chorong.admin.dto.TermRequestDeleteRequestDTO;
 import chorong.admin.dto.TermRequestResponseDTO;
 import chorong.common.dto.PageInfo;
-import chorong.common.exception.BusinessException;
-import chorong.common.exception.ErrorCode;
 import chorong.help.entity.HelpContent;
 import chorong.help.entity.HelpType;
 import chorong.help.entity.TermRequest;
@@ -43,9 +41,7 @@ public class AdminTermRequestServiceImpl implements AdminTermRequestService {
 	@Override
 	@Transactional(readOnly = true)
 	public PageInfo<TermRequestResponseDTO> getTermRequests(int page) {
-		if (page < 1) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT);
-		}
+		PageInfo.checkPage(page, PAGE_SIZE);
 		Page<TermRequest> result = termRequestRepository.findAll(PageRequest.of(page - 1, PAGE_SIZE, ORDER));
 		Set<String> dictionary = helpContentRepository.findByHelpTypeOrderByHelpNoAsc(HelpType.TERM).stream()
 				.map(HelpContent::getTitle)

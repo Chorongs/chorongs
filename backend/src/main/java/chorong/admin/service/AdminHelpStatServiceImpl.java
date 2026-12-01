@@ -11,8 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import chorong.admin.dto.HelpStatResponseDTO;
 import chorong.common.dto.PageInfo;
-import chorong.common.exception.BusinessException;
-import chorong.common.exception.ErrorCode;
 import chorong.help.entity.HelpContent;
 import chorong.help.entity.HelpStat;
 import chorong.help.entity.HelpType;
@@ -42,17 +40,16 @@ public class AdminHelpStatServiceImpl implements AdminHelpStatService {
 	@Override
 	@Transactional(readOnly = true)
 	public PageInfo<HelpStatResponseDTO> getHelpStats(HelpType type, int page) {
-		if (page < 1) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT);
-		}
-		Map<String, HelpStat> stats = helpStatRepository.findAll().stream()
-				.filter(stat -> stat.getTargetType() == type)
-				.collect(Collectors.toMap(HelpStat::getTargetKey, Function.identity(), (first, second) -> first));
+		PageInfo.checkPage(page, PAGE_SIZE);
+		// (종류, target_key)는 DB에서 겹치지 않음 (uq_help_stat)
+		Map<String, HelpStat> stats = helpStatRepository.findByTargetType(type).stream()
+				.collect(Collectors.toMap(HelpStat::getTargetKey, Function.identity()));
 		List<HelpStatResponseDTO> rows = helpContentRepository.findByHelpTypeOrderByHelpNoAsc(type).stream()
 				.map(content -> toResponse(content, stats.get(String.valueOf(content.getHelpId()))))
 				.sorted(ORDER)
 				.toList();
-		int from = Math.min((page - 1) * PAGE_SIZE, rows.size());
+		// checkPage가 (page - 1) * PAGE_SIZE를 int 범위 안으로 막아 넘치지 않음. 마지막 쪽 뒤는 빈 목록
+		int from = (int) Math.min((long) (page - 1) * PAGE_SIZE, rows.size());
 		int to = Math.min(from + PAGE_SIZE, rows.size());
 		return new PageInfo<>(List.copyOf(rows.subList(from, to)), (long) rows.size(), page, PAGE_SIZE);
 	}

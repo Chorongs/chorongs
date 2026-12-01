@@ -2,6 +2,7 @@ package chorong.admin.dto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.LongStream;
 
@@ -31,6 +32,25 @@ class AdminQuestionDeleteRequestDTOTest {
 		// Given
 		List<Long> ids = LongStream.rangeClosed(1, 101).boxed().toList();
 		AdminQuestionDeleteRequestDTO dto = new AdminQuestionDeleteRequestDTO(ids);
+
+		// When, Then
+		assertEquals(1, validator.validate(dto).size());
+	}
+
+	@Test
+	void 지울_번호가_딱_100개면_통과() {
+		// Given
+		List<Long> ids = LongStream.rangeClosed(1, 100).boxed().toList();
+		AdminQuestionDeleteRequestDTO dto = new AdminQuestionDeleteRequestDTO(ids);
+
+		// When, Then
+		assertEquals(0, validator.validate(dto).size());
+	}
+
+	@Test
+	void 번호_목록에_빈_값이_있으면_거절() {
+		// Given
+		AdminQuestionDeleteRequestDTO dto = new AdminQuestionDeleteRequestDTO(Collections.singletonList(null));
 
 		// When, Then
 		assertEquals(1, validator.validate(dto).size());
