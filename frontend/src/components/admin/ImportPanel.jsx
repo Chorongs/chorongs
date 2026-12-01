@@ -45,7 +45,7 @@ const NO_BASE_VERSION_TEXT =
 // 출처 카드 설명
 const SOURCE_DESC = {
   KINFA: { desc: '대출상품한눈에, 공공데이터포털', kind: '정책, 서민금융' },
-  FSS: { desc: '금융상품통합비교공시 오픈 API', kind: '은행, 인터넷은행, 2금융권' },
+  FSS: { desc: '금융상품한눈에, 금융상품통합비교공시', kind: '은행, 인터넷은행, 2금융권' },
 }
 
 const Wrap = styled.div`
