@@ -12,7 +12,8 @@ import LoadingText from '../ui/LoadingText'
 // MY-03 MY 구역 틀: 제목 / 설명 / 오른쪽 [선택 삭제] [전체 삭제] / 목록(줄마다 X) 또는 빈 상태
 // 줄 X → 확인 창 → onRemove(item) + '{구역 이름}에서 삭제했어요' / [전체 삭제] → 확인 창 → onClearAll() + '{구역 이름}을(를) 삭제했어요'
 // (줄 X도 실수로 지우지 않게 항상 확인 창, 회원 관리 기획서 3-7)
-// [선택 삭제] → 줄마다 체크칸 → [N개 삭제] → 확인 창 → 고른 기록을 한 건씩 차례로 onRemove (서버는 한 건 지우기만 있음)
+// [선택 삭제] → 줄마다 체크칸 + [취소] [모두 선택] [N개 삭제] → 확인 창 → 고른 기록을 한 건씩 차례로 onRemove (서버는 한 건 지우기만 있음)
+//   [모두 선택]: 보이는 기록을 모두 체크, 모두 체크된 상태에서 다시 누르면 모두 해제 (더 보기로 아직 안 받은 기록은 빠짐)
 //   + '{구역 이름}에서 N개를 삭제했어요' / 하나라도 실패하면 거기서 멈추고 알림 (지운 것까지는 목록에서 빠짐) / [취소] → 선택 끝
 // 이미 지워진 기록(다른 탭, 다른 단말기에서 먼저 지움, 서버 404): 실패로 보지 않음
 //   줄 X → 알림 '이미 삭제한 {itemName}이에요' + 창 닫기 / 선택 삭제 → 다음 기록으로 계속, 다 지운 뒤 같은 알림
@@ -208,6 +209,12 @@ function MySection({
     setSelectedKeys((prev) => (prev.includes(key) ? prev.filter((one) => one !== key) : [...prev, key]))
   }
 
+  // [모두 선택]: 보이는 기록을 모두 체크 / 이미 모두 체크했으면 다시 누를 때 모두 해제
+  const isAllSelected = items.length > 0 && selectedItems.length === items.length
+  const toggleSelectAll = () => {
+    setSelectedKeys(isAllSelected ? [] : items.map((item) => getKey(item)))
+  }
+
   // 고르는 중 줄 안을 누르면 원래 동작(상세 창, 이동, 찜 등)을 막고 체크만 바꿈 (잡는 단계에서 막아 안쪽 버튼까지 안 감)
   const handleSelectClick = (event, key) => {
     event.preventDefault()
@@ -334,6 +341,9 @@ function MySection({
               <>
                 <Button $size="sm" $variant="ghost" onClick={stopSelecting}>
                   취소
+                </Button>
+                <Button $size="sm" $variant="ghost" onClick={toggleSelectAll} aria-pressed={isAllSelected}>
+                  모두 선택
                 </Button>
                 <Button $size="sm" onClick={() => setIsSelectConfirmOpen(true)} disabled={selectedItems.length === 0}>
                   {selectedItems.length}개 삭제
