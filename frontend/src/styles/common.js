@@ -543,6 +543,15 @@ export const CountBadge = styled.span`
   text-align: center;
 `
 
+// 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (쓰는 쪽이 inert), 0.3초가 넘으면 흐리게 (busyStyle)
+// 관리자 목록 (반영 이력, 신고 상품, 관리자 계정, 활동 기록, 자동 판매 종료)이 같이 씀
+export const BusyList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  ${busyStyle}
+`
+
 // 창 제목: 창 맨 위 큰 제목 (확인 창 ConfirmDialog 큰 제목, 미리 보기, 처리, 신고 창 등이 같이 씀)
 export const DialogTitle = styled.h2`
   margin-bottom: 16px;

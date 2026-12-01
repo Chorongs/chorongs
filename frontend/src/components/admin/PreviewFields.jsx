@@ -8,7 +8,7 @@ import {
 } from '../../constants/options'
 import { formatRateRange, labelOf } from '../../utils/format'
 
-// 상품 값 표: 칸 | 지금 | 새 값 (갱신 미리 보기 AD-05), 칸 | 값 (신고 상품 전체 값 AD-07), 칸 | 바뀌기 전 | 지금 (반영 이력 AD-06)
+// 상품 값 표: 칸 | 지금 | 새 값 (갱신 미리 보기 AD-05), 칸 | 지금 (신고 상품 전체 값 AD-07), 칸 | 바뀌기 전 | 지금 (반영 이력 AD-06)
 // data: { before, after, changedFields } (값은 DB 칸 이름 키, API-60 모양) / 이름 표(PRODUCT_FIELD_LABEL)의 칸만, 그 순서대로
 // labels: 열 이름 바꾸기 / changedFields가 없으면 두 값의 글을 비교해 바뀐 칸을 찾음
 //   비교할 때 바뀌기 전 기록에 없는 칸은 '(기록 없음)'이고 바뀜으로 보지 않음, 칩과 구간 금리는 순서와 상관없이 비교

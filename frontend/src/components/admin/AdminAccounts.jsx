@@ -5,7 +5,7 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL, ADMIN_STATUS_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, DialogNote, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { BusyList, Button, DialogNote, EmptyBox, InlineError, Tag } from '../../styles/common'
 import { approvedByText, formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -65,7 +65,7 @@ const Note = styled.p`
   line-height: 1.65;
 `
 
-// 관리자 목록 안 빈 상태, 안내: 테두리 없는 작은 글씨
+// 확인 창 본문: 이메일, 역할 고르기, 안내를 묶음
 const DialogBody = styled.div`
   display: flex;
   flex-direction: column;
@@ -80,15 +80,6 @@ const Hint = styled.p`
   font-size: var(--fs-sm);
 `
 
-// 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
-const Busy = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  ${busyStyle}
-`
-
-// 승인한 사람: 이름 / 승인한 번호는 있는데 이름이 없으면 탈퇴한 관리자 / 번호도 없으면 첫 관리자
 function AdminAccounts({ onChanged }) {
   const me = useAdminStore((state) => state.admin)
   const showToast = useUiStore((state) => state.showToast)
@@ -278,9 +269,9 @@ function AdminAccounts({ onChanged }) {
         size="md"
       />
       <ChipGroup options={CHIP_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="계정 상태" />
-      <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
+      <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}
-      </Busy>
+      </BusyList>
       <Note>탈퇴하거나 해제한 관리자는 목록에 나오지 않아요. 그 사람이 남긴 기록은 ‘탈퇴한 관리자’로 보여요. 처리하지 않은 가입 신청은 14일 뒤 자동으로 지워져요.</Note>
 
       <ConfirmDialog

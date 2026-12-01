@@ -80,7 +80,9 @@ function Pager({ page, pageCount, onChange, label = '쪽 넘김', disabled = fal
   const isLast = disabled || current === total
   // 줄의 첫 번호: 처음에는 지금 쪽이 든 10개 묶음
   const [savedStart, setSavedStart] = useState(() => Math.floor((current - 1) / MAX_NUMBERS) * MAX_NUMBERS + 1)
-  const start = fitStart(Math.min(savedStart, total), current)
+  // 전체 쪽 수가 줄어 기억한 첫 번호를 넘으면 마지막 10개 묶음부터 (번호가 하나만 남지 않게)
+  const baseStart = savedStart > total ? Math.max(1, total - MAX_NUMBERS + 1) : savedStart
+  const start = fitStart(baseStart, current)
   const end = Math.min(start + MAX_NUMBERS - 1, total)
   const numbers = Array.from({ length: end - start + 1 }, (_, index) => start + index)
 

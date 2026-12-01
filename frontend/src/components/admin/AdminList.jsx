@@ -10,6 +10,7 @@ import Checkbox from '../ui/Checkbox'
 //   isSelectable이면 앞에 체크칸 (공통 Checkbox UI-12, 칸 이름은 화면 낭독기용 selectLabel)
 // SelectBar: 늘 보이는 선택 바 (전체 선택 체크 + 안내 글 + 오른쪽 버튼): 확인이 주 작업인 목록(자동 판매 종료, 갱신 비교)에서
 //   지우기만 있는 목록은 MY처럼 제목 줄 [선택 삭제] → 체크칸 (SelectBar 안 씀)
+// StepHead: 상품 업데이트 화면의 단계 머리 (① 불러오기, 갱신 / ② 확인 후 반영)
 
 const ListBox = styled.ul`
   display: flex;
@@ -65,6 +66,50 @@ export function AdminItem({ main, tags, sub, onClick, action, isSelectable = fal
         <RecordRow main={main} sub={sub} onClick={onClick} action={action} />
       </ItemBody>
     </Item>
+  )
+}
+
+// 갱신 화면 단계 머리 (① 최신 상품 불러오기, 갱신 / ② 확인 후 사이트에 반영): 검은 동그라미 번호 + 제목 + 설명
+const StepBox = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: ${({ $isSpaced }) => ($isSpaced ? '8px' : '0')};
+  h2 {
+    font-size: var(--fs-h4);
+    font-weight: 800;
+  }
+  p {
+    margin-top: 4px;
+    color: var(--cocoa);
+    font-size: var(--fs-md);
+  }
+`
+
+const StepNo = styled.span`
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--f-num);
+  font-size: var(--fs-base);
+  font-weight: 900;
+`
+
+// no: 단계 번호 / titleId: 제목 id (구역 aria-labelledby용) / children: 설명 / isSpaced: 아래 8px 띄움 (② 목록 위)
+export function StepHead({ no, titleId, title, children, isSpaced = false }) {
+  return (
+    <StepBox $isSpaced={isSpaced}>
+      <StepNo aria-hidden="true">{no}</StepNo>
+      <div>
+        <h2 id={titleId}>{title}</h2>
+        <p>{children}</p>
+      </div>
+    </StepBox>
   )
 }
 

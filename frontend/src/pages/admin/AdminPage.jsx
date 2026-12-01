@@ -17,13 +17,13 @@ import { ADMIN_MENU_GROUPS, getAdminMenuPath } from '../../constants/menu'
 import { ADMIN_ROLE_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, Tag } from '../../styles/common'
+import { Button, EmptyBox, Tag } from '../../styles/common'
 import { formatTime, labelOf } from '../../utils/format'
 
 // AD-03 관리자 화면 (/admin, /admin/:section, SCR-22, RequireAdmin 안): 관리자 배지, 이름, 역할, 끝나는 시각 ('14:32까지'), 로그아웃 / 왼쪽 메뉴 9개 (4묶음) / 고른 항목 하나
 // 항목은 MyPage(MY-01)처럼 useParams로 고른다 (Outlet 대신. 현황(API-31) 다시 불러오기 함수를 자식에 props로 넘기기 위해)
-// [로그아웃] → 확인 창 (Layout의 AdminLogoutDialog, 헤더 관리자 메뉴와 같음) → API-30 DELETE → 메인(/) + 알림 / 끝나는 시각이 되면 바로 guest로 → RequireAdmin이 /admin/login (서버 401 기다리지 않음)
-//   끝나기 10분 전부터 머리말 아래 띠 '10분 안에 자동으로 로그아웃돼요', 끝나면 로그인 화면에 알림창 (useAdminStore expire)
+// [로그아웃] → 확인 창 (Layout의 AdminLogoutDialog, 헤더 관리자 메뉴와 같음) → API-30 DELETE → 메인(/) + 알림 / 끝나는 시각이 되면 서버 세션을 끊고 guest로 → RequireAdmin이 /admin/login
+//   끝나기 10분 전부터 머리말 아래 띠 '(시각)에 자동으로 로그아웃돼요 (10분 안). …', 끝나면 로그인 화면에 알림창 (useAdminStore expire)
 // 관리자 계정, 활동 기록 메뉴는 승인권자에게만 보임 (화면 숨김용, 권한 확인은 서버)
 // 메뉴 옆 개수는 현황(API-31 CatalogResponseDTO): autoClosedUncheckedCount, reportedProductCount, pendingAdminCount (관리자는 null → 안 보임)
 // 'reported' 항목은 신고 상품 관리 ReportedList (AD-07), 'terms' 항목은 용어 추가 요청 TermRequestList (AD-14)
@@ -112,15 +112,6 @@ const WhoText = styled.div`
   }
 `
 
-// 관리자 목록 안 빈 상태, 안내: 테두리 없는 작은 글씨 (fe_design 빈 상태)
-const Status = styled.p`
-  padding: 36px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
-`
-
 // 끝나기 전 안내 띠: 연한 노란 바탕
 const SoonBand = styled.p`
   margin: -12px 0 28px;
@@ -177,7 +168,8 @@ function AdminPage() {
     setIsImportScroll(shouldScroll)
   }, [])
 
-  // 1초마다 확인: 끝나기 10분 전부터 띠, 끝나는 시각이 되면 바로 로그아웃 상태로 + 로그인 화면 알림창
+  // 1초마다 확인: 끝나기 10분 전부터 띠, 끝나는 시각이 되면 서버 세션도 끊고 (API-30 DELETE) 로그아웃 상태로 + 로그인 화면 알림창
+  //   끝나는 시각은 분 단위로 와서 서버보다 최대 59초 이르므로, 서버 세션을 남겨 두면 로그인 화면이 세션을 확인해 다시 들어옴
   useEffect(() => {
     const expireMs = parseExpiresAt(expiresAt)
     if (Number.isNaN(expireMs)) return undefined
@@ -186,7 +178,10 @@ function AdminPage() {
       setIsEndingSoon(left <= SOON_MS)
       if (left > 0) return
       clearInterval(timer)
-      expire(EXPIRED_TEXT)
+      adminApi
+        .deleteAdminSession()
+        .catch(() => {})
+        .finally(() => expire(EXPIRED_TEXT))
     }, 1000)
     return () => clearInterval(timer)
   }, [expiresAt, expire])
@@ -237,13 +232,13 @@ function AdminPage() {
   } else if (current.key === 'terms') {
     content = <TermRequestList />
   } else if (current.key === 'admins') {
-    content = isApprover ? <AdminAccounts onChanged={reloadCatalog} /> : <Status>승인권자만 쓸 수 있는 메뉴예요</Status>
+    content = isApprover ? <AdminAccounts onChanged={reloadCatalog} /> : <EmptyBox>승인권자만 쓸 수 있는 메뉴예요</EmptyBox>
   } else if (current.key === 'activities') {
-    content = isApprover ? <AdminActivityLog /> : <Status>승인권자만 쓸 수 있는 메뉴예요</Status>
+    content = isApprover ? <AdminActivityLog /> : <EmptyBox>승인권자만 쓸 수 있는 메뉴예요</EmptyBox>
   } else if (current.key === 'me') {
     content = <AdminMyAccount />
   } else {
-    content = <Status>아직 준비 중인 메뉴예요</Status>
+    content = <EmptyBox>아직 준비 중인 메뉴예요</EmptyBox>
   }
 
   return (

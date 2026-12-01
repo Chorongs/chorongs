@@ -10,6 +10,13 @@ export const isServiceDown = (error) => error?.response?.status === 503
 // 실패 문구: 503이면 SERVICE_DOWN_TEXT, 아니면 서버 문구, 없으면 fallback
 export const adminErrorText = (error, fallback) =>
   isServiceDown(error) ? SERVICE_DOWN_TEXT : (error?.response?.data?.message ?? fallback)
+// 상품 값 창 (미리 보기, 반영 이력 상품, 신고 상품 전체 값) 실패 글: 데이터 서버가 꺼졌으면 관계자 안내를 붙임
+export const productValueFailText = (isDown) =>
+  isDown ? `상품 값을 불러오지 못했어요. ${SERVICE_DOWN_TEXT}` : '상품 값을 불러오지 못했어요'
+// 갱신 결과를 반영할 수 있는 24시간이 지났을 때 (갱신 진행 확인, 반영 409)
+export const IMPORT_EXPIRED_TEXT = '갱신한 지 24시간이 지났어요. 다시 갱신해 주세요'
+// CSV 내려받기 실패 알림 (반영 이력, 신고 상품, 활동 기록)
+export const CSV_FAIL_TEXT = '내려받지 못했어요. 다시 시도해 주세요'
 
 // API-29 ① 관리자 토큰 요청 (204, 토큰 메일 발송)
 export async function postAdminToken(email) {
@@ -208,7 +215,8 @@ async function downloadCsv(path, params, name) {
   link.href = url
   link.download = `${name}_${new Date().toLocaleDateString('sv-SE')}.csv` // sv-SE = 'yyyy-MM-dd'
   link.click()
-  URL.revokeObjectURL(url)
+  // 바로 지우면 일부 브라우저가 저장을 시작하기 전에 주소가 사라짐 → 조금 뒤에 지움
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 // API-65 신고 상품 목록 CSV: filter (지금 칩)
@@ -227,7 +235,7 @@ export function downloadActivitiesCsv(type) {
 }
 
 // API-66 용어 추가 요청 목록: { page (1부터) } → PageInfo (20건, 요청 많은 순)
-// list [requestId, termWord, requestCount, createdAt, lastRequestedAt]
+// list [requestId, termWord, requestCount, createdAt, lastRequestedAt, inDictionary (사전 용어에 같은 단어가 있으면 true)]
 export async function getTermRequests(params) {
   const response = await api.get('/api/admin/term-requests', { params })
   return response.data.data

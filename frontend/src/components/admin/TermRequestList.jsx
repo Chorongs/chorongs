@@ -93,11 +93,12 @@ function TermRequestList() {
     setAttempt((count) => count + 1)
   }
 
-  // 같은 쪽을 다시 누르면 다시 받지 않으므로 그대로 둠 (로딩으로 바꾸면 멈춤). 쪽을 바꾸면 고른 것은 비움
+  // 같은 쪽을 다시 누르면 다시 받지 않으므로 그대로 둠 (로딩으로 바꾸면 멈춤). 쪽을 바꾸면 고른 것과 지난 오류 글은 비움
   const handlePage = (value) => {
     if (value === page) return
     setResult(toLoading)
     setSelectedIds([])
+    setError('')
     setPage(value)
   }
 

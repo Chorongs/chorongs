@@ -13,7 +13,7 @@ import {
   REPORT_TYPE_LABEL,
 } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, DialogActions, DialogTitle, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { BusyList, Button, DialogActions, DialogTitle, EmptyBox, InlineError, Tag } from '../../styles/common'
 import { formatDate, formatDateTime, formatMoney, formatRateRange, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import SectionHeader from '../common/SectionHeader'
@@ -191,14 +191,6 @@ const RowActions = styled.span`
   gap: 6px;
 `
 
-// 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
-const Busy = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  ${busyStyle}
-`
-
 function MemoField({ id, label, value, onChange }) {
   return (
     <Field>
@@ -262,7 +254,7 @@ function ProductValuesDialog({ item, onClose }) {
       <DialogBody>
         {status === 'loading' && <LoadingText />}
         {status === 'error' && (
-          <RetryStatus text={isDown ? `상품 값을 불러오지 못했어요. ${adminApi.SERVICE_DOWN_TEXT}` : '상품 값을 불러오지 못했어요'} onRetry={retry} />
+          <RetryStatus text={adminApi.productValueFailText(isDown)} onRetry={retry} />
         )}
         {status === 'done' && <PreviewFields data={{ before: data, after: null, changedFields: [] }} />}
       </DialogBody>
@@ -642,7 +634,7 @@ function ReportedList({ onChanged }) {
     try {
       await adminApi.downloadReportsCsv(filter)
     } catch (err) {
-      if (err.response?.status !== 401) showToast('내려받지 못했어요. 다시 시도해 주세요')
+      if (err.response?.status !== 401) showToast(adminApi.CSV_FAIL_TEXT)
     } finally {
       setIsDownloading(false)
     }
@@ -722,9 +714,9 @@ function ReportedList({ onChanged }) {
       <HideFinder onDone={finish} onConflict={handleConflict} />
 
       <ChipGroup options={REPORT_FILTER_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="신고 상품 칩" />
-      <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
+      <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}
-      </Busy>
+      </BusyList>
       <Pager
         page={page}
         pageCount={Math.ceil(result.total / PAGE_SIZE)}

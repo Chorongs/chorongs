@@ -469,9 +469,18 @@ describe('formatDeadline', () => {
     expect(text).toBe('2026.12.01 14:20')
   })
 
-  it('읽을 수 없는 시각이면 하이픈이다', () => {
+  it('시각이 없으면 하이픈이다', () => {
     // Given
     const value = null
+    // When
+    const text = formatDeadline(value, 24)
+    // Then
+    expect(text).toBe('-')
+  })
+
+  it('날짜로 읽을 수 없는 글이면 하이픈이다', () => {
+    // Given
+    const value = 'abc'
     // When
     const text = formatDeadline(value, 24)
     // Then

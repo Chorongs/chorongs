@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { IMPORT_KEEP_HOURS, IMPORT_SOURCE_OPTIONS } from '../../constants/options'
-import { Button, DialogNote, EmptyBox, InlineError } from '../../styles/common'
+import { Button, DialogActions, DialogNote, DialogTitle, EmptyBox, InlineError } from '../../styles/common'
 import { formatDateTime, formatDeadline, formatNumber } from '../../utils/format'
-import ConfirmDialog from '../common/ConfirmDialog'
 import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
+import Modal from '../ui/Modal'
+import { StepHead } from './AdminList'
 
 // AD-04 최신 상품 불러오기, 갱신 (①): 현황 4칸 (API-31) / [최신 상품 불러오기] + 안내 / 출처 카드 2개 / [최신 상품 갱신하기] + 진행 문구
 // [최신 상품 불러오기] → API-33 latest (갱신해 둔 결과를 서버 DB에서 읽기만, 외부 API 안 부름, 몇 초): 갱신을 눌러 놓고 2분을 기다리지 않거나
@@ -30,7 +31,6 @@ import LoadingText from '../ui/LoadingText'
 const POLL_MS = 1000
 const MAX_POLL = 900 // 15분 (금감원 공시 API를 쪽마다 받아 2분 안팎 걸림. 외부 API가 느린 날을 생각해 넉넉히)
 const FAILED_TEXT = '갱신에 실패했어요. 다시 갱신해 주세요'
-const EXPIRED_TEXT = '갱신한 지 24시간이 지났어요. 다시 갱신해 주세요'
 // 불러올 갱신 결과가 없을 때: 사이트에 이미 게시한 버전(현황 currentVersion)과 헷갈리지 않게 둘을 나눠 알림
 const noJobText = (version) =>
   version != null
@@ -101,36 +101,6 @@ const Section = styled.section`
   display: flex;
   flex-direction: column;
   gap: 20px;
-`
-
-// 구역 제목줄: 번호 동그라미 + 제목(fs-h4) + 설명
-const SecHead = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  h2 {
-    font-size: var(--fs-h4);
-    font-weight: 800;
-  }
-  p {
-    margin-top: 4px;
-    color: var(--cocoa);
-    font-size: var(--fs-md);
-  }
-`
-
-const No = styled.span`
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--f-num);
-  font-size: var(--fs-base);
-  font-weight: 900;
 `
 
 // 버튼 + 옆 안내 글 한 줄
@@ -277,6 +247,12 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   // [최신 상품 갱신하기]를 눌렀을 때 다시 쓸 수 있는 결과 (있으면 확인 창), 최근 작업을 읽는 중
   const [reusableJob, setReusableJob] = useState(null)
   const [isChecking, setIsChecking] = useState(false)
+  // 확인 창이 열리면 [결과 불러오기]에 초점 (Modal이 첫 버튼에 준 초점을 뒤에서 옮김. Enter 한 번에 2분 갱신이 시작되지 않게)
+  const loadReusableRef = useRef(null)
+  const isReusableOpen = reusableJob !== null
+  useEffect(() => {
+    if (isReusableOpen) loadReusableRef.current?.focus()
+  }, [isReusableOpen])
 
   const isRunning = jobStatus === 'running'
   // 진행 확인을 하는 동안: 지켜보기(잠금) + 기다리지 않기(잠금 없이 초만 세고, 끝나면 불러오기 안내)
@@ -345,7 +321,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
           else setError(NO_BASE_VERSION_TEXT)
         } else if (job?.jobStatus === 'EXPIRED') {
           setJobStatus('failed')
-          setError(EXPIRED_TEXT)
+          setError(adminApi.IMPORT_EXPIRED_TEXT)
         } else if (job?.jobStatus === 'PUBLISHED') {
           setJobStatus('idle')
           setError('이미 반영된 작업이에요. 필요하면 다시 갱신해 주세요')
@@ -367,6 +343,7 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
   // [최신 상품 불러오기]: 갱신해 둔 최근 작업을 읽어 ②에 보여 줌 (외부 API 안 부름). 상태별 안내는 버튼 옆, 아래
   const handleLoad = async () => {
     setLoadError('')
+    setError('')
     setIsLoading(true)
     try {
       const job = await adminApi.getLatestImport()
@@ -452,6 +429,8 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     setLoadError('')
     setLoadHint(LOAD_HINT)
     setSeconds(0)
+    // 새 작업 번호가 오기 전에 옛 번호로 진행 확인을 하지 않게 비움 (시작 응답이 1초보다 늦을 때)
+    setJobId(null)
     const clickedAt = Date.now()
     setStartedAt(clickedAt)
     setJobStatus('running')
@@ -519,10 +498,17 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     )
   }
 
+  // 진행 문구 (화면 낭독기가 읽는 글) + 경과 초 (매초 바뀌어 낭독기가 매번 읽지 않게 따로 aria-hidden)
   let progressText
-  if (isRunning) progressText = `출처에서 상품을 받아 지금 사이트와 맞춰 보는 중이에요… (${seconds}초, 2분 안팎 걸려요)`
-  else if (jobStatus === 'done') progressText = '갱신이 끝났어요. 아래 ②에서 검토한 뒤 반영해 주세요'
-  else if (isDetached) progressText = `갱신은 서버에서 계속돼요… (${seconds}초) 끝나면 여기에 알려 드릴게요`
+  let secondsText = ''
+  if (isRunning) {
+    progressText = '출처에서 상품을 받아 지금 사이트와 맞춰 보는 중이에요…'
+    secondsText = ` (${seconds}초, 2분 안팎 걸려요)`
+  } else if (jobStatus === 'done') progressText = '갱신이 끝났어요. 아래 ②에서 검토한 뒤 반영해 주세요'
+  else if (isDetached) {
+    progressText = '갱신은 서버에서 계속돼요… 끝나면 여기에 알려 드릴게요'
+    secondsText = ` (${seconds}초)`
+  }
   else if (jobStatus === 'ready') progressText = '갱신이 끝났어요. [최신 상품 불러오기]를 누르면 결과를 아래 ②에 보여 줘요'
   else if (sources.length === 0) progressText = '출처를 하나 이상 골라 주세요'
   else progressText = '출처에서 상품을 새로 받아와요. 2분 안팎 걸려요'
@@ -531,17 +517,11 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
     <Wrap>
       {tiles}
       <Section aria-labelledby="import-panel-title">
-        <SecHead>
-          <No aria-hidden="true">1</No>
-          <div>
-            <h2 id="import-panel-title">최신 상품 불러오기, 갱신</h2>
-            <p>
-              [최신 상품 불러오기]는 갱신해 둔 결과를 몇 초 만에 아래 ②에 보여 줘요. 새로 받아오려면 [최신 상품 갱신하기]를 눌러요 (2분 안팎).
-              <br />
-              이 단계에서는 사이트가 바뀌지 않아요. 갱신한 결과는 24시간 동안 반영할 수 있어요.
-            </p>
-          </div>
-        </SecHead>
+        <StepHead no={1} titleId="import-panel-title" title="최신 상품 불러오기, 갱신">
+          [최신 상품 불러오기]는 갱신해 둔 결과를 몇 초 만에 아래 ②에 보여 줘요. 새로 받아오려면 [최신 상품 갱신하기]를 눌러요 (2분 안팎).
+          <br />
+          이 단계에서는 사이트가 바뀌지 않아요. 갱신한 결과는 24시간 동안 반영할 수 있어요.
+        </StepHead>
         <ActionRow>
           <Button onClick={handleLoad} disabled={isLoading || isRunning}>
             <Icon name="search" />
@@ -577,7 +557,10 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
             <Icon name="refresh" />
             최신 상품 갱신하기
           </Button>
-          <Hint role="status">{progressText}</Hint>
+          <Hint>
+            <span role="status">{progressText}</span>
+            {secondsText && <span aria-hidden="true">{secondsText}</span>}
+          </Hint>
           {isRunning && (
             <Button $variant="soft" $size="sm" onClick={handleStopWaiting}>
               기다리지 않기
@@ -587,15 +570,9 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
         <InlineError>{error}</InlineError>
       </Section>
 
-      <ConfirmDialog
-        isOpen={reusableJob !== null}
-        onClose={() => setReusableJob(null)}
-        label="갱신해 둔 결과"
-        title="갱신해 둔 결과가 있어요"
-        confirmLabel="결과 불러오기"
-        onConfirm={handleLoadReusable}
-        width={460}
-      >
+      {/* 확인 창: ConfirmDialog는 본문 안 [그래도 다시 갱신하기]가 첫 버튼이라 열릴 때 초점을 받음 → Modal로 그리고 초점은 [결과 불러오기]에 */}
+      <Modal isOpen={reusableJob !== null} onClose={() => setReusableJob(null)} label="갱신해 둔 결과" width={460} showClose={false}>
+        <DialogTitle>갱신해 둔 결과가 있어요</DialogTitle>
         {reusableJob !== null && (
           <DialogNote $isAlone>
             {reusableJob.jobStatus === 'PUBLISHED' ? (
@@ -617,7 +594,15 @@ function ImportPanel({ catalog, catalogStatus, onReloadCatalog, onDone }) {
             </ReRunLine>
           </DialogNote>
         )}
-      </ConfirmDialog>
+        <DialogActions>
+          <Button $variant="outline" onClick={() => setReusableJob(null)}>
+            취소
+          </Button>
+          <Button ref={loadReusableRef} onClick={handleLoadReusable}>
+            결과 불러오기
+          </Button>
+        </DialogActions>
+      </Modal>
     </Wrap>
   )
 }

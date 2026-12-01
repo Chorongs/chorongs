@@ -125,7 +125,6 @@ async function checkLastApprover() {
   }
 }
 
-// 승인한 사람: 이름 / 번호만 있으면 탈퇴한 관리자 / 번호도 없으면 첫 관리자
 function AdminMyAccount() {
   const navigate = useNavigate()
   const expiresAt = useAdminStore((state) => state.expiresAt)

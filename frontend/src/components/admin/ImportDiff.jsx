@@ -18,7 +18,7 @@ import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 import Pager from '../ui/Pager'
-import { AdminItem, AdminList, SelectBar } from './AdminList'
+import { AdminItem, AdminList, SelectBar, StepHead } from './AdminList'
 import PreviewFields from './PreviewFields'
 
 // AD-05 바뀐 상품 확인, 반영 (② 바뀐 내용 확인 후 반영)
@@ -26,7 +26,7 @@ import PreviewFields from './PreviewFields'
 //   DONE이면 반영 / PUBLISHED(이미 반영), EXPIRED(24시간 지남)는 보기만: 안내 + 남은 항목 (체크칸, 선택 바, 반영 바 없음, 미리 보기는 됨)
 //   반영한 항목은 서버 목록에서 빠지므로 PUBLISHED는 남은 항목(확인 필요 등)만, 반영한 상품은 [반영 이력 보기]
 // shouldScroll: 갱신이 끝나 넘겼을 때만 ②로 스크롤 (화면을 열 때 이어서 보여 줄 때는 안 함)
-//   → 처음 선택 = '확인 필요'(CHECK) 뺀 항목 모두
+// 처음 선택: '확인 필요'(CHECK) 뺀 항목 모두 (작업마다 새로 그려질 때)
 // 보이는 것: 출처별 결과 한 줄 / 구분 칩 (전체 + 구분별 개수) / 선택 바 (전체 선택) / 줄 (MY 줄 모양: 체크 / 맨 위 구분, 숨김 중 딱지 줄 / 위 상품명 / 아래 기관, 출처 + 바뀐 내용) / 반영 바 (선택 n건 + 구분별 수) / 확인 창 / 완료 상자
 // '확인 필요'는 사유(checkReasons) 표시 + 선택 불가 / '바뀐 내용'은 바뀐 칸 이름(changedFields → 한글 이름, 쉼표로 이음) / 숨긴 상품(hiddenYn Y)은 '숨김 중'
 // 목록은 20건씩 쪽 넘김 (받은 목록을 화면에서 나눔) / 줄(카드)이나 상품명을 누르면 → API-60 → 칸 | 지금 | 새 값 창 (바뀐 칸 강조, 신고 상품 관리와 같은 방식)
@@ -52,36 +52,6 @@ const Wrap = styled.section`
   flex-direction: column;
   gap: 12px;
   scroll-margin-top: 88px;
-`
-
-const SecHead = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 8px;
-  h2 {
-    font-size: var(--fs-h4);
-    font-weight: 800;
-  }
-  p {
-    margin-top: 4px;
-    color: var(--cocoa);
-    font-size: var(--fs-md);
-  }
-`
-
-const No = styled.span`
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--f-num);
-  font-size: var(--fs-base);
-  font-weight: 900;
 `
 
 const Meta = styled.p`
@@ -298,7 +268,7 @@ function ChangeLines({ item }) {
       {lines.map(([label, body], index) => (
         <span key={index}>
           {label && <span>{label}</span>}
-          {Array.isArray(body) ? body : <span>{body}</span>}
+          <span>{body}</span>
         </span>
       ))}
       {(item.checkReasons ?? []).map((reason) => (
@@ -373,7 +343,6 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
     }
   }
 
-  // 줄 클릭: 체크 칸, 상품명 버튼은 제 동작만
   // 칩을 바꾸면 1쪽부터
   const handleFilter = (value) => {
     setFilter(value)
@@ -391,16 +360,19 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
     setError('')
     setIsPublishing(true)
     try {
-      const result = await adminApi.postPublish(job.jobId, { itemIds: selectedIds, baseVersion: job.baseVersion })
+      // 보내는 항목: 지금 목록에 있는 선택만 (같은 작업을 다시 불러와 목록이 줄었으면 없는 번호는 뺌, 보내면 422)
+      const itemIds = selectedItems.map((item) => item.itemId)
+      const result = await adminApi.postPublish(job.jobId, { itemIds, baseVersion: job.baseVersion })
       setIsConfirmOpen(false)
       // 반영한 항목은 서버 목록에서 빠짐 → 작업을 다시 받아 남은 항목을 이어서 보여 줌 (못 받으면 완료 상자만)
       const nextJob = await adminApi.getImport(job.jobId).catch(() => null)
       const isOpen = nextJob?.jobStatus === 'DONE'
       const rest = isOpen ? (nextJob.items ?? []).filter((item) => item.diffType !== CHECK).length : null
-      setPublished({ version: result?.version ?? '-', count: selectedItems.length, text: countText(selectedItems), rest })
+      const version = result?.version ?? null
+      setPublished({ version, count: selectedItems.length, text: countText(selectedItems), rest })
       setSelectedIds([])
       setPage(1)
-      showToast(`v${result?.version ?? '-'}로 반영했어요. 사용자 화면에 바로 보여요`)
+      showToast(`${version !== null ? `v${version}로 ` : ''}반영했어요. 사용자 화면에 바로 보여요`)
       onPublished(isOpen ? nextJob : null)
     } catch (err) {
       const code = err.response?.status
@@ -410,7 +382,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
       else if (code === 409 && errorCode === 'VERSION_CONFLICT') {
         setError('그사이 다른 관리자가 상품을 반영하거나 되돌렸어요. ①에서 다시 갱신해 검토한 뒤 반영해 주세요')
       }
-      else if (code === 409) setError(err.response.data?.message ?? '갱신한 지 24시간이 지났어요. 다시 갱신해 주세요')
+      else if (code === 409) setError(err.response.data?.message ?? adminApi.IMPORT_EXPIRED_TEXT)
       else if (code !== 401) setError(adminApi.adminErrorText(err, '반영하지 못했어요. 다시 시도해 주세요'))
     } finally {
       setIsPublishing(false)
@@ -421,13 +393,24 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
   const sourceResults = job?.sourceResults ?? []
   const okResults = sourceResults.filter((result) => result.success)
   const failResults = sourceResults.filter((result) => !result.success)
+  // 받아 온 출처 글 ('서민금융진흥원 n개, 금융감독원 m개를 받아 왔어요', 받은 출처가 없으면 빈 글)
+  const okText =
+    okResults.length > 0
+      ? `${okResults.map((result) => `${labelOf(IMPORT_SOURCE_LABEL, result.source)} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요`
+      : ''
+  // 받아 오지 못한 출처 줄 (서버 오류 글 result.error는 내부 정보라 화면에 안 보임)
+  const failLines = failResults.map((result) => (
+    <SourceFail key={result.source}>
+      {labelOf(IMPORT_SOURCE_LABEL, result.source)}: 받아 오지 못했어요. 이 출처 상품은 이번에 바꾸지 않아요. 잠시 뒤 다시 갱신해 주세요
+    </SourceFail>
+  ))
 
   // 반영 완료 상자: 남은 항목이 없으면 표 대신, 남았으면 표 위에
   const doneBox = published && (
     <Done role="status">
       <Icon name="check" size={24} />
       <div>
-        <b>v{published.version}로 반영했어요</b>
+        <b>{published.version !== null ? `v${published.version}로 ` : ''}반영했어요</b>
         <p>
           {published.count}건이 사용자 화면에 바로 반영됐어요 ({published.text})
           {published.rest > 0 && `. 남은 바뀐 상품 ${published.rest}건은 아래에서 이어서 검토해 반영할 수 있어요`}
@@ -482,14 +465,14 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
   } else if (isReadOnly && items.length === 0) {
     body = readOnlyBox
   } else if (items.length === 0) {
+    // 받아 오지 못한 출처가 있으면 '최신 상태'라고 하지 않음 (그 출처는 확인하지 못함)
     body = (
       <>
-        <Meta>
-          {okResults.map((result) => `${labelOf(IMPORT_SOURCE_LABEL, result.source)} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요
-        </Meta>
+        {okText && <Meta>{okText}</Meta>}
+        {failLines}
         <EmptyBox>
           <Icon name="check" size={24} />
-          바뀐 상품이 없어요. 사이트가 최신 상태예요
+          {failResults.length > 0 ? '받아 온 출처에서는 바뀐 상품이 없어요' : '바뀐 상품이 없어요. 사이트가 최신 상태예요'}
         </EmptyBox>
       </>
     )
@@ -499,7 +482,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
         {doneBox}
         {isReadOnly && readOnlyBox}
         <Meta>
-          {okResults.map((result) => `${labelOf(IMPORT_SOURCE_LABEL, result.source)} ${result.count ?? 0}개`).join(', ')}를 받아 왔어요.{' '}
+          {okText && `${okText}. `}
           {isPublishedJob ? '남은 항목' : '바뀐 상품'} <b>{items.length}개</b>
           {deadline && !isReadOnly && (
             <>
@@ -508,12 +491,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
             </>
           )}
         </Meta>
-        {failResults.map((result) => (
-          <SourceFail key={result.source}>
-            {/* 서버 오류 글(result.error)은 내부 정보라 화면에 안 보임 */}
-            {labelOf(IMPORT_SOURCE_LABEL, result.source)}: 받아 오지 못했어요. 이 출처 상품은 이번에 바꾸지 않아요. 잠시 뒤 다시 갱신해 주세요
-          </SourceFail>
-        ))}
+        {failLines}
         <ChipGroup options={chipOptions} value={filter} onChange={handleFilter} size="sm" label="구분별로 보기" />
         {!isReadOnly && (
           <SelectBar
@@ -536,7 +514,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
                   isSelectable={!isReadOnly}
                   isSelected={selectedIds.includes(item.itemId)}
                   onSelect={(checked) => handleToggle(item.itemId, checked)}
-                  selectLabel={`${item.productName ?? '상품'} 반영`}
+                  selectLabel={`${item.productName || '상품'} 반영`}
                   isDisabled={isCheck}
                   onClick={() => handlePreview(item)}
                   main={item.productName || '(상품명 없음)'}
@@ -576,13 +554,9 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
 
   return (
     <Wrap ref={wrapRef} aria-labelledby="import-diff-title">
-      <SecHead>
-        <No aria-hidden="true">2</No>
-        <div>
-          <h2 id="import-diff-title">확인 후 사이트에 반영</h2>
-          <p>바뀐 내용을 확인하고 반영할 항목만 고르세요. ‘확인 필요’ 항목은 출처 자료에 문제가 있어 반영할 수 없어요.</p>
-        </div>
-      </SecHead>
+      <StepHead no={2} titleId="import-diff-title" title="확인 후 사이트에 반영" isSpaced>
+        바뀐 내용을 확인하고 반영할 항목만 고르세요. ‘확인 필요’ 항목은 출처 자료에 문제가 있어 반영할 수 없어요.
+      </StepHead>
       {body}
 
       <Modal isOpen={preview !== null} onClose={() => setPreview(null)} label="바뀐 상품 미리 보기" width={720} showClose={false}>
@@ -597,7 +571,7 @@ function ImportDiff({ job, shouldScroll, onPublished }) {
             {preview.status === 'loading' && <PreviewStatus role="status">불러오는 중이에요</PreviewStatus>}
             {preview.status === 'error' && (
               <PreviewStatus>
-                {preview.isDown ? `상품 값을 불러오지 못했어요. ${adminApi.SERVICE_DOWN_TEXT}` : '상품 값을 불러오지 못했어요'}
+                {adminApi.productValueFailText(preview.isDown)}
                 <Button $size="sm" $variant="outline" onClick={() => handlePreview(preview.item)}>
                   다시 시도
                 </Button>

@@ -8,7 +8,7 @@ import useAuthStore, { reloadToMainWithToast, takeReloadToast } from '../../stor
 import useMyStore from '../../store/useMyStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, CountBadge } from '../../styles/common'
-import { formatTime } from '../../utils/format'
+import { formatTime, labelOf } from '../../utils/format'
 import ConfirmDialog from '../common/ConfirmDialog'
 import Icon from '../ui/Icon'
 import Popover from '../ui/Popover'
@@ -231,7 +231,7 @@ function AdminAccountMenu() {
             <div>
               <b>관리자 {name}님</b>
               <small>
-                {ADMIN_ROLE_LABEL[admin?.adminRole] ?? '관리자'}, {formatTime(expiresAt)}까지
+                {labelOf(ADMIN_ROLE_LABEL, admin?.adminRole, '관리자')}, {formatTime(expiresAt)}까지
               </small>
             </div>
             <Button

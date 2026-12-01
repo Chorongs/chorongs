@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { AUTO_CLOSED_STATUS_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, DialogNote, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { BusyList, Button, DialogNote, EmptyBox, InlineError, Tag } from '../../styles/common'
 import { formatDate, formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -38,14 +38,6 @@ const Wrap = styled.section`
 `
 
 const statusOf = (item) => item.checkResult ?? 'UNCHECKED'
-
-// 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
-const Busy = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  ${busyStyle}
-`
 
 function AutoClosedList({ onChanged }) {
   const showToast = useUiStore((state) => state.showToast)
@@ -216,9 +208,9 @@ function AutoClosedList({ onChanged }) {
         size="md"
       />
       <ChipGroup options={CHIP_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="확인 상태" />
-      <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
+      <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}
-      </Busy>
+      </BusyList>
       <Pager
         page={page}
         pageCount={Math.ceil(result.total / PAGE_SIZE)}

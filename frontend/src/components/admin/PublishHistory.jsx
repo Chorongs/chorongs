@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL, PRODUCT_STATUS_LABEL, SNAPSHOT_CHANGE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, DialogActions, DialogNote, DialogTitle, EmptyBox, InlineError, Tag, busyStyle } from '../../styles/common'
+import { BusyList, Button, DialogActions, DialogNote, DialogTitle, EmptyBox, InlineError, Tag } from '../../styles/common'
 import { formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -59,14 +59,6 @@ const Warn = styled.p`
   line-height: 1.6;
 `
 
-// 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
-const Busy = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  ${busyStyle}
-`
-
 const StatusLine = styled.p`
   padding: 12px 16px;
   border-radius: var(--r-sm);
@@ -98,7 +90,6 @@ function actorText(item) {
   return item.adminName ?? '탈퇴한 관리자'
 }
 
-// 무엇: 종류별 수 글
 // 출처 글: 'KINFA,FSS'처럼 여러 개면 나눠서 이름으로 ('서민금융진흥원, 금융감독원')
 const sourceText = (source) =>
   source
@@ -106,6 +97,7 @@ const sourceText = (source) =>
     .map((code) => labelOf(IMPORT_SOURCE_LABEL, code))
     .join(', ')
 
+// 무엇: 종류별 수 글
 function whatText(item) {
   const added = item.addedCount ?? 0
   const changed = item.changedCount ?? 0
@@ -149,7 +141,7 @@ function PublishHistory({ onChanged }) {
     try {
       await adminApi.downloadVersionsCsv(actionType === 'ALL' ? undefined : actionType)
     } catch (err) {
-      if (err.response?.status !== 401) showToast('내려받지 못했어요. 다시 시도해 주세요')
+      if (err.response?.status !== 401) showToast(adminApi.CSV_FAIL_TEXT)
     } finally {
       setIsDownloading(false)
     }
@@ -257,7 +249,7 @@ function PublishHistory({ onChanged }) {
     setIsPending(true)
     try {
       const data = await adminApi.postRollback({ historyId: target.item.historyId, baseVersion: target.preview.baseVersion })
-      showToast(`v${target.item.historyId} 시점으로 되돌렸어요 (새 버전 v${data?.version ?? '-'})`)
+      showToast(`v${target.item.historyId} 시점으로 되돌렸어요${data?.version != null ? ` (새 버전 v${data.version})` : ''}`)
       setTarget(null)
       reload()
       onChanged()
@@ -339,7 +331,7 @@ function PublishHistory({ onChanged }) {
         {status === 'loading' && <LoadingText />}
         {status === 'error' && (
           <EmptyBox>
-            {detail.product.isDown ? `상품 값을 불러오지 못했어요. ${adminApi.SERVICE_DOWN_TEXT}` : '상품 값을 불러오지 못했어요'}
+            {adminApi.productValueFailText(detail.product.isDown)}
             <Button $size="sm" $variant="outline" onClick={() => handleOpenProduct(row)}>
               다시 시도
             </Button>
@@ -420,9 +412,9 @@ function PublishHistory({ onChanged }) {
         </Button>
       </SectionHeader>
       <ChipGroup options={CHIP_OPTIONS} value={actionType} onChange={handleActionType} size="sm" label="종류" />
-      <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
+      <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}
-      </Busy>
+      </BusyList>
       <Pager
         page={page}
         pageCount={Math.ceil(result.total / PAGE_SIZE)}

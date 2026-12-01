@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import * as adminApi from '../../api/adminApi'
 import { ADMIN_ACTIVITY_RESULT_LABEL, ADMIN_ACTIVITY_TYPE_LABEL } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, Tag, busyStyle } from '../../styles/common'
+import { BusyList, Button, EmptyBox, Tag } from '../../styles/common'
 import { formatDateTime, labelOf } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
 import SectionHeader from '../common/SectionHeader'
@@ -15,7 +15,7 @@ import { AdminItem, AdminList } from './AdminList'
 
 // 관리자 활동 기록 (승인권자만, /admin/activities): 종류 칩 (전체 + 7종) / 최신순 20건씩 (Pager) / [CSV 내려받기] (지금 칩 기준)
 // 줄 (MY 줄 모양): 위 무엇 (종류마다 대상과 결과) / 아래 언제, 누가 ('탈퇴한 관리자' 포함), 메모 / 오른쪽 종류 딱지. API-64 (기록 4곳을 모은 것: 반영 이력, 신고 처리, 자동 판매 종료 확인, 가입 승인)
-// 로그인, 거절, 역할 바꾸기, 잠금 풀기는 따로 남는 기록이 없어 보이지 않음
+// 로그인, 거절, 역할 바꾸기, 잠금 풀기, 해제, 탈퇴는 따로 남는 기록이 없어 보이지 않음
 // 칩이나 쪽을 바꾸면 새 목록이 올 때까지 이전 목록을 흐리게 두고 누를 수 없게 (inert, 바꾸는 함수에서 바꿈). 처음 열 때만 '불러오는 중' 글
 // 401은 공통 처리(E4), 403(승인권자 아님)은 AdminPage가 메뉴에서 막음
 const PAGE_SIZE = 20
@@ -29,14 +29,6 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   gap: 12px;
-`
-
-// 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (inert), 0.3초가 넘으면 흐리게 (busyStyle)
-const Busy = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  ${busyStyle}
 `
 
 // 결과 글: 이름 표에 없는 코드는 '기타', 없으면 '-' (labelOf)
@@ -105,7 +97,7 @@ function AdminActivityLog() {
     try {
       await adminApi.downloadActivitiesCsv(type)
     } catch (err) {
-      if (err.response?.status !== 401) showToast('내려받지 못했어요. 다시 시도해 주세요')
+      if (err.response?.status !== 401) showToast(adminApi.CSV_FAIL_TEXT)
     } finally {
       setIsDownloading(false)
     }
@@ -155,9 +147,9 @@ function AdminActivityLog() {
         </Button>
       </SectionHeader>
       <ChipGroup options={CHIP_OPTIONS} value={filter} onChange={handleFilter} size="sm" label="활동 종류" />
-      <Busy $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
+      <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
         {body}
-      </Busy>
+      </BusyList>
       <Pager
         page={page}
         pageCount={Math.ceil(result.total / PAGE_SIZE)}
