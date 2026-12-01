@@ -5,15 +5,25 @@ import {
   formatReadableWon,
   getAxis,
   getBreakdown,
+  getCheckTips,
+  getVariableCut,
+  getFixedItems,
+  getInputProblem,
+  getNeedAmountText,
+  isSmallAmount,
+  formatSubWon,
+  toSlices,
   getFixedTotal,
   getGoalMessage,
   getGoalPlan,
   getLeft,
+  getMissingFields,
   getSavingTips,
   getTopSpending,
   toAmount,
   hasItemName,
   getPartItems,
+  getPartShares,
   formatSigned,
   sortByAmount,
   sumOf,
@@ -22,7 +32,7 @@ import {
 // 테스트 금액은 원 단위. 읽기 쉽게 만원(MAN)을 곱해 적음
 const MAN = 10000
 
-// 실수령 200만, 고정 65만(대출 상환 20만, 저축 5만, 월세 40만), 비고정 60만(식비 50만, 교통 10만)
+// 수령 200만, 고정 65만(월세 40만, 대출 상환 20만, 저축 5만), 비고정 60만(식비 50만, 교통 10만)
 const makeInput = (patch = {}) => ({
   hasLoan: true,
   income: 200 * MAN,
@@ -30,7 +40,7 @@ const makeInput = (patch = {}) => ({
   fixed: [
     { id: 1, name: '월세', amount: 40 * MAN },
     { id: 2, name: '대출 상환', amount: 20 * MAN, lock: 'loan' },
-    { id: 3, name: '저축', amount: 5 * MAN, lock: 'save' },
+    { id: 3, name: '저축', amount: 5 * MAN },
   ],
   variable: [
     { id: 4, name: '식비', amount: 50 * MAN },
@@ -111,7 +121,7 @@ describe('hasItemName', () => {
 })
 
 describe('capInput', () => {
-  it('상한을 넘는 실수령액은 100억원으로 맞춘다', () => {
+  it('상한을 넘는 수령액은 100억원으로 맞춘다', () => {
     // Given
     const input = makeInput({ income: 20000000000 })
     // When
@@ -169,7 +179,7 @@ describe('getFixedTotal', () => {
 })
 
 describe('getLeft', () => {
-  it('실수령액에서 고정지출과 비고정지출을 뺀다', () => {
+  it('수령액에서 고정지출과 비고정지출을 뺀다', () => {
     // Given
     const input = makeInput()
     // When
@@ -269,36 +279,43 @@ describe('formatSigned', () => {
 })
 
 describe('getTopSpending', () => {
-  it('고정지출은 빼고 비고정지출만 알려 준다', () => {
+  it('고정지출은 빼고 비고정지출에서 알려 준다', () => {
     // Given
     const input = makeInput()
     // When
     const result = getTopSpending(input)
     // Then
-    expect(result.map((item) => item.name)).toEqual(['식비', '교통'])
+    expect(result.name).toBe('식비')
   })
 
-  it('금액이 큰 순서로 2개까지만 알려 준다', () => {
+  it('금액이 가장 큰 항목을 알려 준다', () => {
     // Given
     const input = makeInput({
       variable: [
         { id: 4, name: '기타', amount: 5 * MAN },
         { id: 5, name: '교통', amount: 10 * MAN },
         { id: 6, name: '식비', amount: 50 * MAN },
-        { id: 7, name: '사치·여가', amount: 20 * MAN },
       ],
     })
     // When
     const result = getTopSpending(input)
     // Then
-    expect(result.map((item) => item.name)).toEqual(['식비', '사치·여가'])
+    expect(result.name).toBe('식비')
   })
 
+  it('비고정지출이 없으면 undefined다', () => {
+    // Given
+    const input = makeInput({ variable: [] })
+    // When
+    const result = getTopSpending(input)
+    // Then
+    expect(result).toBeUndefined()
+  })
 })
 
-// 실수령 200, 고정 65(대출 상환 20, 저축 5), 비고정 60, 남는 돈 75
+// (단위 만원) 수령 200, 고정 65(대출 상환 20, 저축 5), 비고정 60, 남는 돈 75
 describe('getBreakdown', () => {
-  it('실수령액이 없으면 null이다', () => {
+  it('수령액이 없으면 null이다', () => {
     // Given
     const input = makeInput({ income: '' })
     // When
@@ -307,7 +324,7 @@ describe('getBreakdown', () => {
     expect(result).toBeNull()
   })
 
-  it('비율은 고정지출, 비고정지출, 남는 돈의 실수령액 기준이다', () => {
+  it('비율은 고정지출, 비고정지출, 남는 돈의 수령액 기준이다', () => {
     // Given
     const input = makeInput()
     // When
@@ -316,7 +333,7 @@ describe('getBreakdown', () => {
     expect(result.parts.map((part) => part.percent)).toEqual([33, 30, 37])
   })
 
-  it('지출이 실수령액보다 많으면 남는 돈은 음수 금액이다', () => {
+  it('지출이 수령액보다 많으면 남는 돈은 음수 금액이다', () => {
     // Given
     const input = makeInput({ income: 100 * MAN })
     // When
@@ -325,7 +342,7 @@ describe('getBreakdown', () => {
     expect(result.parts.find((part) => part.key === 'left').amount).toBe(-25 * MAN)
   })
 
-  it('지출이 실수령액보다 많으면 이름은 초과 지출이다', () => {
+  it('지출이 수령액보다 많으면 이름은 초과 지출이다', () => {
     // Given
     const input = makeInput({ income: 100 * MAN })
     // When
@@ -334,7 +351,7 @@ describe('getBreakdown', () => {
     expect(result.parts.find((part) => part.key === 'left').label).toBe('초과 지출')
   })
 
-  it('음수 남는 돈의 비율은 실수령액에서 모자란 비율이다', () => {
+  it('음수 남는 돈의 비율은 수령액에서 모자란 비율이다', () => {
     // Given
     const input = makeInput({ income: 100 * MAN })
     // When
@@ -379,7 +396,7 @@ describe('getBreakdown', () => {
     expect(result.parts.reduce((total, part) => total + part.percent, 0)).toBeCloseTo(100)
   })
 
-  it('대출 상환 비중은 실수령액에서 상환액이 차지하는 비율이다', () => {
+  it('대출 상환 비중은 수령액에서 상환액이 차지하는 비율이다', () => {
     // Given
     const input = makeInput()
     // When
@@ -388,22 +405,22 @@ describe('getBreakdown', () => {
     expect(result.loan.percent).toBe(10)
   })
 
-  it('저축률은 실수령액에서 저축이 차지하는 비율이다', () => {
+  it('고정지출 비율은 수령액에서 고정지출이 차지하는 비율이다', () => {
     // Given
-    const input = makeInput({ income: 50 * MAN })
+    const input = makeInput({ income: 130 * MAN })
     // When
     const result = getBreakdown(input)
     // Then
-    expect(result.save.percent).toBe(10)
+    expect(result.fixed.percent).toBe(50)
   })
 
   it('0.5%보다 작은 비율은 소수 한 자리로 알려 준다', () => {
     // Given
-    const input = makeInput({ income: 2000 * MAN })
+    const input = makeInput({ income: 8000 * MAN })
     // When
     const result = getBreakdown(input)
     // Then
-    expect(result.save.percent).toBe(0.3)
+    expect(result.loan.percent).toBe(0.3)
   })
 
   it('대출이 없으면 대출 상환 비중이 없다', () => {
@@ -415,16 +432,16 @@ describe('getBreakdown', () => {
     expect(result.loan).toBeNull()
   })
 
-  it('저축률은 100을 넘지 않는다', () => {
+  it('대출 상환 비중은 100을 넘지 않는다', () => {
     // Given
     const input = makeInput({ income: 2 * MAN })
     // When
     const result = getBreakdown(input)
     // Then
-    expect(result.save.percent).toBe(100)
+    expect(result.loan.percent).toBe(100)
   })
 
-  it('지출이 실수령액보다 많으면 넘친 금액을 알려 준다', () => {
+  it('지출이 수령액보다 많으면 넘친 금액을 알려 준다', () => {
     // Given
     const input = makeInput({ income: 100 * MAN })
     // When
@@ -567,6 +584,15 @@ describe('getSavingTips', () => {
     expect(result[0].title).toBe('배달 줄이기')
   })
 
+  it('생활용품에는 묶음 구매와 고민해보기를 알려 준다', () => {
+    // Given
+    const item = { name: '생활용품', amount: 20 * MAN }
+    // When
+    const result = getSavingTips(item)
+    // Then
+    expect(result.map((tip) => tip.value)).toEqual(['묶음 구매', '고민해보기'])
+  })
+
   it('교통에는 택시 대신 버스를 알려 준다', () => {
     // Given
     const item = { name: '교통', amount: 10 * MAN }
@@ -622,7 +648,7 @@ describe('getSavingTips', () => {
   })
 })
 
-// 지금 남는 돈 75, 비고정지출 합계 60
+// (단위 만원) 지금 남는 돈 75, 비고정지출 합계 60
 describe('getGoalPlan', () => {
   it('남는 돈이 목표 이상이면 달성이다', () => {
     // Given
@@ -660,5 +686,298 @@ describe('getGoalMessage', () => {
     const result = getGoalMessage(plan)
     // Then
     expect(result.title).toBe('150,000원을 줄여야 해요!')
+  })
+})
+
+// 대출 상환 줄의 금액을 바꾼 입력
+const withLoanAmount = (amount) => ({ fixed: [{ id: 2, name: '대출 상환', amount, lock: 'loan' }] })
+
+describe('getMissingFields', () => {
+  it('다 넣었으면 빈 목록이다', () => {
+    // Given
+    const input = makeInput({ goal: 30 * MAN })
+    // When
+    const result = getMissingFields(input)
+    // Then
+    expect(result).toEqual([])
+  })
+
+  it('수령액과 목표가 비면 두 칸을 알려 준다', () => {
+    // Given
+    const input = makeInput({ income: '', goal: '' })
+    // When
+    const result = getMissingFields(input)
+    // Then
+    expect(result.map((field) => field.key)).toEqual(['income', 'goal'])
+  })
+
+  it('1,000원 미만은 안 넣은 것으로 본다', () => {
+    // Given
+    const input = makeInput({ goal: 999 })
+    // When
+    const result = getMissingFields(input)
+    // Then
+    expect(result.map((field) => field.key)).toEqual(['goal'])
+  })
+
+  it('대출이 있으면 대출 상환이 필요하다', () => {
+    // Given
+    const input = makeInput({ goal: 30 * MAN, ...withLoanAmount('') })
+    // When
+    const result = getMissingFields(input)
+    // Then
+    expect(result.map((field) => field.key)).toEqual(['loan'])
+  })
+
+  it('대출이 없으면 대출 상환은 필요 없다', () => {
+    // Given
+    const input = makeInput({ goal: 30 * MAN, hasLoan: false, ...withLoanAmount('') })
+    // When
+    const result = getMissingFields(input)
+    // Then
+    expect(result).toEqual([])
+  })
+})
+
+describe('getCheckTips', () => {
+  it('금액이 큰 고정지출 3개까지 알려 준다', () => {
+    // Given
+    const input = makeInput({
+      fixed: [
+        { id: 1, name: '보험', amount: 5 * MAN },
+        { id: 2, name: '통신비', amount: 6 * MAN },
+        { id: 3, name: '월세', amount: 40 * MAN },
+        { id: 4, name: '관리비', amount: 7 * MAN },
+      ],
+    })
+    // When
+    const result = getCheckTips(input)
+    // Then
+    expect(result.map((tip) => tip.name)).toEqual(['월세', '관리비', '통신비'])
+  })
+
+  it('항목 이름에 맞는 점검할 일을 알려 준다', () => {
+    // Given
+    const input = makeInput()
+    // When
+    const result = getCheckTips(input)
+    // Then
+    expect(result[0].text).toBe('월세 세액공제 대상인지 확인해 보세요')
+  })
+
+  it('모르는 이름에는 공통 문장을 알려 준다', () => {
+    // Given
+    const input = makeInput({ fixed: [{ id: 1, name: '헌금', amount: 10 * MAN }] })
+    // When
+    const result = getCheckTips(input)
+    // Then
+    expect(result[0].text).toBe('꼭 필요한 지출인지 확인해 보세요')
+  })
+})
+
+describe('getVariableCut', () => {
+  it('줄이는 금액은 비고정지출 합계의 10%다', () => {
+    // Given
+    const input = makeInput()
+    // When
+    const result = getVariableCut(input)
+    // Then
+    expect(result).toBe(6 * MAN)
+  })
+})
+
+describe('getPartShares', () => {
+  it('그 지출 합계 안의 비율을 알려 준다', () => {
+    // Given
+    const input = makeInput()
+    // When
+    const result = getPartShares(input, 'variable')
+    // Then
+    expect(result.map((item) => item.percent)).toEqual([83, 17])
+  })
+
+  it('반올림해도 비율의 합은 100이다', () => {
+    // Given
+    const input = makeInput({
+      variable: [
+        { id: 4, name: '식비', amount: 10 * MAN },
+        { id: 5, name: '교통', amount: 10 * MAN },
+        { id: 6, name: '기타', amount: 10 * MAN },
+      ],
+    })
+    // When
+    const result = getPartShares(input, 'variable')
+    // Then
+    expect(result.reduce((total, item) => total + item.percent, 0)).toBe(100)
+  })
+
+  it('남는 돈 조각은 빈 목록이다', () => {
+    // Given
+    const input = makeInput()
+    // When
+    const result = getPartShares(input, 'left')
+    // Then
+    expect(result).toEqual([])
+  })
+})
+
+describe('getFixedItems', () => {
+  it('대출 없음이면 대출 상환 줄은 개수에 넣지 않는다', () => {
+    // Given
+    const input = makeInput({ hasLoan: false })
+    // When
+    const result = getFixedItems(input)
+    // Then
+    expect(result).toHaveLength(2)
+  })
+})
+
+describe('getNeedAmountText', () => {
+  it('이름 뒤에 1,000원 이상 안내를 붙인다', () => {
+    // Given
+    const names = '월 수령액'
+    // When
+    const result = getNeedAmountText(names)
+    // Then
+    expect(result).toBe('월 수령액을 1,000원 이상 입력해 주세요')
+  })
+})
+
+describe('isSmallAmount', () => {
+  it('0원은 작은 금액이다', () => {
+    // Given
+    const amount = 0
+    // When
+    const result = isSmallAmount(amount)
+    // Then
+    expect(result).toBe(true)
+  })
+
+  it('빈칸은 작은 금액이 아니다', () => {
+    // Given
+    const amount = ''
+    // When
+    const result = isSmallAmount(amount)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('1,000원은 작은 금액이 아니다', () => {
+    // Given
+    const amount = 1000
+    // When
+    const result = isSmallAmount(amount)
+    // Then
+    expect(result).toBe(false)
+  })
+})
+
+describe('getInputProblem', () => {
+  it('문제가 없으면 null이다', () => {
+    // Given
+    const input = makeInput({ goal: 30 * MAN })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result).toBeNull()
+  })
+
+  it('필수 칸이 비면 missing이다', () => {
+    // Given
+    const input = makeInput({ goal: '' })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result.type).toBe('missing')
+  })
+
+  it('목표가 수령액과 같으면 goal이다', () => {
+    // Given
+    const input = makeInput({ goal: 200 * MAN })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result.type).toBe('goal')
+  })
+
+  it('1,000원 미만 항목이 있는 묶음을 알려 준다', () => {
+    // Given
+    const input = makeInput({ goal: 30 * MAN, variable: [{ id: 4, name: '식비', amount: 500 }] })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result.groups).toEqual(['variable'])
+  })
+
+  it('지출이 하나도 없으면 empty다', () => {
+    // Given
+    const input = makeInput({ goal: 30 * MAN, hasLoan: false, fixed: [], variable: [] })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result.type).toBe('empty')
+  })
+
+  it('대출 상환만 있어도 지출이 있는 것으로 본다', () => {
+    // Given
+    const input = makeInput({ goal: 30 * MAN, ...withLoanAmount(20 * MAN), variable: [] })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result).toBeNull()
+  })
+})
+
+describe('formatSubWon', () => {
+  it('1만원 미만은 빈 글이다', () => {
+    // Given
+    const value = 9999
+    // When
+    const result = formatSubWon(value)
+    // Then
+    expect(result).toBe('')
+  })
+
+  it('음수는 앞에 -를 붙인다', () => {
+    // Given
+    const value = -718000
+    // When
+    const result = formatSubWon(value)
+    // Then
+    expect(result).toBe('-71만 8000원')
+  })
+})
+
+describe('toSlices', () => {
+  const parts = [
+    { key: 'fixed', percent: 97, width: 97 },
+    { key: 'variable', percent: 3, width: 3 },
+  ]
+
+  it('조각 길이의 합은 100이다', () => {
+    // Given
+    const input = parts
+    // When
+    const result = toSlices(input)
+    // Then
+    expect(result[0].length + result[1].length).toBeCloseTo(100)
+  })
+
+  it('작은 조각은 글자가 들어가게 9로 그린다', () => {
+    // Given
+    const input = parts
+    // When
+    const result = toSlices(input)
+    // Then
+    expect(result[1].length).toBe(9)
+  })
+
+  it('비율 글은 천 단위 쉼표를 넣는다', () => {
+    // Given
+    const input = [{ key: 'left', percent: -1500, width: 100 }]
+    // When
+    const result = toSlices(input)
+    // Then
+    expect(result[0].percentText).toBe('-1,500%')
   })
 })

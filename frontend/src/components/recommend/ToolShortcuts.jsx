@@ -12,7 +12,7 @@ const TOOLS = [
   { label: '대출 이자', to: '/calc' },
   { label: '상환능력 기반 대출', to: '/calc/reverse' },
   { label: '신용 셀프 진단', to: '/diagnosis/credit' },
-  { label: '소비 습관 분석', to: '/diagnosis/habit' },
+  { label: '소비 습관 추천', to: '/diagnosis/habit' },
 ]
 
 // 예시 카드 아래 칩 (고정 글)

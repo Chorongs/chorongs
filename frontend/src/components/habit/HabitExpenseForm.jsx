@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import styled from 'styled-components'
 import useUiStore from '../../store/useUiStore'
 import { Button, IconButton } from '../../styles/common'
@@ -6,7 +6,9 @@ import { formatNumber } from '../../utils/format'
 import {
   AMOUNT_CAP_MESSAGE,
   formatReadableWon,
+  formatSubWon,
   hasItemName,
+  isSmallAmount,
   MAX_AMOUNT,
   MAX_ITEMS,
   MAX_NAME_LENGTH,
@@ -15,11 +17,13 @@ import {
 import Icon from '../ui/Icon'
 import NumberField from '../ui/NumberField'
 
-// HB-03 지출 항목 입력 (고정지출, 비고정지출에 하나씩). 값은 부모가 관리
-// items: [{ id, name, amount, lock }] / lock이 있는 줄(대출 상환, 저축)은 이름 고정이라 지우기 없음
-// isFull: 항목이 20개 / allItems: 화면에서 숨긴 줄까지 담은 목록 (이름 중복 확인) / onChangeAmount(id, 금액), onRemove(id), onAdd(이름, 금액)
-// 모양은 시안 .hb-col: 흰 테두리 상자 안에 [이름 | 금액 원 ×] 한 줄씩, 아래 추가 줄과 합계
-const LOCKED_NOTES = { loan: '원금+이자', save: '적금·비상금' }
+// HB-03 지출 항목 입력 (고정지출, 비고정지출에 하나씩). 값과 접힘은 부모가 관리
+// items: [{ id, name, amount, lock }] / lock이 있는 줄(대출 상환)은 이름 고정이라 지우기 없음
+// isFull: 보이는 항목이 20개 / allItems: 화면에서 숨긴 줄까지 담은 목록 (이름 중복 확인) / loanError: 대출 상환 칸의 필수 입력 경고 / isChecked: [추천받기]를 눌렀음 (1,000원 미만 줄에 경고)
+// isOpen, onToggle: 접고 펴기 (DSR 계산기의 대출 상자처럼) / onChangeAmount(id, 금액), onRemove(id), onAdd(이름, 금액), onClear()
+// 접혀 있고 항목이 없으면 [+ ○○ 항목 추가] 버튼만, 항목이 있으면 제목과 합계 줄만 보임
+// 대출 상환 줄이 있는 상자(대출 있어요의 고정지출)는 접지 않고 늘 펴 둠 (접기 버튼 없음)
+const LOCKED_NOTES = { loan: '원금+이자' }
 
 const Wrap = styled.div`
   display: flex;
@@ -35,11 +39,71 @@ const Wrap = styled.div`
   }
 `
 
+// 접힌 빈 상자 자리의 버튼
+const OpenButton = styled(Button)`
+  width: 100%;
+`
+
+// 제목 줄: 누르면 접고 폄. [제목 | (접었을 때 합계) | 화살표]
+const HeadButton = styled.button.attrs({ type: 'button' })`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  & > span:first-child {
+    margin-right: auto;
+  }
+  & > b {
+    color: var(--ink);
+    font-family: var(--f-num);
+    font-size: var(--fs-base);
+    font-weight: 800;
+  }
+  & > i {
+    display: inline-flex;
+    flex: none;
+    color: var(--muted);
+    transition: transform var(--t-pop);
+  }
+  &[aria-expanded='false'] > i {
+    transform: rotate(-90deg);
+  }
+`
+
+const Body = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  &[hidden] {
+    display: none;
+  }
+`
+
+// 안내 글과 [모두 지우기]
+const HintRow = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  & > button {
+    flex: none;
+    color: var(--cocoa);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  & > button:hover {
+    color: var(--bad);
+  }
+`
+
 const Title = styled.h3`
   color: ${({ $isFixed }) => ($isFixed ? 'var(--bad)' : 'var(--ink)')};
   font-size: var(--fs-xl);
   font-weight: 800;
-  & > small {
+  & small {
     margin-left: 4px;
     font-size: var(--fs-xs);
     font-weight: 600;
@@ -53,12 +117,7 @@ const Hint = styled.p`
   line-height: 1.55;
 `
 
-// 제목 바로 아래 안내 (시안 .hb-col > .hint)
-const ColumnHint = styled(Hint)`
-  margin-top: -6px;
-`
-
-// 이름 칸 안: 이름 아래에 작은 글(원금+이자, 적금·비상금)
+// 이름 칸 안: 이름 아래에 작은 글(대출 상환의 원금+이자)
 const LabelStack = styled.span`
   display: flex;
   flex-direction: column;
@@ -118,7 +177,7 @@ const List = styled.div`
   }
 `
 
-// 칸 끝 지우기 X (시안 .del-x). 지울 수 없는 줄은 같은 너비의 빈 자리
+// 칸 끝 지우기 X. 지울 수 없는 줄은 같은 너비의 빈 자리
 const DeleteButton = styled(IconButton)`
   flex: none;
   align-self: center;
@@ -162,8 +221,7 @@ const NameInput = styled.input`
   background: var(--paper);
   color: var(--ink);
   font-size: var(--fs-lg);
-  font-weight: 500;
-  outline: none;
+  font-weight: 600;
   &:focus {
     border-color: var(--brand);
     box-shadow: 0 0 0 3px var(--brand-soft);
@@ -225,15 +283,21 @@ function HabitExpenseForm({
   allItems,
   total,
   isFull,
+  isOpen,
+  loanError,
+  isChecked,
+  onToggle,
   onChangeAmount,
   onRemove,
   onAdd,
+  onClear,
 }) {
   const showToast = useUiStore((state) => state.showToast)
   const nameRef = useRef(null)
   const amountRef = useRef(null)
   const [name, setName] = useState('')
   const [amount, setAmount] = useState('')
+  const bodyId = useId()
 
   // [+ 추가] 또는 Enter
   const handleSubmit = (event) => {
@@ -245,7 +309,8 @@ function HabitExpenseForm({
       return
     }
     if (hasItemName(allItems, trimmed)) {
-      showToast('이미 똑같은 항목이 있어요')
+      // 화면에 없는데 겹치는 것은 숨은 대출 상환 줄뿐
+      showToast(hasItemName(items, trimmed) ? '이미 똑같은 항목이 있어요' : "대출 상환은 '대출 있어요'에서 적어 주세요")
       nameRef.current.focus()
       return
     }
@@ -265,85 +330,126 @@ function HabitExpenseForm({
     showToast(`${trimmed}을(를) 추가했어요`)
   }
 
+  const getRowError = (item) => {
+    if (item.lock === 'loan') return loanError
+    return isChecked && isSmallAmount(item.amount) ? `${formatNumber(MIN_AMOUNT)}원 이상 입력해 주세요` : ''
+  }
+
+  // 대출 상환은 꼭 넣어야 해서 늘 보임
+  const isPinned = items.some((item) => item.lock === 'loan')
+  const isShown = isPinned || isOpen
+  const heading = (
+    <span>
+      {title}
+      {note && <small>{note}</small>}
+    </span>
+  )
+
+  if (!isShown && items.length === 0) {
+    return (
+      <OpenButton $variant="outline" aria-expanded={false} onClick={onToggle}>
+        + {title} 항목 추가
+      </OpenButton>
+    )
+  }
+
   return (
     <Wrap>
       <Title $isFixed={isFixed}>
-        {title}
-        {note && <small>{note}</small>}
+        {isPinned ? (
+          heading
+        ) : (
+          <HeadButton aria-expanded={isOpen} aria-controls={bodyId} onClick={onToggle}>
+            {heading}
+            {!isOpen && <b>{formatNumber(total)}원</b>}
+            <i aria-hidden="true">
+              <Icon name="chevron_down" />
+            </i>
+          </HeadButton>
+        )}
       </Title>
-      <ColumnHint>{hint}</ColumnHint>
 
-      <List>
-        {items.map((item) => (
-          <NumberField
-            key={item.id}
-            isLabelInside
-            label={
-              <LabelStack>
-                <span title={item.name}>{item.name}</span>
-                {item.lock && <small>{LOCKED_NOTES[item.lock]}</small>}
-              </LabelStack>
-            }
-            unit="원"
-            hasComma
-            showReadable
-            formatReadable={formatReadableWon}
-            placeholder="0"
-            min={MIN_AMOUNT}
-            max={MAX_AMOUNT}
-            capMessage={AMOUNT_CAP_MESSAGE}
-            value={item.amount}
-            onChange={(value) => onChangeAmount(item.id, value)}
-            trailing={
-              item.lock ? (
-                <DeleteSpace />
-              ) : (
-                <DeleteButton aria-label={`${item.name} 지우기`} onClick={() => onRemove(item.id)}>
-                  <Icon name="close" size={16} />
-                </DeleteButton>
-              )
-            }
+      <Body id={bodyId} hidden={!isShown}>
+        <HintRow>
+          <Hint>{hint}</Hint>
+          <button type="button" onClick={onClear}>
+            모두 지우기
+          </button>
+        </HintRow>
+
+        <List>
+          {items.map((item) => (
+            <NumberField
+              key={item.id}
+              isLabelInside
+              label={
+                <LabelStack>
+                  <span title={item.name}>{item.name}</span>
+                  {item.lock && <small>{LOCKED_NOTES[item.lock]}</small>}
+                </LabelStack>
+              }
+              unit="원"
+              hasComma
+              showReadable
+              formatReadable={formatReadableWon}
+              placeholder="0"
+              min={MIN_AMOUNT}
+              max={MAX_AMOUNT}
+              capMessage={AMOUNT_CAP_MESSAGE}
+              value={item.amount}
+              error={getRowError(item)}
+              onChange={(value) => onChangeAmount(item.id, value)}
+              trailing={
+                item.lock ? (
+                  <DeleteSpace />
+                ) : (
+                  <DeleteButton aria-label={`${item.name} 지우기`} onClick={() => onRemove(item.id)}>
+                    <Icon name="close" size={16} />
+                  </DeleteButton>
+                )
+              }
+            />
+          ))}
+          {items.length === 0 && <Hint>아래에서 항목을 추가해 주세요.</Hint>}
+        </List>
+
+        <AddForm onSubmit={handleSubmit} noValidate>
+          <NameInput
+            ref={nameRef}
+            type="text"
+            maxLength={MAX_NAME_LENGTH}
+            autoComplete="off"
+            aria-label={`${title} 항목 이름`}
+            placeholder={isFixed ? '예: 관리비' : '예: 커피'}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
           />
-        ))}
-        {items.length === 0 && <Hint>아래에서 항목을 추가해 주세요.</Hint>}
-      </List>
+          <NoLabel ref={amountRef}>
+            <NumberField
+              label={`${title} 금액`}
+              unit="원"
+              hasComma
+              showReadable
+              formatReadable={formatReadableWon}
+              placeholder="금액"
+              min={MIN_AMOUNT}
+              max={MAX_AMOUNT}
+              capMessage={AMOUNT_CAP_MESSAGE}
+              value={amount}
+              onChange={setAmount}
+            />
+          </NoLabel>
+          <Button type="submit" $variant="outline">
+            + 추가
+          </Button>
+        </AddForm>
 
-      <AddForm onSubmit={handleSubmit} noValidate>
-        <NameInput
-          ref={nameRef}
-          type="text"
-          maxLength={MAX_NAME_LENGTH}
-          autoComplete="off"
-          aria-label={`${title} 항목 이름`}
-          placeholder={isFixed ? '예: 관리비' : '예: 커피'}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <NoLabel ref={amountRef}>
-          <NumberField
-            label={`${title} 금액`}
-            unit="원"
-            hasComma
-            showReadable
-            formatReadable={formatReadableWon}
-            placeholder="금액"
-            min={MIN_AMOUNT}
-            max={MAX_AMOUNT}
-            capMessage={AMOUNT_CAP_MESSAGE}
-            value={amount}
-            onChange={setAmount}
-          />
-        </NoLabel>
-        <Button type="submit" $variant="outline">
-          + 추가
-        </Button>
-      </AddForm>
-
-      <Total>
-        <span>{title} 합계</span>
-        <b>{formatNumber(total)}원</b>
-        {total >= 10000 && <small>{formatReadableWon(total)}</small>}
-      </Total>
+        <Total>
+          <span>{title} 합계</span>
+          <b>{formatNumber(total)}원</b>
+          <small>{formatSubWon(total)}</small>
+        </Total>
+      </Body>
     </Wrap>
   )
 }

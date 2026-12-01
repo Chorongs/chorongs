@@ -1,4 +1,4 @@
-// 소비 습관 분석 계산 (HB-01~03). 금액 단위는 원. 화면 없는 계산만 하고 서버로 보내지 않는다 (E6)
+// 소비 습관 추천 계산 (HB-01~03). 금액 단위는 원. 화면 없는 계산만 하고 서버로 보내지 않는다 (E6)
 import { formatNumber } from './format'
 
 // 항목 제한: 고정지출, 비고정지출 각각 20개, 이름 12자
@@ -6,13 +6,11 @@ export const MAX_ITEMS = 20
 export const MAX_NAME_LENGTH = 12
 
 // 금액 상한 (원). 넘는 숫자는 입력칸에 들어가지 않음
-// 모든 입력칸(실수령액, 목표, 지출 항목): 100억원
+// 모든 입력칸(월 수령액, 목표 여유자금, 지출 항목): 100억원
 export const MAX_AMOUNT = 10000000000
 export const AMOUNT_CAP_MESSAGE = '100억원(10,000,000,000원)까지 입력할 수 있어요'
 // 금액은 1,000원 이상 (소수 없음)
 export const MIN_AMOUNT = 1000
-
-const TOP_SPENDING_COUNT = 2
 
 // 같은 이름의 항목이 있는지: 띄어쓰기와 영문 대소문자는 무시
 const toNameKey = (name) => name.replace(/\s/g, '').toLowerCase()
@@ -41,6 +39,46 @@ export const getVariableTotal = (input) => sumAmounts(input.variable)
 // 이번 달 남는 돈 (모자라면 음수)
 export const getLeft = (input) => toAmount(input.income) - getFixedTotal(input) - getVariableTotal(input)
 
+// [추천받기]에 꼭 필요한 칸 중 비었거나 1,000원 미만인 것. 대출 상환은 대출이 있을 때만
+export const getMissingFields = (input) => {
+  const loan = input.fixed.find((item) => item.lock === 'loan')
+  const required = [
+    { key: 'income', name: '월 수령액', value: input.income },
+    { key: 'goal', name: '목표 여유자금', value: input.goal },
+    ...(input.hasLoan ? [{ key: 'loan', name: '대출 상환', value: loan?.amount }] : []),
+  ]
+  return required.filter((field) => toAmount(field.value) === 0).map(({ key, name }) => ({ key, name }))
+}
+
+// '○○을 1,000원 이상 입력해 주세요' (이름은 받침으로 끝나는 것만: 월 수령액, 목표 여유자금, 대출 상환)
+export const getNeedAmountText = (names) => `${names}을 ${formatNumber(MIN_AMOUNT)}원 이상 입력해 주세요`
+
+export const GOAL_TOO_BIG_TEXT = '목표 여유자금은 월 수령액보다 작게 입력해 주세요'
+export const SMALL_ITEM_TEXT = `${formatNumber(MIN_AMOUNT)}원 미만인 항목이 있어요. 금액을 고치거나 지워 주세요`
+export const NO_SPEND_TEXT = '지출 항목을 하나 이상 추가해 주세요'
+
+// 적었는데 1,000원 미만인 금액 (빈칸은 아님)
+export const isSmallAmount = (amount) => amount !== '' && Number(amount) < MIN_AMOUNT
+
+// [추천받기]를 막는 첫 번째 이유. 없으면 null
+// { type: 'missing', fields, text } / { type: 'goal', text } / { type: 'small', groups, text } / { type: 'empty', text }
+export const getInputProblem = (input) => {
+  const fields = getMissingFields(input)
+  if (fields.length > 0) {
+    return { type: 'missing', fields, text: getNeedAmountText(fields.map((field) => field.name).join(', ')) }
+  }
+  if (toAmount(input.goal) >= toAmount(input.income)) return { type: 'goal', text: GOAL_TOO_BIG_TEXT }
+
+  // 대출 상환은 위의 필수 칸에서 이미 확인함
+  const items = { fixed: input.fixed.filter((item) => item.lock !== 'loan'), variable: input.variable }
+  const groups = Object.keys(items).filter((group) => items[group].some((item) => isSmallAmount(item.amount)))
+  if (groups.length > 0) return { type: 'small', groups, text: SMALL_ITEM_TEXT }
+
+  // 대출 상환도 지출로 침
+  if (getFixedTotal(input) + getVariableTotal(input) === 0) return { type: 'empty', text: NO_SPEND_TEXT }
+  return null
+}
+
 // 저장해 둔 값이 상한을 넘으면 상한으로 맞춤 (빈 값은 그대로)
 const capValue = (value) => (Number(value) > MAX_AMOUNT ? MAX_AMOUNT : value)
 
@@ -60,12 +98,33 @@ export const getPartItems = (input, key) => {
   return sortByAmount(items).filter((item) => toAmount(item.amount) > 0)
 }
 
-// 많이 쓰는 곳: 비고정지출에서 큰 2개. 고정지출은 바로 줄이기 어려워 넣지 않음
-// [{ id, name, amount }]
-export const getTopSpending = (input) =>
-  getPartItems(input, 'variable')
-    .slice(0, TOP_SPENDING_COUNT)
-    .map((item) => ({ id: item.id, name: item.name, amount: toAmount(item.amount) }))
+// 고정지출 카드의 점검할 일. 항목 이름에 든 낱말로 고름 (위에서부터 먼저 맞는 것)
+// 아끼는 금액은 사람마다 달라 숫자 없이 확인할 일만 적음
+const CHECK_TIPS = [
+  { words: ['대출', '이자'], text: '더 낮은 금리로 갈아탈 수 있는지 확인해 보세요' },
+  { words: ['월세', '임대'], text: '월세 세액공제 대상인지 확인해 보세요' },
+  { words: ['통신', '휴대폰', '핸드폰', '인터넷'], text: '알뜰폰이나 요금제를 바꿀 수 있는지 확인해 보세요' },
+  { words: ['보험'], text: '겹치는 보장이 있는지 확인해 보세요' },
+  { words: ['관리비', '전기', '가스', '수도', '공과금'], text: '새고 있는 전기, 난방, 물이 없는지 확인해 보세요' },
+  { words: ['구독', 'OTT', '넷플릭스'], text: '자주 안 쓰는 구독이 있는지 확인해 보세요' },
+  { words: ['교육', '학원', '학비'], text: '지원받을 수 있는 교육비 제도가 있는지 확인해 보세요' },
+  { words: ['저축', '적금'], text: '월급날 자동이체로 먼저 모으고 있는지 확인해 보세요' },
+]
+const COMMON_CHECK = '꼭 필요한 지출인지 확인해 보세요'
+const CHECK_COUNT = 3
+
+// 금액 큰 고정지출 3개까지의 점검할 일: [{ id, name, text }]
+export const getCheckTips = (input) =>
+  getPartItems(input, 'fixed')
+    .slice(0, CHECK_COUNT)
+    .map(({ id, name }) => ({
+      id,
+      name,
+      text: CHECK_TIPS.find(({ words }) => words.some((word) => name.includes(word)))?.text ?? COMMON_CHECK,
+    }))
+
+// 비고정지출 전체를 10% 줄였을 때 한 달에 남는 돈 (원 단위 반올림)
+export const getVariableCut = (input) => Math.round(getVariableTotal(input) / 10)
 
 // 비율(%): 정수로 반올림. 금액이 있는데 0%가 되면 소수 한 자리로 (가장 작게 0.1)
 const toPercent = (amount, income) => {
@@ -82,11 +141,23 @@ const fitTo100 = (parts) => {
   return parts.map((part) => (part === largest ? { ...part, percent: fit(part.percent) } : part))
 }
 
-// 월 지출 구성: 고정지출, 비고정지출, 남는 돈(실수령액에서 지출을 뺀 나머지). 비율(%)은 실수령액 기준(합 100)
-// 지출이 실수령액보다 많으면 고정지출, 비고정지출 비율은 지출 합계 기준(합 100)이고, 남는 돈은 음수 조각:
-// amount는 음수, percent는 실수령액에서 모자란 비율을 음수로 (-100보다 작을 수 있음). over에 넘친 금액
-// width는 조각 길이(%, 금액의 크기 기준). 실수령액이 없으면 null, 대출이 없으면 loan은 null
-// 저축률, 대출 상환 비중은 실수령액 기준이며 100을 넘겨 보여 주지 않음 (남는 돈의 음수 비율만 예외)
+// 마우스 상자의 항목: 큰 순서에 그 지출 합계 안의 비율(%, 합 100)을 붙임
+export const getPartShares = (input, key) => {
+  const items = getPartItems(input, key).map((item) => ({ id: item.id, name: item.name, amount: toAmount(item.amount) }))
+  if (items.length === 0) return []
+  const total = sumOf(items.map((item) => item.amount))
+  return fitTo100(items.map((item) => ({ ...item, percent: toPercent(item.amount, total) })))
+}
+
+// 많이 쓰는 곳: 비고정지출에서 가장 큰 항목 { id, name, amount, percent }, 없으면 undefined
+// 고정지출은 바로 줄이기 어려워 넣지 않음
+export const getTopSpending = (input) => getPartShares(input, 'variable')[0]
+
+// 월 지출 구성: 고정지출, 비고정지출, 남는 돈(수령액에서 지출을 뺀 나머지). 비율(%)은 수령액 기준(합 100)
+// 지출이 수령액보다 많으면 고정지출, 비고정지출 비율은 지출 합계 기준(합 100)이고, 남는 돈은 음수 조각:
+// amount는 음수, percent는 수령액에서 모자란 비율을 음수로 (-100보다 작을 수 있음). over에 넘친 금액
+// width는 조각 길이(%, 금액의 크기 기준). 수령액이 없으면 null, 대출이 없으면 loan은 null
+// 고정지출 비율(fixed), 대출 상환 비중(loan)은 수령액 기준이며 100을 넘겨 보여 주지 않음 (남는 돈의 음수 비율만 예외)
 export const getBreakdown = (input) => {
   const income = toAmount(input.income)
   if (income === 0) return null
@@ -109,18 +180,42 @@ export const getBreakdown = (input) => {
   const drawTotal = total + Math.max(-left, 0)
   const parts = [...shares, ...short].map((part) => ({ ...part, width: (Math.abs(part.amount) / drawTotal) * 100 }))
 
-  const findShare = (lock) => {
-    const amount = sumAmounts(getFixedItems(input).filter((item) => item.lock === lock))
-    return { amount, percent: Math.min(100, toPercent(amount, income)) }
-  }
+  const toShare = (amount) => ({ amount, percent: Math.min(100, toPercent(amount, income)) })
+  const loanAmount = sumAmounts(input.fixed.filter((item) => item.lock === 'loan'))
 
   return {
     income,
     parts,
     over: Math.max(-left, 0),
-    save: findShare('save'),
-    loan: input.hasLoan ? findShare('loan') : null,
+    fixed: toShare(fixed),
+    loan: input.hasLoan ? toShare(loanAmount) : null,
   }
+}
+
+// 원형 그래프 조각: 12시부터 시계 방향. start와 length는 그릴 위치와 길이(둘레 100), (x, y)는 비율을 적을 자리
+// 있는 항목은 비율이 작아도 글자가 들어가게 최소 길이로 그리고, 나머지를 그만큼 줄임 (글자의 비율은 실제 값)
+// SVG 그림은 폭 42, 가운데 (21, 21), 둘레가 100인 반지름
+export const SLICE_RADIUS = 15.9155
+const MIN_SLICE = 9
+export const toSlices = (parts) => {
+  const smallCount = parts.filter((part) => part.width < MIN_SLICE).length
+  const largeTotal = sumOf(parts.filter((part) => part.width >= MIN_SLICE).map((part) => part.width))
+  const scale = (100 - smallCount * MIN_SLICE) / largeTotal
+  const lengths = parts.map((part) => (part.width < MIN_SLICE ? MIN_SLICE : part.width * scale))
+
+  return parts.map((part, index) => {
+    const start = sumOf(lengths.slice(0, index))
+    const angle = ((start + lengths[index] / 2) / 100) * 2 * Math.PI
+    return {
+      ...part,
+      start,
+      length: lengths[index],
+      // 음수 비율은 100을 넘을 수 있어 천 단위 쉼표를 넣음
+      percentText: `${part.percent.toLocaleString('ko-KR')}%`,
+      x: 21 + SLICE_RADIUS * Math.sin(angle),
+      y: 21 - SLICE_RADIUS * Math.cos(angle),
+    }
+  })
 }
 
 // 막대 눈금: 가장 큰 금액이 들어가는 끝값과 눈금들. 간격은 1, 2, 5 x 10의 거듭제곱 (5칸 이하, 1원 이상)
@@ -168,6 +263,13 @@ const SAVING_TIPS = [
     ],
   },
   {
+    words: ['생활용품', '생필품', '잡화', '세제', '휴지', '화장지'],
+    tips: [
+      { title: '장볼 때', value: '묶음 구매', text: '묶음으로 사면 훨씬 저렴해요' },
+      { title: '사기 전에', value: '고민해보기', text: '꼭 필요한것인지 다시한번 생각해봐요' },
+    ],
+  },
+  {
     words: ['사치', '여가', '쇼핑', '문화', '취미', '구독', '게임'],
     tips: [
       { title: '구독 정리', value: '1년 +12만원', tone: 'good', text: '구독 하나만 줄여도 12만원 아낄 수 있어요!', needs: 10000 },
@@ -188,7 +290,7 @@ export const getSavingTips = (item) => {
 
 // 목표까지 얼마 남았는지. 어디서 아낄지는 정해 주지 않고 사용자가 고름
 // status: met(달성), need(아끼면 달성), short(비고정지출을 다 아껴도 모자람)
-// 화면은 목표와 월 실수령액이 있을 때만 결과를 보여 줌
+// 화면은 [추천받기]를 눌렀을 때 필수 칸이 다 있으면 결과를 보여 줌
 export const getGoalPlan = (input) => {
   const goal = toAmount(input.goal)
   const left = getLeft(input)
@@ -198,7 +300,7 @@ export const getGoalPlan = (input) => {
   return { status: shortfall > getVariableTotal(input) ? 'short' : 'need', goal, shortfall }
 }
 
-// 조, 억, 만, 원으로 끊어 씀 (입력칸 아래 글, 1억 이상 결과 금액): '10억 3천만원', '9조 40억 4999만원', '45만 5000원'
+// 조, 억, 만, 원으로 끊어 씀 (1만원 이상 금액의 아래 글, 1억 이상 결과 금액): '10억 3천만원', '9조 40억 4999만원', '45만 5000원'
 // 만 자리가 천의 배수면 '3천만'처럼 줄임
 const MAN = 10000
 const EOK = 100000000
@@ -211,6 +313,12 @@ export const formatReadableWon = (value) => {
   const manText = man % 1000 === 0 ? `${man / 1000}천만` : `${man}만`
   const parts = [jo && `${jo}조`, eok && `${eok}억`, man && manText, rest && `${rest}`]
   return `${parts.filter(Boolean).join(' ') || 0}원`
+}
+
+// 금액 아래에 붙이는 읽기 쉬운 글: 1만원 이상만, 아니면 빈 글 ('-71만 8000원')
+export const formatSubWon = (value) => {
+  if (Math.abs(value) < MAN) return ''
+  return `${value < 0 ? '-' : ''}${formatReadableWon(Math.abs(value))}`
 }
 
 // 화면의 금액 글 (원 단위 값). 1억 미만은 '455,000원', 1억 이상은 위의 끊어 쓰기
