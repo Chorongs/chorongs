@@ -4,7 +4,7 @@ import { FEATURE_LABEL, getKnownFeatures } from '../../constants/options'
 import useCompareStore, { getPurposes } from '../../store/useCompareStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, IconButton, SlotBadge, Tag } from '../../styles/common'
-import { formatMoney, formatPrepayFee, formatRange, formatRateRange, formatTagValues } from '../../utils/format'
+import { formatMoney, formatPrepayFee, formatRange, formatRateRange, formatTagValues, hasTagValues } from '../../utils/format'
 import { getMidRate, getRepayCode, getSupportedMethods } from '../../utils/loanMath'
 import MoneyText from '../common/MoneyText'
 import RateText from '../common/RateText'
@@ -229,7 +229,12 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
     typeof product.termMax === 'number' && product.termMax > 0 && `${product.termMax}개월`,
   ].filter(Boolean)
   const features = getKnownFeatures(product.features).map((code) => FEATURE_LABEL[code])
+  // 아래 칸 목록은 값이 없으면 줄째 숨김
   const hasAge = product.ageMin != null || product.ageMax != null
+  const hasCredit = product.creditMin != null || product.creditMax != null
+  const repayText = formatTagValues(product, 'REPAY')
+  const targetText = formatTagValues(product, 'TARGET')
+  const purposeText = formatTagValues(product, 'PURPOSE')
 
   // 계산기로 넘기는 상환 방식: 비교 화면에서 고른 방식 (이 상품이 지원 안 하면 그 상품의 첫 방식)
   const repayMethod = method && getSupportedMethods(product).includes(method) ? method : getRepayCode(product)
@@ -284,24 +289,44 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
         </div>
       </Numbers>
       <List>
-        <dt>상환 방식</dt>
-        <dd>{formatTagValues(product, 'REPAY')}</dd>
+        {hasTagValues(product, 'REPAY') && (
+          <>
+            <dt>상환 방식</dt>
+            <dd>{repayText}</dd>
+          </>
+        )}
         <dt>중도상환수수료</dt>
         <dd>{formatPrepayFee(product.prepayFeeMax)}</dd>
-        <dt>신청 대상</dt>
-        <dd>{formatTagValues(product, 'TARGET')}</dd>
+        {hasTagValues(product, 'TARGET') && (
+          <>
+            <dt>신청 대상</dt>
+            <dd>{targetText}</dd>
+          </>
+        )}
         {hasAge && (
           <>
             <dt>나이 조건</dt>
             <dd>{formatRange(product.ageMin, product.ageMax, '만 ', '세')}</dd>
           </>
         )}
-        <dt>자금 용도</dt>
-        <dd>{formatTagValues(product, 'PURPOSE')}</dd>
-        <dt>신용점수 기준</dt>
-        <dd>{formatRange(product.creditMin, product.creditMax, '', '점')}</dd>
-        <dt>특징</dt>
-        <dd>{features.length > 0 ? features.join(', ') : '-'}</dd>
+        {hasTagValues(product, 'PURPOSE') && (
+          <>
+            <dt>자금 용도</dt>
+            <dd>{purposeText}</dd>
+          </>
+        )}
+        {hasCredit && (
+          <>
+            <dt>신용점수 기준</dt>
+            <dd>{formatRange(product.creditMin, product.creditMax, '', '점')}</dd>
+          </>
+        )}
+        {features.length > 0 && (
+          <>
+            <dt>특징</dt>
+            <dd>{features.join(', ')}</dd>
+          </>
+        )}
       </List>
       {midRate === null && <Hint>금리는 신청하는 곳에서 안내해요. 이자 계산은 할 수 없어요.</Hint>}
       <Actions>

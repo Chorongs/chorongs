@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.web.util.HtmlUtils;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 
 import chorong.product.dto.ProductSummaryDTO.TagItem;
@@ -18,6 +20,10 @@ import chorong.product.entity.Tag;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.json.JsonReadFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /*
  * 상품 상세 응답 (PROD-01, 비교용 COM-01 공통)
@@ -124,8 +130,7 @@ public class ProductDetailResponseDTO {
 		dto.setCreditMax(product.getCreditMax());
 		dto.setBaseDate(product.getBaseDate());
 
-		// 명세 PROD-01 처리 순서 5와 다름: raw_json에서 신청 방법, 연락처, 사이트 (서민), 가입 방법 (금감원)을 꺼내지 않아 모두 null인 빈 ApplyInfo
-		dto.setApplyInfo(new ApplyInfo());
+		dto.setApplyInfo(toApplyInfo(product.getSource(), product.getRawJson()));
 
 		boolean bandTarget = product.getSource() == Source.FSS
 				&& (product.getLoanType() == LoanType.CREDIT || product.getLoanType() == LoanType.BIZ)
@@ -134,6 +139,46 @@ public class ProductDetailResponseDTO {
 			dto.setBandRates(toBandRates(creditRates));
 		}
 		return dto;
+	}
+
+	// raw_json은 FastAPI가 Python json.dumps로 저장해 빈 숫자가 NaN 글자로 들어갈 수 있어 NaN도 읽음
+	private static final JsonMapper RAW_JSON_READER = JsonMapper.builder()
+			.enable(JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
+			.build();
+
+	// PROD-01 처리 순서 5: raw_json(원본 API 한 행) → 신청 정보
+	// 서민: jnmthd 신청방법, cnpl 상담 문의처, rltsite 관련 사이트 (서민금융진흥원 데이터 사전) / 금감원: base.join_way 가입 방법
+	// 값이 없거나 읽을 수 없으면 그 칸은 null → 화면은 그 줄을 그리지 않음. raw_json이 깨졌으면 모든 칸 null
+	static ApplyInfo toApplyInfo(Source source, String rawJson) {
+		ApplyInfo info = new ApplyInfo();
+		if (rawJson == null || rawJson.isBlank()) {
+			return info;
+		}
+		JsonNode raw;
+		try {
+			raw = RAW_JSON_READER.readTree(rawJson);
+		} catch (JacksonException e) {
+			return info;
+		}
+		if (source == Source.KINFA) {
+			info.setApplyMethod(rawText(raw.path("jnmthd")));
+			info.setContact(rawText(raw.path("cnpl")));
+			info.setSiteUrl(rawText(raw.path("rltsite")));
+		} else if (source == Source.FSS) {
+			String joinWay = rawText(raw.path("base").path("join_way"));
+			// '영업점,인터넷,스마트폰' → '영업점, 인터넷, 스마트폰' (읽기 쉽게 쉼표 뒤 한 칸)
+			info.setJoinWay(joinWay == null ? null : String.join(", ", joinWay.split("\\s*,\\s*")));
+		}
+		return info;
+	}
+
+	// 원본 글 칸: HTML 문자(&#40; 등)를 되돌리고 앞뒤 공백 제거, 글자가 아니거나 빈 값, '-'는 null (FastAPI clean.to_text와 같은 기준)
+	private static String rawText(JsonNode node) {
+		if (!node.isString()) {
+			return null;
+		}
+		String text = HtmlUtils.htmlUnescape(node.stringValue()).strip();
+		return text.isEmpty() || "-".equals(text) ? null : text;
 	}
 
 	// BAND1~5 순서로 5개. 행이 없는 구간은 값을 null로 둠, BAND5는 있는 칸만으로 최저~최고, 하나라도 ESTIMATED면 ESTIMATED

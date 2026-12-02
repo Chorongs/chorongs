@@ -34,7 +34,7 @@ import chorong.report.service.ReportService;
  * 기대값 출처: be_product.md RANK-03
  *   세션의 본 상품 목록(SessionConst.VIEWED_PRODUCTS, 상품 번호 Set)에 있으면 무시, 없으면 목록에 넣고 view_count + 1
  * 명세서에 없는 규칙:
- *   판매 종료(CLOSED) 상품은 세지 않고 404 / 없는 상품 번호는 404이고 세션 목록에서도 뺌 / 게시(ON), 숨김(HIDDEN)은 +1
+ *   게시(ON) 상품만 +1 / 판매 종료(CLOSED), 숨김(HIDDEN) 상품은 세지 않고 404 / 없는 상품 번호는 404이고 세션 목록에서도 뺌
  * DB 대신 Mockito 가짜 Repository를 씀
  */
 class ProductServiceImplRecordViewTest {
@@ -67,6 +67,13 @@ class ProductServiceImplRecordViewTest {
 		LoanProduct closed = mock(LoanProduct.class);
 		when(loanProductRepository.findByProductIdAndProductStatus(productId, ProductStatus.CLOSED))
 				.thenReturn(Optional.of(closed));
+	}
+
+	// 이 번호가 숨김(HIDDEN) 상품인 상태
+	private void givenHiddenProduct(Long productId) {
+		LoanProduct hidden = mock(LoanProduct.class);
+		when(loanProductRepository.findByProductIdAndProductStatus(productId, ProductStatus.HIDDEN))
+				.thenReturn(Optional.of(hidden));
 	}
 
 	// 이 번호의 상품이 없어서 UPDATE가 0행인 상태
@@ -223,16 +230,43 @@ class ProductServiceImplRecordViewTest {
 		assertEquals(null, session.getAttribute(SessionConst.VIEWED_PRODUCTS));
 	}
 
+	// ---------- 숨김 상품 ----------
+
 	@Test
-	void 판매_종료_여부만_조회하고_센다_숨김_상품도_포함() {
+	void 숨김_상품이면_404이다() {
 		// Given
-		givenExistingProduct(PRODUCT_ID);
+		givenHiddenProduct(PRODUCT_ID);
 
 		// When
-		productService.recordView(PRODUCT_ID, session);
+		BusinessException e = assertThrows(BusinessException.class,
+				() -> productService.recordView(PRODUCT_ID, session));
 
 		// Then
-		verify(loanProductRepository).findByProductIdAndProductStatus(PRODUCT_ID, ProductStatus.CLOSED);
+		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+	}
+
+	@Test
+	void 숨김_상품은_조회수를_올리지_않는다() {
+		// Given
+		givenHiddenProduct(PRODUCT_ID);
+
+		// When
+		assertThrows(BusinessException.class, () -> productService.recordView(PRODUCT_ID, session));
+
+		// Then
+		verify(loanProductRepository, never()).increaseViewCount(PRODUCT_ID);
+	}
+
+	@Test
+	void 숨김_상품은_세션_목록에_넣지_않는다() {
+		// Given
+		givenHiddenProduct(PRODUCT_ID);
+
+		// When
+		assertThrows(BusinessException.class, () -> productService.recordView(PRODUCT_ID, session));
+
+		// Then
+		assertEquals(null, session.getAttribute(SessionConst.VIEWED_PRODUCTS));
 	}
 
 	// ---------- 없는 상품 번호 ----------

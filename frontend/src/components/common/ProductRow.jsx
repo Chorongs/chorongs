@@ -74,6 +74,11 @@ const Info = styled.div`
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  ${({ $isWide }) =>
+    $isWide &&
+    css`
+      grid-column: 1 / 4;
+    `}
   @container plist (max-width: 720px) {
     grid-column: 1 / 3;
     grid-row: 1;
@@ -238,6 +243,8 @@ function ProductRow({ product, from = null, rank = null, matchRate = null, keywo
   const featureTags = getKnownFeatures(product.features).slice(0, 2)
   const sector = (product.tags ?? []).find((tag) => tag.tagType === 'SECTOR')?.tagValue
   const hasHits = Array.isArray(hits) && hits.length > 0
+  // 숨긴 상품은 서버가 금리, 한도를 비워 보내므로 두 칸을 그리지 않고 상품 정보가 그 자리까지 차지한다
+  const isHidden = product.productStatus === 'HIDDEN'
 
   const handleOpen = () => openProduct(product.productId, from)
 
@@ -254,7 +261,7 @@ function ProductRow({ product, from = null, rank = null, matchRate = null, keywo
       $isNo={hasCompare && isNo}
       onClick={handleOpen}
     >
-      <Info>
+      <Info $isWide={isHidden}>
         <Org>
           {rank != null && <RankNo>{rank}위</RankNo>}
           <Highlight text={product.companyName} keyword={keyword} />
@@ -290,18 +297,22 @@ function ProductRow({ product, from = null, rank = null, matchRate = null, keywo
           </Tags>
         )}
       </Info>
-      <Metric $slot={1}>
-        <MetricLabel>금리</MetricLabel>
-        <MetricValue $isRate>
-          <RateCell product={product} />
-        </MetricValue>
-      </Metric>
-      <Metric $slot={2}>
-        <MetricLabel>최대 한도</MetricLabel>
-        <MetricValue>
-          <LimitText product={product} />
-        </MetricValue>
-      </Metric>
+      {!isHidden && (
+        <>
+          <Metric $slot={1}>
+            <MetricLabel>금리</MetricLabel>
+            <MetricValue $isRate>
+              <RateCell product={product} />
+            </MetricValue>
+          </Metric>
+          <Metric $slot={2}>
+            <MetricLabel>최대 한도</MetricLabel>
+            <MetricValue>
+              <LimitText product={product} />
+            </MetricValue>
+          </Metric>
+        </>
+      )}
       <RowActions>
         <LikeButton productId={product.productId} />
         {action}

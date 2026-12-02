@@ -21,10 +21,12 @@ import SimpleSummary from './SimpleSummary'
     - 회원: 키워드가 바뀌고 0.7초 뒤 최근 검색 기록 (API-22 POST, SIMPLE) 한 번만. 실패해도 안내 안 함
       label '간편 검색 / A + B', condition 키워드 목록 (JSON 글)
     - 비교할 상품을 고르는 중이면 남겨 둔 상품 번호를 cmp로 같이 보내 서버가 그 상품과 자금 용도, 상환 방식이 안 겹치는 상품을 거름 (CM-10, E15)
-      위 띠는 '이 조건으로 보여 주는 중'이라는 설명만 (숨긴 개수는 안 보임: 상위 5개만 보여 주는 화면이라 쓸모가 없음). 프론트는 목록을 따로 거르지 않음. 기준 상품이 바뀌면 다시 추천
+      위 띠에는 응답의 hiddenCount (키워드는 맞지만 비교 기준 때문에 빠진 상품 수)를 넘김. 0건일 때 이 값이 1 이상이면 '겹치는 상품이 없어요', 0이면 키워드 때문이라 '키워드를 줄여 보세요'
+      프론트는 목록을 따로 거르지 않음. 기준 상품이 바뀌면 다시 추천
     - 상품 한 줄에는 충족한 키워드 이유 문구 + 'N/M 일치' (ProductRow hits, total). 일치 개수는 이유 문구 개수로 셈
     - 서버 응답 칸 이름:
-      API-07: { items: [{ product (ProductSummaryDTO), reasons (충족한 키워드별 이유 문구 목록) }], missedKeywords (1위 상품이 못 맞춘 키워드) }
+      API-07: { items: [{ product (ProductSummaryDTO), reasons (충족한 키워드별 이유 문구 목록) }], missedKeywords (1위 상품이 못 맞춘 키워드),
+                hiddenCount (비교 기준 때문에 빠진 수, cmp가 없으면 0) }
 */
 const RECORD_DELAY_MS = 700 // 키워드가 바뀌고 이만큼 지난 뒤 최근 검색 기록
 
@@ -86,7 +88,7 @@ function SimpleSearch() {
   const [attempt, setAttempt] = useState(0)
   const cmp = baseItems.map((item) => item.productId).join(',') // 거르는 기준 상품 번호 (비면 '')
   const requestKey = keywords.length > 0 ? JSON.stringify({ keywords, cmp, attempt }) : ''
-  const [result, setResult] = useState({ key: '', status: 'loading', items: [], missedKeywords: [] })
+  const [result, setResult] = useState({ key: '', status: 'loading', items: [], missedKeywords: [], hiddenCount: 0 })
   useEffect(() => {
     if (!requestKey) return
     const { keywords: list, cmp: cmpText } = JSON.parse(requestKey)
@@ -99,12 +101,15 @@ function SimpleSearch() {
             status: 'done',
             items: data?.items ?? [],
             missedKeywords: data?.missedKeywords ?? [],
+            hiddenCount: data?.hiddenCount ?? 0,
             keywords: list,
           })
         }
       })
       .catch(() => {
-        if (!isCancelled) setResult({ key: requestKey, status: 'error', items: [], missedKeywords: [], keywords: list })
+        if (!isCancelled) {
+          setResult({ key: requestKey, status: 'error', items: [], missedKeywords: [], hiddenCount: 0, keywords: list })
+        }
       })
     return () => {
       isCancelled = true
@@ -147,7 +152,8 @@ function SimpleSearch() {
         </EmptyBox>
       )
     }
-    if (view.items.length === 0 && baseItems.length > 0) {
+    // 0건: 비교 기준 때문에 빠진 상품이 있을 때만 '겹치는 상품이 없어요' (키워드 때문에 0건이면 키워드를 줄이라는 안내)
+    if (view.items.length === 0 && view.hiddenCount > 0) {
       return (
         <EmptyBox>이 조합에 맞고 비교할 상품과 자금 용도, 상환 방식이 겹치는 상품이 없어요. 키워드를 줄여 보세요.</EmptyBox>
       )
@@ -164,7 +170,7 @@ function SimpleSearch() {
           matchedCount={best.reasons?.length ?? 0}
           missedKeywords={view.missedKeywords}
         />
-        <PurposeFilterBanner />
+        <PurposeFilterBanner hiddenCount={view.hiddenCount} />
         <ListWrap>
           <ProductList
             items={rows.map((item) => item.product)}

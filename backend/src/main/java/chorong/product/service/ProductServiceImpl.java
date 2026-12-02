@@ -79,13 +79,17 @@ public class ProductServiceImpl implements ProductService {
 	 * 1. 세션의 SessionConst.VIEWED_PRODUCTS (상품 번호 Set)에 있으면 무시
 	 * 2. 없으면 목록에 넣고 view_count + 1 (LoanProductRepository에 @Modifying @Query 한 줄 UPDATE, 동시 요청 안전)
 	 * 세션에 목록이 아직 없으면(첫 요청) 새로 만들어 세션에 넣어야 함 / 비회원 포함, IP 제한은 하지 않음
+	 * 게시(ON) 상품만 셈: 판매 종료, 숨김 상품은 404 (화면은 안내 없이 넘어감). 사용자가 볼 수 없는 상품의 조회수로 인기순이 바뀌지 않게
+	 * ('최근 본' 기록 MEM-08도 게시 상품만 남김)
 	 */
 	@Override
 	@Transactional
 	public void recordView(Long productId, HttpSession session) {
-		Optional<LoanProduct> product =
-				loanProductRepository.findByProductIdAndProductStatus(productId ,ProductStatus.CLOSED);
-				if(product.isPresent()) throw new BusinessException(ErrorCode.NOT_FOUND);
+		Optional<LoanProduct> closed = loanProductRepository.findByProductIdAndProductStatus(productId, ProductStatus.CLOSED);
+		Optional<LoanProduct> hidden = loanProductRepository.findByProductIdAndProductStatus(productId, ProductStatus.HIDDEN);
+		if (closed.isPresent() || hidden.isPresent()) {
+			throw new BusinessException(ErrorCode.NOT_FOUND);
+		}
 
 		Set<Long> viewed = getViewedProducts(session);
 		if (viewed.add(productId)) {          // add는 새로 넣었으면 true, 이미 있으면 false

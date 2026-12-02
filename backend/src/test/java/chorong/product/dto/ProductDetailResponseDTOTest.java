@@ -12,6 +12,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import chorong.product.dto.ProductDetailResponseDTO.ApplyInfo;
 import chorong.product.dto.ProductDetailResponseDTO.BandRateItem;
 import chorong.product.entity.LoanProduct;
 import chorong.product.entity.LoanType;
@@ -21,7 +22,7 @@ import chorong.product.entity.RateSource;
 import chorong.product.entity.Source;
 
 /*
- * ProductDetailResponseDTO.from 테스트 (bandRates, grouped, 숨김, 판매 종료)
+ * ProductDetailResponseDTO.from 테스트 (bandRates, grouped, 숨김, 판매 종료, 신청 정보 applyInfo)
  * DB 대신 Mockito 가짜 엔티티를 씀
  */
 class ProductDetailResponseDTOTest {
@@ -263,5 +264,150 @@ class ProductDetailResponseDTOTest {
 
 		// Then
 		assertFalse(dto.getReported());
+	}
+
+	// ---------- 신청 정보 applyInfo (PROD-01 처리 순서 5, raw_json에서 꺼냄) ----------
+
+	private static final String KINFA_RAW = "{\"seq\":\"1\",\"jnmthd\":\"취급 금융기관 방문\",\"cnpl\":\"서민금융콜센터 1397\","
+			+ "\"rltsite\":\"https://www.kinfa.or.kr\"}";
+	private static final String FSS_RAW = "{\"base\":{\"fin_prdt_cd\":\"PRD1\",\"join_way\":\"영업점,인터넷,스마트폰\"},\"options\":[]}";
+
+	@Test
+	void 상세_응답의_신청_정보는_raw_json에서_꺼낸다() {
+		// Given
+		LoanProduct product = product(Source.KINFA, LoanType.CREDIT, "1", ProductStatus.ON);
+		when(product.getRawJson()).thenReturn(KINFA_RAW);
+
+		// When
+		ProductDetailResponseDTO dto = ProductDetailResponseDTO.from(product, List.of(), List.of());
+
+		// Then
+		assertEquals("취급 금융기관 방문", dto.getApplyInfo().getApplyMethod());
+	}
+
+	@Test
+	void 서민_연락처는_cnpl() {
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, KINFA_RAW);
+
+		// Then
+		assertEquals("서민금융콜센터 1397", info.getContact());
+	}
+
+	@Test
+	void 서민_사이트는_rltsite() {
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, KINFA_RAW);
+
+		// Then
+		assertEquals("https://www.kinfa.or.kr", info.getSiteUrl());
+	}
+
+	@Test
+	void 서민은_가입_방법이_null() {
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, KINFA_RAW);
+
+		// Then
+		assertNull(info.getJoinWay());
+	}
+
+	@Test
+	void 금감원_가입_방법은_base의_join_way를_쉼표_뒤_한_칸으로() {
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.FSS, FSS_RAW);
+
+		// Then
+		assertEquals("영업점, 인터넷, 스마트폰", info.getJoinWay());
+	}
+
+	@Test
+	void 금감원은_신청_방법_연락처_사이트가_null() {
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.FSS, FSS_RAW);
+
+		// Then
+		assertEquals(new ApplyInfo(null, null, null, "영업점, 인터넷, 스마트폰"), info);
+	}
+
+	@Test
+	void HTML_문자는_되돌리고_앞뒤_공백은_뺀다() {
+		// Given
+		String raw = "{\"jnmthd\":\"  &#40;위탁보증&#41; 협약기관 &gt; 신청  \"}";
+
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, raw);
+
+		// Then
+		assertEquals("(위탁보증) 협약기관 > 신청", info.getApplyMethod());
+	}
+
+	@Test
+	void 값이_하이픈이면_null이라_화면이_그_줄을_빼다() {
+		// Given
+		String raw = "{\"rltsite\":\" - \"}";
+
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, raw);
+
+		// Then
+		assertNull(info.getSiteUrl());
+	}
+
+	@Test
+	void 값이_공백뿐이면_null() {
+		// Given
+		String raw = "{\"cnpl\":\"   \"}";
+
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, raw);
+
+		// Then
+		assertNull(info.getContact());
+	}
+
+	@Test
+	void 값이_글자가_아니면_null() {
+		// Given
+		String raw = "{\"jnmthd\":null,\"cnpl\":1397}";
+
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, raw);
+
+		// Then
+		assertEquals(new ApplyInfo(), info);
+	}
+
+	@Test
+	void 빈_숫자가_NaN으로_저장된_raw_json도_읽는다() {
+		// Given
+		String raw = "{\"lnlmt\":NaN,\"jnmthd\":\"앱 신청\"}";
+
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, raw);
+
+		// Then
+		assertEquals("앱 신청", info.getApplyMethod());
+	}
+
+	@Test
+	void 깨진_raw_json이면_모든_칸이_null() {
+		// Given
+		String raw = "{\"jnmthd\":\"앱 신청\"";
+
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, raw);
+
+		// Then
+		assertEquals(new ApplyInfo(), info);
+	}
+
+	@Test
+	void raw_json이_없으면_모든_칸이_null() {
+		// When
+		ApplyInfo info = ProductDetailResponseDTO.toApplyInfo(Source.KINFA, null);
+
+		// Then
+		assertEquals(new ApplyInfo(), info);
 	}
 }

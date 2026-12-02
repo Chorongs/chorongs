@@ -954,6 +954,51 @@ class SearchServiceImplTest {
 	}
 
 	@Test
+	void 간편_검색은_비교_기준_때문에_빠진_상품_수를_hiddenCount로_센다() {
+		// Given: 기준 10 = 생활비 + 원리금균등. 모두 비대면 (키워드 충족)
+		// A 통과 / B 전월세 (용도 안 겹침) / C 생활비+만기일시 (방식 안 겹침) → B, C가 빠짐
+		givenKeywordData(online(1, "A"), online(2, "B"), online(3, "C"));
+		givenCmpTags();
+		givenBaseProduct(10, ProductStatus.ON, link(10, 1), link(10, 3));
+		List<ProductTag> links = List.of(link(1, 1), link(1, 3), link(2, 2), link(3, 1), link(3, 5));
+		when(productTagRepository.findAll()).thenReturn(links);
+
+		// When
+		KeywordSearchResponseDTO response = service.searchKeywords(new KeywordSearchRequestDTO(List.of("비대면"), "10"));
+
+		// Then
+		assertEquals(2, response.getHiddenCount());
+	}
+
+	@Test
+	void 간편_검색에서_키워드를_하나도_충족하지_않는_상품은_hiddenCount에_세지_않는다() {
+		// Given: 기준 10 = 생활비 + 원리금균등. A는 비대면이라 통과, B는 전월세(용도 안 겹침)지만 비대면이 아님
+		givenKeywordData(online(1, "A"), product(2, "은행2", "B", "3.0"));
+		givenCmpTags();
+		givenBaseProduct(10, ProductStatus.ON, link(10, 1), link(10, 3));
+		List<ProductTag> links = List.of(link(1, 1), link(1, 3), link(2, 2));
+		when(productTagRepository.findAll()).thenReturn(links);
+
+		// When
+		KeywordSearchResponseDTO response = service.searchKeywords(new KeywordSearchRequestDTO(List.of("비대면"), "10"));
+
+		// Then
+		assertEquals(0, response.getHiddenCount());
+	}
+
+	@Test
+	void 간편_검색에_cmp가_없으면_hiddenCount는_0이다() {
+		// Given: 상품 둘 다 비대면
+		givenKeywordData(online(1, "A"), online(2, "B"));
+
+		// When
+		KeywordSearchResponseDTO response = service.searchKeywords(keywords("비대면"));
+
+		// Then
+		assertEquals(0, response.getHiddenCount());
+	}
+
+	@Test
 	void 간편_검색에_cmp가_없으면_거르지_않는다() {
 		// Given: 상품 둘 다 비대면
 		givenKeywordData(online(1, "A"), online(2, "B"));

@@ -494,12 +494,10 @@ public class SearchServiceImpl implements SearchService {
 		List<Long> cmpIds = readCmpIds(request.getCmp());
 		CmpBase cmpBase = findCmpBase(cmpIds, getAllTags());
 
-		// 2, 3. 게시이고 금리 숫자 있는 상품 중 비교 기준(cmp)에 맞는 것만, 상품마다 키워드별 충족 여부와 이유 문구
+		// 2, 3. 게시이고 금리 숫자 있는 상품마다 키워드별 충족 여부와 이유 문구
 		List<Scored> scored = new ArrayList<>();
+		int hiddenCount = 0;
 		for (Candidate candidate : getCandidates()) {
-			if (cmpBase != null && !passesCmp(cmpBase, candidate)) {
-				continue;
-			}
 			List<String> matched = new ArrayList<>();
 			List<String> reasons = new ArrayList<>();
 			for (String keyword : keywords) {
@@ -509,10 +507,15 @@ public class SearchServiceImpl implements SearchService {
 					reasons.add(reason);
 				}
 			}
-			// 4. 충족 키워드 1개 이상인 상품만
-			if (!matched.isEmpty()) {
-				scored.add(new Scored(candidate, matched, reasons));
+			// 4. 충족 키워드 1개 이상인 상품만. 비교 기준(cmp)에 안 맞으면 빼고 빠진 수를 셈 (화면의 '숨긴 상품 N개', 0건 문구)
+			if (matched.isEmpty()) {
+				continue;
 			}
+			if (cmpBase != null && !passesCmp(cmpBase, candidate)) {
+				hiddenCount++;
+				continue;
+			}
+			scored.add(new Scored(candidate, matched, reasons));
 		}
 
 		// 충족 수 많은 순 -> 최저 금리 낮은 순 -> 취급기관 가나다 -> 상품명 가나다
@@ -536,7 +539,7 @@ public class SearchServiceImpl implements SearchService {
 				}
 			}
 		}
-		return new KeywordSearchResponseDTO(List.copyOf(items), List.copyOf(missed));
+		return new KeywordSearchResponseDTO(List.copyOf(items), List.copyOf(missed), hiddenCount);
 	}
 
 	// 키워드 확인 (B19): 모르는 키워드, 없음, 중복을 뺀 6개 이상은 400

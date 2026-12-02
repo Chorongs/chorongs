@@ -410,7 +410,8 @@ function ProductDetail({ product, onClose, onReport }) {
     )
   }
 
-  const bandRates = product.bandRates ?? []
+  // 최저, 최고 금리가 둘 다 없는 구간은 줄째 숨김 (줄이 하나도 없으면 구역도 숨김)
+  const bandRates = (product.bandRates ?? []).filter((band) => band.rateMin != null || band.rateMax != null)
   const hasRate = product.rateMin != null || product.rateMax != null
 
   const handleCalc = () => navigate('/calc', { state: buildCalcState(product, needMan) })
