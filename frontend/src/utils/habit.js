@@ -39,7 +39,12 @@ export const getVariableTotal = (input) => sumAmounts(input.variable)
 // 이번 달 남는 돈 (모자라면 음수)
 export const getLeft = (input) => toAmount(input.income) - getFixedTotal(input) - getVariableTotal(input)
 
-// [추천받기]에 꼭 필요한 칸 중 비었거나 1,000원 미만인 것. 대출 상환은 대출이 있을 때만
+// 안 적었거나 0원 (1~999원은 아님)
+export const isBlankAmount = (amount) => !Number(amount)
+
+export const EMPTY_AMOUNT_TEXT = '금액을 입력해 주세요'
+
+// [추천받기]에 꼭 필요한 칸 중 비었거나 1,000원 미만인 것 (isBlank: 빈칸 또는 0원). 대출 상환은 대출이 있을 때만
 export const getMissingFields = (input) => {
   const loan = input.fixed.find((item) => item.lock === 'loan')
   const required = [
@@ -47,32 +52,40 @@ export const getMissingFields = (input) => {
     { key: 'goal', name: '목표 여유자금', value: input.goal },
     ...(input.hasLoan ? [{ key: 'loan', name: '대출 상환', value: loan?.amount }] : []),
   ]
-  return required.filter((field) => toAmount(field.value) === 0).map(({ key, name }) => ({ key, name }))
+  return required.filter((field) => toAmount(field.value) === 0).map(({ key, name, value }) => ({ key, name, isBlank: isBlankAmount(value) }))
 }
 
 // '○○을 1,000원 이상 입력해 주세요' (이름은 받침으로 끝나는 것만: 월 수령액, 목표 여유자금, 대출 상환)
 export const getNeedAmountText = (names) => `${names}을 ${formatNumber(MIN_AMOUNT)}원 이상 입력해 주세요`
 
-export const GOAL_TOO_BIG_TEXT = '목표 여유자금은 월 수령액보다 작게 입력해 주세요'
-export const SMALL_ITEM_TEXT = `${formatNumber(MIN_AMOUNT)}원 미만인 항목이 있어요. 금액을 고치거나 지워 주세요`
-export const NO_SPEND_TEXT = '지출 항목을 하나 이상 추가해 주세요'
+const GOAL_TOO_BIG_TEXT = '목표 여유자금은 월 수령액보다 작게 입력해 주세요'
+const SMALL_ITEM_TEXT = `${formatNumber(MIN_AMOUNT)}원 미만인 항목이 있어요. 금액을 고치거나 지워 주세요`
+const NO_SPEND_TEXT = '지출 항목을 하나 이상 추가해 주세요'
 
-// 적었는데 1,000원 미만인 금액 (빈칸은 아님)
-export const isSmallAmount = (amount) => amount !== '' && Number(amount) < MIN_AMOUNT
+// 1,000원 미만인 금액 (빈칸, 0원 포함). 지출 항목 줄의 금액을 확인할 때 씀
+export const isSmallAmount = (amount) => Number(amount) < MIN_AMOUNT
 
 // [추천받기]를 막는 첫 번째 이유. 없으면 null
 // { type: 'missing', fields, text } / { type: 'goal', text } / { type: 'small', groups, text } / { type: 'empty', text }
 export const getInputProblem = (input) => {
   const fields = getMissingFields(input)
   if (fields.length > 0) {
-    return { type: 'missing', fields, text: getNeedAmountText(fields.map((field) => field.name).join(', ')) }
+    // 전부 안 적었으면 짧게, 1,000원 미만이 섞였으면 이유를 함께 알림
+    const text = fields.every((field) => field.isBlank)
+      ? EMPTY_AMOUNT_TEXT
+      : getNeedAmountText(fields.map((field) => field.name).join(', '))
+    return { type: 'missing', fields, text }
   }
   if (toAmount(input.goal) >= toAmount(input.income)) return { type: 'goal', text: GOAL_TOO_BIG_TEXT }
 
   // 대출 상환은 위의 필수 칸에서 이미 확인함
   const items = { fixed: input.fixed.filter((item) => item.lock !== 'loan'), variable: input.variable }
   const groups = Object.keys(items).filter((group) => items[group].some((item) => isSmallAmount(item.amount)))
-  if (groups.length > 0) return { type: 'small', groups, text: SMALL_ITEM_TEXT }
+  if (groups.length > 0) {
+    // 문제 있는 줄이 전부 빈칸(0원 포함)이면 짧게, 1~999원이 섞였으면 이유를 함께 알림
+    const isAllBlank = groups.every((group) => items[group].filter((item) => isSmallAmount(item.amount)).every((item) => isBlankAmount(item.amount)))
+    return { type: 'small', groups, text: isAllBlank ? EMPTY_AMOUNT_TEXT : SMALL_ITEM_TEXT }
+  }
 
   // 대출 상환도 지출로 침
   if (getFixedTotal(input) + getVariableTotal(input) === 0) return { type: 'empty', text: NO_SPEND_TEXT }

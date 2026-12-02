@@ -10,6 +10,8 @@ import {
   getFixedItems,
   getInputProblem,
   getNeedAmountText,
+  isBlankAmount,
+  EMPTY_AMOUNT_TEXT,
   isSmallAmount,
   formatSubWon,
   toSlices,
@@ -843,6 +845,35 @@ describe('getNeedAmountText', () => {
   })
 })
 
+describe('isBlankAmount', () => {
+  it('빈칸은 안 적은 것이다', () => {
+    // Given
+    const amount = ''
+    // When
+    const result = isBlankAmount(amount)
+    // Then
+    expect(result).toBe(true)
+  })
+
+  it('0원은 안 적은 것이다', () => {
+    // Given
+    const amount = 0
+    // When
+    const result = isBlankAmount(amount)
+    // Then
+    expect(result).toBe(true)
+  })
+
+  it('500원은 안 적은 것이 아니다', () => {
+    // Given
+    const amount = 500
+    // When
+    const result = isBlankAmount(amount)
+    // Then
+    expect(result).toBe(false)
+  })
+})
+
 describe('isSmallAmount', () => {
   it('0원은 작은 금액이다', () => {
     // Given
@@ -853,13 +884,13 @@ describe('isSmallAmount', () => {
     expect(result).toBe(true)
   })
 
-  it('빈칸은 작은 금액이 아니다', () => {
+  it('빈칸도 작은 금액이다', () => {
     // Given
     const amount = ''
     // When
     const result = isSmallAmount(amount)
     // Then
-    expect(result).toBe(false)
+    expect(result).toBe(true)
   })
 
   it('1,000원은 작은 금액이 아니다', () => {
@@ -889,6 +920,42 @@ describe('getInputProblem', () => {
     const result = getInputProblem(input)
     // Then
     expect(result.type).toBe('missing')
+  })
+
+  it('필수 칸을 모두 안 적으면 금액 입력 안내를 한다', () => {
+    // Given
+    const input = makeInput({ income: '', goal: 0 })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result.text).toBe(EMPTY_AMOUNT_TEXT)
+  })
+
+  it('1,000원 미만이 섞여 있으면 칸 이름과 1,000원 이상 안내를 한다', () => {
+    // Given
+    const input = makeInput({ goal: 999 })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result.text).toBe('목표 여유자금을 1,000원 이상 입력해 주세요')
+  })
+
+  it('금액을 안 적은 항목이 있으면 금액 입력 안내를 한다', () => {
+    // Given
+    const input = makeInput({ goal: 30 * MAN, fixed: [...withLoanAmount(20 * MAN).fixed, { id: 9, name: '보험', amount: '' }] })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result.text).toBe(EMPTY_AMOUNT_TEXT)
+  })
+
+  it('금액을 안 적은 항목이 있는 묶음을 알려 준다', () => {
+    // Given
+    const input = makeInput({ goal: 30 * MAN, fixed: [...withLoanAmount(20 * MAN).fixed, { id: 9, name: '보험', amount: '' }] })
+    // When
+    const result = getInputProblem(input)
+    // Then
+    expect(result.groups).toEqual(['fixed'])
   })
 
   it('목표가 수령액과 같으면 goal이다', () => {

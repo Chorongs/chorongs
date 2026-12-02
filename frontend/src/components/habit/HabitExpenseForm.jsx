@@ -9,6 +9,8 @@ import {
   formatSubWon,
   hasItemName,
   isSmallAmount,
+  isBlankAmount,
+  EMPTY_AMOUNT_TEXT,
   MAX_AMOUNT,
   MAX_ITEMS,
   MAX_NAME_LENGTH,
@@ -19,7 +21,8 @@ import NumberField from '../ui/NumberField'
 
 // HB-03 지출 항목 입력 (고정지출, 비고정지출에 하나씩). 값과 접힘은 부모가 관리
 // items: [{ id, name, amount, lock }] / lock이 있는 줄(대출 상환)은 이름 고정이라 지우기 없음
-// isFull: 보이는 항목이 20개 / allItems: 화면에서 숨긴 줄까지 담은 목록 (이름 중복 확인) / loanError: 대출 상환 칸의 필수 입력 경고 / isChecked: [추천받기]를 눌렀음 (1,000원 미만 줄에 경고)
+// isFull: 보이는 항목이 20개 / allItems: 화면에서 숨긴 줄까지 담은 목록 (이름 중복 확인)
+// loanError: 대출 상환 칸의 필수 입력 경고 / isChecked: [추천받기]를 눌렀음 (1,000원 미만 줄에 경고)
 // isOpen, onToggle: 접고 펴기 (DSR 계산기의 대출 상자처럼) / onChangeAmount(id, 금액), onRemove(id), onAdd(이름, 금액), onClear()
 // 접혀 있고 항목이 없으면 [+ ○○ 항목 추가] 버튼만, 항목이 있으면 제목과 합계 줄만 보임
 // 대출 상환 줄이 있는 상자(대출 있어요의 고정지출)는 접지 않고 늘 펴 둠 (접기 버튼 없음)
@@ -318,9 +321,9 @@ function HabitExpenseForm({
       showToast(`항목은 최대 ${MAX_ITEMS}개까지 추가할 수 있어요`)
       return
     }
-    // 금액을 안 적었거나 1,000원 미만이면 추가하지 않고 금액 칸으로 보냄
+    // 금액을 안 적었거나(0원 포함) 1,000원 미만이면 추가하지 않고 금액 칸으로 보냄
     if (amount === '' || amount < MIN_AMOUNT) {
-      showToast(amount === '' ? '금액을 입력해 주세요' : `${formatNumber(MIN_AMOUNT)}원 이상 입력해 주세요`)
+      showToast(isBlankAmount(amount) ? EMPTY_AMOUNT_TEXT : `${formatNumber(MIN_AMOUNT)}원 이상 입력해 주세요`)
       amountRef.current.querySelector('input').focus()
       return
     }
@@ -332,7 +335,8 @@ function HabitExpenseForm({
 
   const getRowError = (item) => {
     if (item.lock === 'loan') return loanError
-    return isChecked && isSmallAmount(item.amount) ? `${formatNumber(MIN_AMOUNT)}원 이상 입력해 주세요` : ''
+    if (!isChecked || !isSmallAmount(item.amount)) return ''
+    return isBlankAmount(item.amount) ? EMPTY_AMOUNT_TEXT : `${formatNumber(MIN_AMOUNT)}원 이상 입력해 주세요`
   }
 
   // 대출 상환은 꼭 넣어야 해서 늘 보임

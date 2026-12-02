@@ -21,6 +21,7 @@ import {
   getGoalPlan,
   getInputProblem,
   getNeedAmountText,
+  EMPTY_AMOUNT_TEXT,
   getPartShares,
   getSavingTips,
   getTopSpending,
@@ -239,8 +240,9 @@ const Result = styled.div`
   scroll-margin-top: 88px;
 `
 
-// 저장용 화면: 눈에 안 보이게 화면 밖에 그려 두고 [PDF로 저장]이 이 부분을 담음. ReportSheet 바로 아래 요소 하나가 PDF의 한 구역(자르지 않음)
-// (fixed라서 화면의 스크롤 길이에 영향이 없음)
+// 저장용 화면: 눈에 안 보이게 화면 밖에 그려 두고 [미리보기], [PDF로 저장]이 ReportSheet를 담음
+// ReportSheet 바로 아래 요소 하나가 PDF의 한 구역 (구역 중간에서는 쪽을 자르지 않음)
+// fixed라서 화면의 스크롤 길이에 영향이 없음
 const Offscreen = styled.div`
   position: fixed;
   top: 0;
@@ -252,7 +254,6 @@ const ReportSheet = styled.div`
   padding: 20px;
 `
 
-// 저장용 화면의 지출 항목: 고정지출 | 비고정지출
 // PDF 첫 쪽 머리: 캐릭터 링키 | 캐링 로고로 시작하는 문구
 const ReportHeader = styled.header`
   display: flex;
@@ -288,6 +289,7 @@ const ReportCard = styled.div`
   background: var(--paper);
 `
 
+// 저장용 화면의 지출 항목: 고정지출 | 비고정지출
 const ItemColumns = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -333,7 +335,7 @@ const ItemColumn = styled.div`
   }
 `
 
-// [PDF로 저장] 버튼 줄
+// [미리보기] [PDF로 저장] 버튼 줄
 const SaveRow = styled.div`
   display: flex;
   justify-content: center;
@@ -1200,7 +1202,11 @@ function HabitCheck() {
   const [pickedItem, setPickedItem] = useState(null)
 
   useEffect(() => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(input))
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(input))
+    } catch {
+      // 브라우저가 저장을 막았거나 가득 찬 경우: 저장만 건너뛰고 화면은 그대로 씀 (새로고침하면 입력이 사라짐)
+    }
   }, [input])
 
   const handleChange = (patch) => setInput((prev) => ({ ...prev, ...patch }))
@@ -1245,7 +1251,8 @@ function HabitCheck() {
   const getError = (key) => {
     if (key === 'goal' && shownProblem?.type === 'goal') return shownProblem.text
     const field = shownProblem?.fields?.find((item) => item.key === key)
-    return field ? getNeedAmountText(field.name) : ''
+    if (!field) return ''
+    return field.isBlank ? EMPTY_AMOUNT_TEXT : getNeedAmountText(field.name)
   }
 
   const handleRecommend = () => {
