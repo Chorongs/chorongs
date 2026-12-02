@@ -1,4 +1,5 @@
 <p align="center">
+  <img src="../frontend/src/assets/images/logo_avatar.jpg" alt="캐링 로고" width="120">
   <img src="../frontend/src/assets/images/linky_warning.png" alt="진지한 표정의 링키" width="120">
 </p>
 

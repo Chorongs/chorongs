@@ -1,7 +1,7 @@
 <p align="center">
   <img src="frontend/src/assets/images/linky.png" alt="캐링 캐릭터 링키" width="140">
   <br>
-  <img src="frontend/src/assets/images/logo_main.png" alt="캐링 로고" width="120">
+  <img src="frontend/src/assets/images/logo_slogan.png" alt="캐링 로고: 대출, 더 쉽게 연결되다" width="320">
 </p>
 
 # 캐링 (CashLink)
