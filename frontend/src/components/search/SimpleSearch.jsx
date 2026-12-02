@@ -6,7 +6,7 @@ import { postKeywordSearch } from '../../api/recommendApi'
 import { getKeywordLabel, KEYWORD_ALL, KEYWORD_GROUPS, KEYWORD_MAX } from '../../constants/options'
 import useAuthStore from '../../store/useAuthStore'
 import useCompareStore, { getPinnedProduct, useCompareItems } from '../../store/useCompareStore'
-import { Button, EmptyBox, Panel } from '../../styles/common'
+import { BusyList, Button, EmptyBox, Panel } from '../../styles/common'
 import ProductList from '../common/ProductList'
 import PurposeFilterBanner from '../common/PurposeFilterBanner'
 import ChipGroup from '../ui/ChipGroup'
@@ -94,18 +94,27 @@ function SimpleSearch() {
     postKeywordSearch(list, cmpText)
       .then((data) => {
         if (!isCancelled) {
-          setResult({ key: requestKey, status: 'done', items: data?.items ?? [], missedKeywords: data?.missedKeywords ?? [] })
+          setResult({
+            key: requestKey,
+            status: 'done',
+            items: data?.items ?? [],
+            missedKeywords: data?.missedKeywords ?? [],
+            keywords: list,
+          })
         }
       })
       .catch(() => {
-        if (!isCancelled) setResult({ key: requestKey, status: 'error', items: [], missedKeywords: [] })
+        if (!isCancelled) setResult({ key: requestKey, status: 'error', items: [], missedKeywords: [], keywords: list })
       })
     return () => {
       isCancelled = true
     }
   }, [requestKey])
-  // 키워드가 바뀌어 새로 받는 중이면 지난 결과를 안 보여 줌
-  const view = result.key === requestKey ? result : { ...result, status: 'loading', items: [] }
+  // 키워드가 바뀌어 새로 받는 중이면 지난 결과를 그대로 두고 흐리게, 누를 수 없게 (E7). 처음 받을 때만 찾는 중 글
+  // 흐리게 두는 이전 결과는 그 결과를 받은 키워드로 그림 (요약, 'N/M 일치'가 새 키워드로 먼저 바뀌지 않게)
+  const isBusy = requestKey !== '' && result.key !== '' && result.key !== requestKey
+  const view = result.key === requestKey || isBusy ? result : { ...result, status: 'loading', items: [] }
+  const resultKeywords = isBusy ? result.keywords : keywords
 
   // 최근 검색 기록 (회원): 키워드가 바뀌고 0.7초 뒤 한 번만
   const isMember = authStatus === 'member'
@@ -150,7 +159,7 @@ function SimpleSearch() {
     return (
       <>
         <SimpleSummary
-          keywords={keywords}
+          keywords={resultKeywords}
           bestName={best.product.productName}
           matchedCount={best.reasons?.length ?? 0}
           missedKeywords={view.missedKeywords}
@@ -159,7 +168,7 @@ function SimpleSearch() {
         <ListWrap>
           <ProductList
             items={rows.map((item) => item.product)}
-            getRowProps={(_, index) => ({ hits: rows[index].reasons ?? [], total: keywords.length })}
+            getRowProps={(_, index) => ({ hits: rows[index].reasons ?? [], total: resultKeywords.length })}
           />
         </ListWrap>
       </>
@@ -188,7 +197,11 @@ function SimpleSearch() {
         ))}
         <Hint>키워드는 5개까지 고를 수 있어요. 고른 키워드를 몇 개 충족하는지 많은 순서로 보여드려요.</Hint>
       </Box>
-      <Results>{renderResults()}</Results>
+      <Results>
+        <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
+          {renderResults()}
+        </BusyList>
+      </Results>
     </section>
   )
 }

@@ -13,10 +13,10 @@ import {
 import useAuthStore from '../../store/useAuthStore'
 import useCompareStore, { getMethodLabels, getPinnedProduct, useCompareItems } from '../../store/useCompareStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, IconButton, Panel } from '../../styles/common'
+import { BusyList, Button, EmptyBox, PagerRow, Panel } from '../../styles/common'
 import ProductList from '../common/ProductList'
 import PurposeFilterBanner from '../common/PurposeFilterBanner'
-import Icon from '../ui/Icon'
+import Pager from '../ui/Pager'
 import SearchField from '../ui/SearchField'
 import ActiveFilterChips from './ActiveFilterChips'
 import FilterRow from './FilterRow'
@@ -29,7 +29,7 @@ import ResultBar from './ResultBar'
       바꿀 때는 replace로 주소를 갈아끼움 (뒤로 가기가 조건 한 칸씩이 아니라 이전 화면으로 가게). page는 1쪽이면 안 적음
     - 주소 값은 누구나 바꿀 수 있어서 정해진 값만 씀: rt, sort는 정해진 코드 아니면 기본값, 필터 값은 API-52 칩 목록에 있는 것만
       → 칩 목록을 받은 뒤에 검색함. 칩 목록을 못 받으면 필터 구역만 실패 문구 + [다시 시도] (E3), 검색은 검색어만으로 함
-    - 검색어는 입력 멈춘 뒤 0.3초 뒤 요청 (E8, SearchField), 결과는 20개씩 번호 쪽 나눔 (이전, 다음 + '1 / 70' + 쪽 번호 입력 이동, 요청서 D7). 조건이 바뀌면 1쪽으로
+    - 검색어는 입력 멈춘 뒤 0.3초 뒤 요청 (E8, SearchField), 결과는 20개씩 번호 쪽 나눔 (Pager UI-28, E7). 조건이 바뀌면 1쪽으로
     - 회원: 조건이 바뀌고 0.7초 뒤 최근 검색 기록 (API-22 POST, FILTER). 실패해도 안내 안 함 (서버 CHORONG-42가 올라오기 전에는 '준비 중')
     - 조건이 없으면 (검색어 없음, 필터 전부 [전체]) 전체 상품 목록 (CHORONG-86)
     - 비교할 상품을 고르는 중이면 남겨 둔 상품 번호를 cmp로 같이 보내 서버가 그 상품과 자금 용도, 상환 방식이 안 겹치는 상품을 거름 (CM-10, E15, 요청서 A)
@@ -98,55 +98,6 @@ const Results = styled.div`
 // 쪽을 넘기면 여기로 스크롤 (위쪽 고정 머리 높이만큼 띄움)
 const ResultsTop = styled.div`
   scroll-margin-top: 84px;
-`
-
-// 쪽 넘김: 맞춤 추천 결과(RecommendResult)와 같은 모양 (이전, 다음 화살표 + '1 / 70')
-const Pager = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-top: 20px;
-`
-
-const PrevButton = styled(IconButton)`
-  & [data-icon] {
-    transform: rotate(180deg);
-  }
-`
-
-const PageNumber = styled.span`
-  color: var(--cocoa);
-  font-size: var(--fs-sm);
-  font-weight: 800;
-`
-
-// 쪽 번호를 입력해 바로 이동
-const GoForm = styled.form`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 12px;
-`
-
-const GoInput = styled.input`
-  width: 64px;
-  height: 36px;
-  padding: 0 8px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--f-num);
-  font-size: var(--fs-base);
-  font-weight: 700;
-  text-align: center;
-  outline: none;
-  &:focus {
-    border-color: var(--brand);
-    box-shadow: 0 0 0 3px var(--brand-soft);
-  }
 `
 
 // 쉼표로 이은 글 → 값 목록 (빈 값, 중복 제거, 한 필터 20개까지)
@@ -364,25 +315,33 @@ function DetailSearch() {
           numCount: data?.numCount ?? 0,
           memoCount: data?.memoCount ?? 0,
           hiddenCount: data?.hiddenCount ?? 0,
+          rt: query.rt,
+          page: query.page,
+          q: query.q ?? '',
         })
       })
       .catch(() => {
         if (!isCancelled) {
-          setResult({ key: requestKey, status: 'error', items: [], numCount: 0, memoCount: 0, hiddenCount: 0 })
+          setResult({ key: requestKey, status: 'error', items: [], numCount: 0, memoCount: 0, hiddenCount: 0, rt: query.rt, page: query.page, q: query.q ?? '' })
         }
       })
     return () => {
       isCancelled = true
     }
   }, [requestKey])
-  // 조건이 바뀌어 새로 받는 중이면 지난 결과를 안 보여 줌
-  const view = result.key === requestKey ? result : { ...result, status: 'loading', items: [] }
+  // 조건이나 쪽이 바뀌어 새로 받는 중이면 지난 결과를 그대로 두고 흐리게, 누를 수 없게 (E7). 처음 열 때만 불러오는 중 글
+  const isBusy = result.key !== '' && result.key !== requestKey
+  const view = result.key === requestKey || isBusy ? result : { ...result, status: 'loading', items: [] }
+  // 흐리게 두는 이전 결과는 그 결과를 받은 금리 탭, 쪽, 검색어로 그림 (쪽 수, 맨 위 고정 상품, 강조가 새 조건으로 먼저 바뀌지 않게)
+  const resultRt = isBusy ? result.rt : raw.rt
+  const resultPage = isBusy ? result.page : raw.page
+  const resultQ = isBusy ? result.q : raw.q
 
   // 쪽 넘김 (요청서 D7): 지금 금리 탭의 건수로 전체 쪽 수를 셈. 쪽을 넘기면 결과 바 위로 스크롤
-  const tabCount = raw.rt === 'NUM' ? view.numCount : view.memoCount
+  const tabCount = resultRt === 'NUM' ? view.numCount : view.memoCount
   const pageCount = Math.max(1, Math.ceil(tabCount / SEARCH_PAGE_SIZE))
   // 비교 화면의 한 칸을 고르는 중이면 거르기로 결과가 줄어 지금 쪽이 없어질 수 있음: 없는 쪽이 되면 알아서 1쪽으로 (평소에는 '없는 쪽이에요' 안내와 [1쪽으로] 버튼)
-  const isEmptyPage = view.status === 'done' && view.items.length === 0 && tabCount > 0 && raw.page > 1
+  const isEmptyPage = !isBusy && view.status === 'done' && view.items.length === 0 && tabCount > 0 && raw.page > 1
   useEffect(() => {
     if (!isPicking || !isEmptyPage) return
     setSearchParams(
@@ -399,22 +358,9 @@ function DetailSearch() {
     writeParams({ page })
     resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  // 쪽 번호 입력 이동: 1부터 전체 쪽 수 사이의 정수만 (E2), 아니면 알림
-  const [pageText, setPageText] = useState('')
-  const handleGo = (event) => {
-    event.preventDefault()
-    const number = Number(pageText)
-    if (pageText === '' || !Number.isInteger(number) || number < 1 || number > pageCount) {
-      showToast(`1~${pageCount} 사이의 쪽 번호를 입력해 주세요`)
-      return
-    }
-    setPageText('')
-    if (number !== raw.page) goPage(number)
-  }
-
   // 고르는 중에는 남겨 둔 상품을 1쪽 맨 위에 고정 (칩, 검색어, 쪽에 상관없이). 다른 쪽에서는 중복으로 안 보이게 뺌
   const pinned = useCompareStore(getPinnedProduct)
-  const pinnedRow = pinned && raw.page === 1 ? (view.items.find((item) => item.productId === pinned.productId) ?? pinned) : null
+  const pinnedRow = pinned && resultPage === 1 ? (view.items.find((item) => item.productId === pinned.productId) ?? pinned) : null
   const otherItems = pinned ? view.items.filter((item) => item.productId !== pinned.productId) : view.items
   const listItems = pinnedRow ? [pinnedRow, ...otherItems] : otherItems
 
@@ -460,7 +406,7 @@ function DetailSearch() {
       )
     }
     if (listItems.length === 0) return renderNoMatch()
-    const list = <ProductList items={listItems} getRowProps={() => ({ keyword: raw.q })} />
+    const list = <ProductList items={listItems} getRowProps={() => ({ keyword: resultQ })} />
     if (pinnedRow && otherItems.length === 0) {
       return (
         <>
@@ -544,34 +490,14 @@ function DetailSearch() {
           onChangeSort={handleChangeSort}
         />
         <Results>
-          {view.status === 'done' && <PurposeFilterBanner hiddenCount={view.hiddenCount} />}
-          {renderResults()}
+          <BusyList $isBusy={isBusy} inert={isBusy} aria-busy={isBusy}>
+            {view.status === 'done' && <PurposeFilterBanner hiddenCount={view.hiddenCount} />}
+            {renderResults()}
+          </BusyList>
           {view.status === 'done' && view.items.length > 0 && pageCount > 1 && (
-            <Pager>
-              <PrevButton aria-label="이전 쪽" disabled={raw.page <= 1} onClick={() => goPage(raw.page - 1)}>
-                <Icon name="chevron_right" />
-              </PrevButton>
-              <PageNumber aria-label={`${pageCount}쪽 중 ${raw.page}쪽`}>
-                {raw.page} / {pageCount}
-              </PageNumber>
-              <IconButton aria-label="다음 쪽" disabled={raw.page >= pageCount} onClick={() => goPage(raw.page + 1)}>
-                <Icon name="chevron_right" />
-              </IconButton>
-              <GoForm onSubmit={handleGo}>
-                <GoInput
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  aria-label="이동할 쪽 번호"
-                  placeholder="쪽"
-                  value={pageText}
-                  onChange={(event) => setPageText(event.target.value.replace(/\D/g, '').slice(0, String(pageCount).length))}
-                />
-                <Button type="submit" $variant="outline" $size="sm">
-                  이동
-                </Button>
-              </GoForm>
-            </Pager>
+            <PagerRow>
+              <Pager page={raw.page} pageCount={pageCount} onChange={goPage} label="상품 목록 쪽" />
+            </PagerRow>
           )}
         </Results>
       </ResultsTop>
