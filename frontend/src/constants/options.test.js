@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { getRankingHint, getTermOptions, readRankingParams } from './options'
+import { getKnownFeatures, getRankingHint, getTermOptions, readRankingParams } from './options'
+
+describe('getKnownFeatures', () => {
+  it('이름 표에 없는 특징 코드는 뺀다', () => {
+    // Given
+    const features = ['ONLINE', 'NEW_FEATURE', 'FIXED']
+    // When
+    const result = getKnownFeatures(features)
+    // Then
+    expect(result).toEqual(['ONLINE', 'FIXED'])
+  })
+
+  it('특징이 없으면 빈 목록이다', () => {
+    // Given
+    const features = undefined
+    // When
+    const result = getKnownFeatures(features)
+    // Then
+    expect(result).toEqual([])
+  })
+})
 
 describe('getTermOptions', () => {
   it('전월세만 있으면 60, 120, 180개월', () => {

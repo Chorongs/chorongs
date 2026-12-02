@@ -45,3 +45,8 @@ export async function getFilterChips() {
   const response = await api.get('/api/products/filters')
   return response.data.data
 }
+
+// API-37 상품 신고 (CM-16): { reportType, content (기타만) } → 201, 본문 없음
+export async function postReport(id, body) {
+  await api.post(`/api/products/${id}/reports`, body)
+}

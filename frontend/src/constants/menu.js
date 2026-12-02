@@ -134,3 +134,39 @@ export const MY_MENU_GROUPS = [
 
 // MY 메뉴 key → 주소
 export const getMyMenuPath = (key) => (key ? `/my/${key}` : '/my')
+
+// 관리자 메뉴 (AD-03 왼쪽 메뉴, LY-08 계정 메뉴의 관리자 메뉴가 같이 씀) / key: 주소 /admin/{key} (null이면 /admin)
+// countKey: 현황(API-31)의 메뉴 옆 개수 칸 / isApproverOnly: 승인권자에게만 보임 (화면 숨김용, 권한 확인은 서버)
+export const ADMIN_MENU_GROUPS = [
+  {
+    title: '상품 데이터',
+    items: [
+      { key: null, label: '상품 업데이트' },
+      { key: 'auto-closed', label: '자동 판매 종료 확인', countKey: 'autoClosedUncheckedCount', countLabel: '확인 전' },
+      { key: 'history', label: '반영 이력' },
+    ],
+  },
+  {
+    title: '회원 신고',
+    items: [{ key: 'reported', label: '신고 상품 관리', countKey: 'reportedProductCount', countLabel: '처리 대기 상품' }],
+  },
+  {
+    title: '도움말 의견',
+    items: [
+      { key: 'questions', label: '이용자 의견' },
+      { key: 'help-stats', label: '도움말 평가' },
+      { key: 'terms', label: '용어 추가 요청' },
+    ],
+  },
+  {
+    title: '계정',
+    items: [
+      { key: 'admins', label: '관리자 계정', countKey: 'pendingAdminCount', countLabel: '승인 대기', isApproverOnly: true },
+      { key: 'activities', label: '활동 기록', isApproverOnly: true },
+      { key: 'me', label: '내 계정' },
+    ],
+  },
+]
+
+// 관리자 메뉴 key → 주소
+export const getAdminMenuPath = (key) => (key ? `/admin/${key}` : '/admin')

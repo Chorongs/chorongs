@@ -4,7 +4,7 @@ import styled from 'styled-components'
 import * as myApi from '../../api/myApi'
 import useAuthStore from '../../store/useAuthStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, IconButton } from '../../styles/common'
+import { Button, IconButton, RowEnd } from '../../styles/common'
 import { HOME_REGIONS } from '../../utils/finance'
 import { formatDate, formatMoney, formatRate } from '../../utils/format'
 import { toLoading } from '../../utils/loadingState'
@@ -484,14 +484,17 @@ function CalcHistoryList({
       items={result.items}
       getKey={(item) => item[itemConfig.idKey]}
       getItemLabel={(item) => getItemLabel(itemConfig, item)}
-      renderItem={(item) => (
+      renderItem={(item, removeButton) => (
         <RecordRow
           main={itemConfig.main(item)}
           sub={[getSubText(itemConfig, item), formatDate(item.calcAt)].filter(Boolean).join(', ')}
           action={
-            <Button $size="sm" $variant="outline" onClick={() => handleLoad(item)}>
-              불러오기
-            </Button>
+            <RowEnd>
+              <Button $size="sm" $variant="outline" onClick={() => handleLoad(item)}>
+                불러오기
+              </Button>
+              {removeButton}
+            </RowEnd>
           }
         />
       )}

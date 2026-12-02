@@ -124,11 +124,12 @@ function SearchHistoryList() {
       items={result.items}
       getKey={(item) => item.searchId}
       getItemLabel={getConditionSummary}
-      renderItem={(item) => (
+      renderItem={(item, removeButton) => (
         <RecordRow
           main={getConditionSummary(item)}
           sub={`${item.searchType === 'SIMPLE' ? '간편 검색' : '상세 검색'}, ${formatDate(item.searchedAt)}`}
           onClick={() => handleSearch(item)}
+          action={removeButton}
         />
       )}
       onRemove={handleRemove}

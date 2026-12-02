@@ -4,7 +4,7 @@ import styled from 'styled-components'
 import { getCompareProducts } from '../../api/productApi'
 import useCompareStore, { getComparePage, isComparing } from '../../store/useCompareStore'
 import useUiStore from '../../store/useUiStore'
-import { Button } from '../../styles/common'
+import { Button, DialogActions } from '../../styles/common'
 import { reopenRememberedProduct } from '../../utils/requireLogin'
 import { lockScroll, unlockScroll } from '../../utils/scrollLock'
 import LoginRequiredDialog from '../common/LoginRequiredDialog'
@@ -12,7 +12,7 @@ import ProductDetailSheet from '../common/ProductDetailSheet'
 import RecommendDialog from '../recommend/RecommendDialog'
 import Modal from '../ui/Modal'
 import Toast from '../ui/Toast'
-import { LogoutDialog } from './AccountMenu'
+import { AdminLogoutDialog, LogoutDialog } from './AccountMenu'
 import Footer from './Footer'
 import Header from './Header'
 import HelperPanel from './helper/HelperPanel'
@@ -23,7 +23,7 @@ import MobileTabBar from './MobileTabBar'
 // 화면 위에 뜨는 것(전체 메뉴, 알림)은 여기서 한 번만 그린다. (화면마다 따로 만들지 않음)
 // 비교 화면의 한 칸 고르기(pickSlot)를 끄는 일, 비교 화면을 벗어날 때 담긴 상품을 비우는 일도 여기서 함
 // 로그인 안내 창(CM-17)도 여기서 그림 (열려 있을 때 뒤 화면 스크롤 잠금은 LoginRequiredDialog가 함)
-// 로그아웃 창(LY-08, MY-02 같이 씀)도 여기서 그림 (상단바 안에서 그리면 하단 탭바 아래에 깔림. UI-15 Layout에서 그림)
+// 로그아웃 창(LY-08, MY-02 같이 씀)과 관리자 로그아웃 창(LY-08 관리자 메뉴, AD-03 같이 씀)도 여기서 그림 (상단바 안에서 그리면 하단 탭바 아래에 깔림. UI-15 Layout에서 그림)
 // 맞춤 추천 창(RC-14)도 여기서 그림 (열림 상태는 useUiStore의 recommendOpen, recommendSkipGate)
 // 본문 오른쪽에는 300px 칸(#page-side)이 있다: 화면(예: 대출 비교의 '비교할 상품 고르기')이 portal로 내용을 끼워 넣고, 칸이 비어 있으면 안 보인다. (1180 미만은 본문 아래)
 // 상시 도우미 HelperPanel(LY-09)은 오른쪽 칸(SideColumn)에서 #page-side 아래에 그린다. 도우미가 보이거나 #page-side에 내용이 있을 때만 2열 (도우미가 접혀 있으면 본문 전체 폭)
@@ -113,17 +113,12 @@ const DialogText = styled.p`
   word-break: keep-all;
 `
 
-const DialogNote = styled.p`
+// 비교 화면을 벗어날 때 확인 창의 작은 안내 (공통 DialogNote 상자와 다른 모양이라 이름을 따로 둠)
+const LeaveNote = styled.p`
   margin: -12px 0 24px;
   color: var(--cocoa);
   font-size: var(--fs-lg);
   word-break: keep-all;
-`
-
-const DialogActions = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 `
 
 // 화면을 옮겨도 비교 화면 상품을 남기는 경우: 비교 화면으로 감 / 고르러 나간 중 상품 찾기(상세 검색, 간편 검색) 안
@@ -184,7 +179,7 @@ function CompareLeaveDialog() {
             )}
           </DialogText>
           {canSave && pathname === '/compare' && (
-            <DialogNote>내역을 저장하려면 [아니오]를 누른 뒤 [결과 저장]을 눌러 주세요.</DialogNote>
+            <LeaveNote>내역을 저장하려면 [아니오]를 누른 뒤 [결과 저장]을 눌러 주세요.</LeaveNote>
           )}
           <DialogActions>
             <Button onClick={handleLeave}>예</Button>
@@ -306,6 +301,7 @@ function Layout() {
       <ProductDetailSheet />
       <LoginRequiredDialog />
       <LogoutDialog />
+      <AdminLogoutDialog />
       <CompareLeaveDialog />
       <RecommendDialog />
       <Toast />

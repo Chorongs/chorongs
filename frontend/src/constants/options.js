@@ -16,6 +16,8 @@ export const FEATURE_LABEL = {
   FIXED: '고정금리',
   VARIABLE: '변동금리',
 }
+// 화면에 보일 특징 코드만: 이름 표에 없는 코드는 영어 코드가 딱지로 보이지 않게 뺌
+export const getKnownFeatures = (features) => (features ?? []).filter((code) => Object.hasOwn(FEATURE_LABEL, code))
 
 // 상환 방식 글 → 계산기로 넘기는 코드 (그 밖은 EQUAL_PI)
 export const REPAY_METHOD_CODE = {
@@ -322,12 +324,14 @@ export const IMPORT_SOURCE_OPTIONS = [
 ]
 // 출처 코드 → 이름 (관리자 바뀐 상품 표, 반영 이력)
 export const IMPORT_SOURCE_LABEL = Object.fromEntries(IMPORT_SOURCE_OPTIONS.map((option) => [option.value, option.label]))
+// 갱신 결과를 반영할 수 있는 시간 (FastAPI imports.py KEEP_HOURS와 같게)
+export const IMPORT_KEEP_HOURS = 24
 
 // 바뀐 상품 구분 (API-33 items[].diffType, FastAPI 값 그대로)
 export const IMPORT_CHANGE_TYPE_LABEL = {
   NEW: '신규',
   CHANGE: '변경',
-  REMOVE: '판매 중단',
+  REMOVE: '판매 종료',
   REOPEN: '다시 게시',
   CHECK: '확인 필요',
 }
@@ -340,19 +344,140 @@ export const CHECK_REASON_LABEL = {
   NEW_PHRASE: '칩에 넣지 못한 새 문구가 있어요',
 }
 
+// 바뀐 칸 이름 (API-33 items[].changedFields, API-60 before, after의 키. DB 칼럼 이름 → 관리자에게 보이는 이름. 표에 없는 칸은 labelOf가 '기타')
+export const PRODUCT_FIELD_LABEL = {
+  source: '정보 출처',
+  source_code: '출처 상품 코드',
+  company_name: '금융사',
+  product_name: '상품명',
+  loan_type: '대출 종류',
+  rate_min: '최저 금리',
+  rate_max: '최고 금리',
+  limit_amount: '대출 한도',
+  term_max: '대출 기간',
+  credit_min: '신용점수 하한',
+  credit_max: '신용점수 상한',
+  age_min: '최소 나이',
+  age_max: '최대 나이',
+  income_min: '소득 하한',
+  income_max: '소득 상한',
+  income_basis: '소득 기준',
+  income_note: '소득 조건',
+  prepay_fee_max: '중도상환수수료',
+  no_prepay_fee_yn: '중도상환수수료 없음',
+  online_yn: '비대면 신청',
+  policy_yn: '정책 상품',
+  rate_type: '금리 방식',
+  extra_cond: '그 밖의 조건',
+  target_detail: '지원 대상 요건',
+  note: '원문 메모',
+  disclose_start: '공시 시작일',
+  disclose_end: '공시 종료일',
+  tags: '분류 칩',
+  rates: '구간 금리',
+  dcls_month: '금감원 공시월',
+}
+
+// 미리 보기(API-60) 코드 값 → 화면 글 (칸 이름별, 뜻은 db/schema.sql 칼럼 설명. 표에 없는 값은 labelOf가 '기타')
+export const PRODUCT_CODE_LABEL = {
+  loan_type: { CREDIT: '신용', RENT: '전세', MORTGAGE: '주택담보', BIZ: '개인사업자', KINFA: '서민금융' },
+  rate_type: { FIXED: '고정', VARIABLE: '변동', BOTH: '고정, 변동 둘 다' },
+  income_basis: { SELF: '본인', COUPLE: '부부합산', OTHER: '숫자 없는 조건' },
+}
+
+// 구간 금리(rates) 종류 rate_kind → 화면 글
+export const RATE_KIND_LABEL = { CREDIT: '신용 구간', REPAY: '상환 방식', RATE_TYPE: '금리 방식' }
+
+// 구간 금리 구간 rate_key → 화면 글 (종류별. CREDIT은 금감원 신용 등급 코드 → NICE 점수 범위, ml/app/clean.py CREDIT_SCORES와 같게)
+export const RATE_KEY_LABEL = {
+  CREDIT: { 1: '900 초과', 4: '801~900', 5: '701~800', 6: '601~700', 10: '501~600', 11: '401~500', 12: '301~400', 13: '300 이하' },
+  REPAY: { D: '분할상환', S: '만기일시' },
+  RATE_TYPE: { F: '고정', C: '변동' },
+}
+
 // 반영 이력 종류 (API-35 actionType)
 export const HISTORY_ACTION_TYPE_LABEL = {
-  INIT: '초기 적재',
+  INIT: '첫 상품 게시',
   PUBLISH: '반영',
-  AUTO_CLOSE: '자동 내림',
+  AUTO_CLOSE: '자동 판매 종료',
   HIDE: '숨기기',
   SHOW: '다시 보이기',
   ROLLBACK: '되돌리기',
 }
 
-// 자동 내림 상태 (API-48 filter와 같은 코드)
+// 이력별 바뀐 상품의 바뀐 종류 (API-62 changeType = product_snapshot.change_type)
+export const SNAPSHOT_CHANGE_LABEL = {
+  ADD: '신규',
+  CHANGE: '변경',
+  REMOVE: '판매 종료',
+  HIDE: '숨김',
+  SHOW: '다시 보임',
+}
+
+// 상품 상태 (productStatus)
+export const PRODUCT_STATUS_LABEL = { ON: '게시 중', HIDDEN: '숨김', CLOSED: '판매 종료' }
+
+// 자동 판매 종료 확인 상태 (API-48 filter와 같은 코드)
 export const AUTO_CLOSED_STATUS_LABEL = {
   UNCHECKED: '확인 전',
   KEEP: '확인함',
   REOPEN: '다시 게시함',
 }
+
+// 상품 신고 사유 (API-37 reportType, 신고 창 CM-16과 관리자 신고 목록 AD-07이 같이 씀)
+export const REPORT_TYPE_OPTIONS = [
+  { value: 'RATE_ERROR', label: '금리 오류' },
+  { value: 'LIMIT_ERROR', label: '한도 오류' },
+  { value: 'DISCONTINUED', label: '판매 종료' },
+  { value: 'CONDITION', label: '조건 불일치' },
+  { value: 'ILLEGAL_AD', label: '불법/과장 광고' },
+  { value: 'ETC', label: '기타' },
+]
+export const REPORT_TYPE_LABEL = Object.fromEntries(REPORT_TYPE_OPTIONS.map((option) => [option.value, option.label]))
+export const REPORT_CONTENT_MAX = 100 // 기타 내용 글자 수 (서버도 100자)
+
+// 관리자가 아직 처리하지 않은 신고가 이 건수 이상 쌓이면 자동 숨김 (서버 ReportServiceImpl AUTO_HIDE_COUNT와 같게)
+export const REPORT_AUTO_HIDE_COUNT = 5
+
+// 신고 상품 관리 칩 (API-39 filter, AD-07): 첫 칩이 기본. 처리 대기는 미처리 1건 이상, 미처리 많은 순
+export const REPORT_FILTER_OPTIONS = [
+  { value: 'OPEN', label: '처리 대기' },
+  { value: 'DONE', label: '처리 완료' },
+  { value: 'HIDDEN', label: '숨김 중' },
+]
+
+// 신고 처리 결과 (API-39 result, AD-07 처리 창): 화면 글 + 결과마다 뜻 한 줄 (14일은 서버 report.grace-days와 같게)
+// 이름은 누른 뒤 생기는 일 기준 (CLOSE는 판매 종료로 바꾸지 않고 숨기기만 함)
+export const REPORT_RESULT_OPTIONS = [
+  { value: 'OK', label: '문제 없음', desc: '다시 보여요. 14일 동안은 신고가 쌓여도 자동으로 숨기지 않아요.' },
+  { value: 'FIX', label: '정보 오류', desc: '숨김을 유지할지 직접 골라요. 출처 정보가 고쳐지면 다음 갱신 때 바뀐 값이 들어와요.' },
+  { value: 'CLOSE', label: '판매 종료 의심', desc: '숨겨요. 출처에서도 빠지면 다음 갱신 반영 때 판매 종료가 돼요.' },
+]
+export const REPORT_RESULT_LABEL = Object.fromEntries(REPORT_RESULT_OPTIONS.map((option) => [option.value, option.label]))
+export const REPORT_MEMO_MAX = 100 // 처리, 숨기기 메모 글자 수 (서버도 100자)
+
+// 관리자 활동 기록 종류 (API-64 type, 칩 순서. 서버 AdminActivityServiceImpl TYPE_LABEL과 같게)
+export const ADMIN_ACTIVITY_TYPE_LABEL = {
+  PUBLISH: '반영',
+  ROLLBACK: '되돌리기',
+  HIDE: '숨기기',
+  SHOW: '다시 보이기',
+  REPORT: '신고 처리',
+  AUTO_CLOSE_CHECK: '자동 판매 종료 확인',
+  APPROVE: '가입 승인',
+}
+
+// 관리자 활동 기록 결과 (API-64 resultCode): 신고 처리 결과, 자동 판매 종료 확인 결과, 승인받은 관리자의 지금 역할
+export const ADMIN_ACTIVITY_RESULT_LABEL = {
+  ...REPORT_RESULT_LABEL,
+  KEEP: '판매 종료 유지',
+  REOPEN: '다시 게시',
+  ...ADMIN_ROLE_LABEL,
+}
+
+// 도움말 평가 현황 종류 칩 (API-69 type, AD-16): 첫 칩이 기본. 이름은 AD-16 명세의 칩 글과 같게
+// 평가 버튼(CM-19)이 있는 종류만 (금융 TIP 화면에는 버튼이 없음. 서버 API-69는 TIP도 받음)
+export const HELP_STAT_TYPE_OPTIONS = [
+  { value: 'FAQ', label: '자주 묻는 질문' },
+  { value: 'TERM', label: '대출 용어' },
+]

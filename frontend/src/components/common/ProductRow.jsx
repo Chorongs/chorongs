@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import styled, { css } from 'styled-components'
-import { FEATURE_LABEL } from '../../constants/options'
+import { FEATURE_LABEL, getKnownFeatures } from '../../constants/options'
 import useCompareStore, { getComparePage, getCompareBase, getCompareBlock, getPickBaseSlot } from '../../store/useCompareStore'
 import useUiStore from '../../store/useUiStore'
 import { CompareButton, Tag } from '../../styles/common'
@@ -17,6 +17,7 @@ import RateText from './RateText'
 // 태그: (추천도) → 상품 소분류(SECTOR 태그, 예: 인터넷은행) → 상품 특징 앞 2개 (CM-04)
 // 오른쪽 끝 하트: 찜 버튼 LikeButton (CM-06, CHORONG-43에서 연결. 클릭이 줄까지 안 퍼지게 LikeButton이 e.stopPropagation)
 //   720 이하에서는 3열(1fr 1fr auto)로 바뀌어 1행 오른쪽에 있음 ([+ 비교]가 있으면 4열, 하트는 3번째 칸)
+// action (선택): 하트 오른쪽에 붙는 버튼 (MY 최근 본 대출의 줄 X). 안 넘기면 하트만
 // [+ 비교] (CM-09 비교함): 맞춤 추천, 상품 찾기, 찜한 대출(MY) 화면에서만 보인다. (랭킹 등 다른 화면에서는 비교 안 함) 폭 480 이하에서는 숨김
 //   찜 칸 옆에 맞춤 칸(auto)을 하나 더 두고, 720 이하에서는 4열(1fr 1fr auto auto)의 1행 4번째 칸(찜 하트 오른쪽)으로 보낸다.
 //   담긴 상품: 줄에 연주황 바탕 + '비교 A에 담음' 딱지, 버튼은 'A 담음' / 비교함 첫 상품과 용도나 상환 방식이 안 겹치는 상품: 줄을 흐리게 + '비교 불가'
@@ -123,10 +124,11 @@ const Name = styled.span`
   }
 `
 
-// 줄 끝 버튼 칸 (찜). 720 이하에서는 1행 오른쪽
+// 줄 끝 버튼 칸 (찜 + action). 720 이하에서는 1행 오른쪽
 const RowActions = styled.div`
   display: flex;
   align-items: center;
+  gap: 4px;
   @container plist (max-width: 720px) {
     grid-column: 3;
     grid-row: 1;
@@ -219,7 +221,7 @@ function RateCell({ product }) {
 // 중도상환수수료 없음, 정부/서민 지원은 주황 딱지로 눈에 띄게
 const ACCENT_FEATURES = ['NO_PREPAY_FEE', 'POLICY']
 
-function ProductRow({ product, from = null, rank = null, matchRate = null, keyword = '', hits = null, total = 0 }) {
+function ProductRow({ product, from = null, rank = null, matchRate = null, keyword = '', hits = null, total = 0, action = null }) {
   const openProduct = useUiStore((state) => state.openProduct)
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -233,7 +235,7 @@ function ProductRow({ product, from = null, rank = null, matchRate = null, keywo
   const hasCompare = getComparePage(pathname) !== null && product.productStatus === 'ON'
   // 비교 안 하는 화면(랭킹 등)에서는 담긴 표시도 안 함
   const pickLabel = hasCompare ? slotLabel : null
-  const featureTags = (product.features ?? []).slice(0, 2)
+  const featureTags = getKnownFeatures(product.features).slice(0, 2)
   const sector = (product.tags ?? []).find((tag) => tag.tagType === 'SECTOR')?.tagValue
   const hasHits = Array.isArray(hits) && hits.length > 0
 
@@ -282,7 +284,7 @@ function ProductRow({ product, from = null, rank = null, matchRate = null, keywo
             {sector && <Tag>{sector}</Tag>}
             {featureTags.map((code) => (
               <Tag key={code} $variant={ACCENT_FEATURES.includes(code) ? 'acc' : undefined}>
-                {FEATURE_LABEL[code] ?? code}
+                {FEATURE_LABEL[code]}
               </Tag>
             ))}
           </Tags>
@@ -302,6 +304,7 @@ function ProductRow({ product, from = null, rank = null, matchRate = null, keywo
       </Metric>
       <RowActions>
         <LikeButton productId={product.productId} />
+        {action}
       </RowActions>
       {hasCompare && (
         <CompareCell data-compare-cell>

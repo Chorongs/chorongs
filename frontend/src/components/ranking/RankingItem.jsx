@@ -1,5 +1,5 @@
 import styled, { css } from 'styled-components'
-import { FEATURE_LABEL } from '../../constants/options'
+import { FEATURE_LABEL, getKnownFeatures } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import { Num, Tag, Unit } from '../../styles/common'
 import { formatNumber, formatPrepayFee, formatRate, formatTagValues } from '../../utils/format'
@@ -240,7 +240,7 @@ function RankingItem({ item, metric }) {
   const openProduct = useUiStore((state) => state.openProduct)
   const { rankNo, product, prepayFeeMax, metricValue } = item
   const isTop = rankNo <= TOP_RANK
-  const featureTags = (product.features ?? []).slice(0, 2)
+  const featureTags = getKnownFeatures(product.features).slice(0, 2)
 
   const handleOpen = () => openProduct(product.productId, 'ranking')
 
@@ -264,7 +264,7 @@ function RankingItem({ item, metric }) {
         {featureTags.length > 0 && (
           <Tags>
             {featureTags.map((code) => (
-              <Tag key={code}>{FEATURE_LABEL[code] ?? code}</Tag>
+              <Tag key={code}>{FEATURE_LABEL[code]}</Tag>
             ))}
           </Tags>
         )}

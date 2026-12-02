@@ -4,7 +4,7 @@ import styled from 'styled-components'
 import logoImg from '../../assets/images/logo_main.png'
 import { LOGIN_TYPE_LABEL } from '../../constants/options'
 import { FULL_MENU, RESULT_MENU_LABEL } from '../../constants/menu'
-import useAdminStore, { ADMIN_LOGGED_IN_TEXT } from '../../store/useAdminStore'
+import useAdminStore from '../../store/useAdminStore'
 import useAuthStore from '../../store/useAuthStore'
 import { useRecommendStore } from '../../store/useRecommendStore'
 import useUiStore from '../../store/useUiStore'
@@ -18,7 +18,7 @@ import Modal from '../ui/Modal'
 // 링크를 누르면 닫히고, 열려 있는 동안 뒤 화면 스크롤을 잠금
 // 캐링 추천은 LY-05와 같음 (추천받기 전이면 추천 창 열고 메뉴 닫기, 받은 뒤면 /recommend 이동)
 // hasResult: useRecommendStore의 result 유무 (받은 뒤에는 메뉴 이름이 '추천 결과')
-// 맨 위 계정 줄 (useAuthStore, CHORONG-43에서 연결)
+// 맨 위 계정 줄 (useAuthStore) / 관리자로 로그인 중이면 '관리자 {이름}님' → /admin (LY-08 관리자 계정 메뉴와 같음)
 //   회원: '{닉네임}님' + '{카카오 또는 네이버} 로그인' → /my / 비회원: '카카오, 네이버로 로그인' + '찜과 기록은 회원만 저장돼요' → /login
 const Top = styled.div`
   display: flex;
@@ -90,6 +90,7 @@ function MobileMenu() {
   const openRecommend = useUiStore((state) => state.openRecommend)
   const status = useAuthStore((state) => state.status)
   const user = useAuthStore((state) => state.user)
+  const admin = useAdminStore((state) => (state.status === 'authed' ? state.admin : null))
   const hasResult = useRecommendStore((state) => state.result !== null)
 
   const handleItemClick = (event, item) => {
@@ -119,18 +120,13 @@ function MobileMenu() {
           <b>{user.memberNickname}님</b>
           <span>{labelOf(LOGIN_TYPE_LABEL, user.loginType, '소셜')} 로그인</span>
         </Account>
+      ) : admin ? (
+        <Account to="/admin" onClick={closeMenu}>
+          <b>관리자 {admin.adminName}님</b>
+          <span>관리자로 로그인 중이에요. 누르면 관리자 페이지로 가요</span>
+        </Account>
       ) : (
-        <Account
-          to="/login"
-          onClick={(event) => {
-            // 관리자로 로그인 중이면 /login으로 보내지 않고 알림 (SCR-16 비고)
-            if (useAdminStore.getState().status === 'authed') {
-              event.preventDefault()
-              useUiStore.getState().showToast(ADMIN_LOGGED_IN_TEXT)
-            }
-            closeMenu()
-          }}
-        >
+        <Account to="/login" onClick={closeMenu}>
           <b>카카오, 네이버로 로그인</b>
           <span>찜과 기록은 회원만 저장돼요</span>
         </Account>
