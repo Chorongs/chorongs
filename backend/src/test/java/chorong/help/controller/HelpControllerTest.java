@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 import java.util.List;
 
@@ -32,6 +33,7 @@ import chorong.common.exception.GlobalExceptionHandler;
 import chorong.common.util.RequestLimiter;
 import chorong.common.util.SessionConst;
 import chorong.help.dto.HelpContentResponseDTO;
+import chorong.help.dto.HelpFeedbackResponseDTO;
 import chorong.help.dto.QuestionRequestDTO;
 import chorong.help.dto.TermAddRequestDTO;
 import chorong.help.entity.HelpType;
@@ -538,5 +540,44 @@ class HelpControllerTest {
 		// When, Then
 		limited.perform(feedbackRequest(FEEDBACK_JSON))
 				.andExpect(status().isTooManyRequests());
+	}
+
+	// ========== 내 평가 목록 GET /api/me/help-feedback (권한: 회원, B3) ==========
+
+	@Test
+	void 비회원의_내_평가_목록은_401이다() throws Exception {
+		// Given (세션 없음), When, Then
+		mockMvc.perform(get("/api/me/help-feedback"))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 비회원의_내_평가_목록은_Service를_부르지_않는다() throws Exception {
+		// Given, When
+		mockMvc.perform(get("/api/me/help-feedback"));
+
+		// Then
+		verify(helpService, never()).getMyFeedback(any());
+	}
+
+	@Test
+	void 내_평가_목록은_요청_값이_아니라_세션의_회원_번호를_쓴다() throws Exception {
+		// Given, When
+		mockMvc.perform(get("/api/me/help-feedback").param("memberId", "99").session(member));
+
+		// Then
+		verify(helpService).getMyFeedback(MEMBER_ID);
+	}
+
+	@Test
+	void 내_평가_목록은_data에_type_targetKey_vote를_담는다() throws Exception {
+		// Given
+		when(helpService.getMyFeedback(MEMBER_ID))
+				.thenReturn(List.of(new HelpFeedbackResponseDTO(HelpType.FAQ, 101L, Vote.UP)));
+
+		// When, Then
+		mockMvc.perform(get("/api/me/help-feedback").session(member))
+				.andExpect(content().json(
+						"{\"success\":true,\"data\":[{\"type\":\"FAQ\",\"targetKey\":101,\"vote\":\"UP\"}]}"));
 	}
 }

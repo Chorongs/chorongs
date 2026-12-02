@@ -4,6 +4,7 @@ import java.util.List;
 
 import chorong.help.dto.FeedbackRequestDTO;
 import chorong.help.dto.HelpContentResponseDTO;
+import chorong.help.dto.HelpFeedbackResponseDTO;
 import chorong.help.dto.QuestionRequestDTO;
 import chorong.help.dto.TermAddRequestDTO;
 import jakarta.servlet.http.HttpSession;
@@ -30,4 +31,7 @@ public interface HelpService {
 
     // HELP-06 도움말 평가 (help_stat 도움돼요, 별로예요 횟수 +1 또는 취소 -1)
     void addFeedback(FeedbackRequestDTO request, Long memberId);
+
+    // 내 평가 목록 (내가 누른 것 전체). 모두가 같이 쓰는 목록 캐시와 따로 받음
+    List<HelpFeedbackResponseDTO> getMyFeedback(Long memberId);
 }

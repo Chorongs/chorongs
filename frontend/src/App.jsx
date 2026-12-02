@@ -7,11 +7,17 @@ import ReverseCalculator from './components/calculator/ReverseCalculator'
 import LoanCalculator from './components/calculator/LoanCalculator'
 import CreditCheck from './components/credit/CreditCheck'
 import HabitCheck from './components/habit/HabitCheck'
+import DocChecklist from './components/help/DocChecklist'
+import FaqList from './components/help/FaqList'
+import FinanceTipList from './components/help/FinanceTipList'
+import IllegalGuide from './components/help/IllegalGuide'
+import TermDictionary from './components/help/TermDictionary'
 import DetailSearch from './components/search/DetailSearch'
 import SimpleSearch from './components/search/SimpleSearch'
 import CalculatorPage from './pages/CalculatorPage'
 import ComparePage from './pages/ComparePage'
 import DiagnosisPage from './pages/DiagnosisPage'
+import HelpPage from './pages/HelpPage'
 import LoginPage from './pages/LoginPage'
 import MyPage from './pages/MyPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -26,8 +32,6 @@ import AdminLoginPage from './pages/admin/AdminLoginPage'
 import AdminPage from './pages/admin/AdminPage'
 
 // LY-01 주소 규칙표: Routes > Route element={<Layout />} > 하위 Route (주소 목록은 '화면 목록')
-// TODO(LY-01, CHORONG-51 김진석, 63 김채희): 아래 페이지들은 각 이슈에서 올라온 뒤 이 자리에 Route로 추가한다.
-//   /help/* HelpPage(CHORONG-63),
 //   (/login, /oauth/callback, /my, /my/:section 은 CHORONG-43에서 연결함)
 // 관리자: /admin/login, /admin/join은 그대로, /admin, /admin/:section은 RequireAdmin으로 감싸 AdminPage에 연결 (화면 숨김용, 권한 확인은 서버)
 function App() {
@@ -49,7 +53,14 @@ function App() {
           <Route path="home" element={<HomeLimitCalculator />} />
           <Route path="reverse" element={<ReverseCalculator />} />
         </Route>
-        <Route path="/help" element={<Navigate to="/help/faq" replace />} />
+        <Route path="/help" element={<HelpPage />}>
+          <Route index element={<Navigate to="/help/faq" replace />} />
+          <Route path="faq" element={<FaqList />} />
+          <Route path="terms" element={<TermDictionary />} />
+          <Route path="tips" element={<FinanceTipList />} />
+          <Route path="docs" element={<DocChecklist />} />
+          <Route path="illegal" element={<IllegalGuide />} />
+        </Route>
         <Route path="/diagnosis" element={<DiagnosisPage />}>
           <Route index element={<Navigate to="/diagnosis/credit" replace />} />
           <Route path="credit" element={<CreditCheck />} />
