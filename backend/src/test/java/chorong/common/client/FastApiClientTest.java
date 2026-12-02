@@ -98,6 +98,26 @@ class FastApiClientTest {
 	}
 
 	@Test
+	void 작업에_없는_항목_404는_NOT_FOUND() {
+		// Given: 미리 보기 (ADMIN-04)
+		RestClientResponseException e = fastApiError(404, "{\"detail\":\"ITEM_NOT_FOUND\"}");
+		// When
+		BusinessException result = FastApiClient.toBusinessException(e);
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, result.getErrorCode());
+	}
+
+	@Test
+	void 없는_상품_404는_NOT_FOUND() {
+		// Given: 상품 전체 값 보기 (ADMIN-11)
+		RestClientResponseException e = fastApiError(404, "{\"detail\":\"PRODUCT_NOT_FOUND\"}");
+		// When
+		BusinessException result = FastApiClient.toBusinessException(e);
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, result.getErrorCode());
+	}
+
+	@Test
 	void 입력_검사_실패_422는_detail이_목록이라_SERVICE_UNAVAILABLE() {
 		// Given
 		RestClientResponseException e = fastApiError(422,

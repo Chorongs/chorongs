@@ -300,9 +300,9 @@ def fss_rates(loan_type, options):
     """
         금감원 상품 1개의 금리 옵션 행 → (rate_min, rate_max, rates)
 
-        - CREDIT: 대출금리(A) 행의 crdt_grad_* → 신용 구간, 상품 최저·최고는 구간 공시 값에서
-        - BIZ: val1_grad_1~8 → 신용 구간, 상품 최저·최고는 lend_rate_min, lend_rate_max
-        - RENT, MORTGAGE: 상환 방식, 금리 방식별 (주담대 아파트·아파트 외는 합침)
+        - CREDIT: 대출금리(A) 행의 crdt_grad_* → 신용 구간, 상품 최저, 최고는 구간 공시 값에서
+        - BIZ: val1_grad_1~8 → 신용 구간, 상품 최저, 최고는 lend_rate_min, lend_rate_max
+        - RENT, MORTGAGE: 상환 방식, 금리 방식별 (주담대 아파트와 아파트 외는 합침)
         - 금리 행이 없으면 금리 칸 비움 (화면 '금리는 기관 문의')
     """
     if options is None or options.empty:
@@ -757,7 +757,7 @@ def fss_features(row, loan_type, options):
     """
         금감원 기본 행 1개 → 3단계 칸
 
-        - policy_yn: 사업자만 상품구분 칸으로, 신용·전세·주담대는 원본에 칸 없음 → None
+        - policy_yn: 사업자만 상품구분 칸으로, 신용, 전세, 주담대는 원본에 칸 없음 → None
         - extra_cond: 원본에 세대 조건 칸 없음 → None
     """
     return {
@@ -923,7 +923,7 @@ def amount_chips(limit_amount, text=None, loan_kinds="", limit_range=None):
 
 
 def fss_amount(loan_type, row, limit_amount):
-    """금감원 필요 금액 칩: 개인신용은 상품 종류로 (심사 후 결정), 전세·주담대는 loan_lmt, 사업자는 구간 + 세부 글"""
+    """금감원 필요 금액 칩: 개인신용은 상품 종류로 (심사 후 결정), 전세, 주담대는 loan_lmt, 사업자는 구간 + 세부 글"""
     fixed = WORDS["AMOUNT"]["fss_loan_types"].get(loan_type)
     if fixed is not None:
         return list(fixed)
@@ -958,7 +958,7 @@ def repay_chips(text):
 
 
 def fss_repay(loan_type, row, options):
-    """금감원 상환 방법 칩: 사업자는 rpay_type 글, 전세·주담대는 옵션 코드(S 만기일시, D 분할상환), 개인신용은 칸 없음 → 결측"""
+    """금감원 상환 방법 칩: 사업자는 rpay_type 글, 전세, 주담대는 옵션 코드(S 만기일시, D 분할상환), 개인신용은 칸 없음 → 결측"""
     if loan_type == "BIZ":
         return repay_chips(row["rpay_type"])
     if loan_type == "CREDIT" or options is None or options.empty:
@@ -997,7 +997,7 @@ def kinfa_credit(row, credit_min, credit_max):
 def fss_credit(loan_type, rates):
     """
         금감원 신용점수 구간 칩: 공시된 신용 구간 금리가 있는 구간만 (추정 칸 제외)
-        구간 공시가 없으면 개인신용은 결측, 전세·주담대·사업자(신협 포함)는 심사 후 결정
+        구간 공시가 없으면 개인신용은 결측, 전세, 주담대, 사업자(신협 포함)는 심사 후 결정
     """
     words = WORDS["CREDIT"]
     keys = {r["rate_key"] for r in rates if r["rate_kind"] == "CREDIT" and r["rate_source"] == "DISCLOSED"}
@@ -1161,6 +1161,7 @@ def clean_products(tables, sources, collected_on, today, bank_names=None):
         수집한 출처의 원본 → 정제, 판매 종료 제외, 검증까지 끝난 상품 목록 (EXT-01, EXT-02)
 
         - sources: 수집에 성공한 출처 ('KINFA', 'FSS'). 없는 출처는 정제하지 않음
+        - today: 이 날 전에 공시가 끝난 상품을 뺌 (date.min이면 빼지 않음: 갱신 비교 imports.py가 다 받아 둔 뒤 나눔)
         - 서민 취급기관 은행 대조는 같이 받은 금감원 은행 이름으로. 금감원 수집이 빠진 불러오기는
           bank_names에 DB의 금감원 은행 이름을 넘김 (imports.py, 없으면 빈 목록이라 은행이 '기타'가 됨)
     """

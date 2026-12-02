@@ -23,7 +23,7 @@ import jakarta.mail.internet.MimeMessage;
 /*
  * Gmail SMTP 메일 보내기 (EXT-06): 계정, 앱 비밀번호는 환경변수 MAIL_USERNAME, MAIL_PASSWORD (B12)
  * 본문은 HTML 템플릿 1개 (templates/mail/admin-mail.html)에 메일마다 다른 문구, 번호를 넣어 만듦 + 로고는 메일에 붙인 그림 (cid:logo)
- * 토큰 메일 2개(가입 인증, 로그인)는 @Async: 호출한 요청은 바로 204로 끝나고 메일은 다른 스레드에서 보냄 (프록시를 거쳐야 하므로 밖에서 부르는 public 메서드에만)
+ * 토큰 메일 2개(가입 인증, 로그인)와 새 신청 알림은 @Async: 호출한 요청은 바로 끝나고 메일은 다른 스레드에서 보냄 (프록시를 거쳐야 하므로 밖에서 부르는 public 메서드에만)
  *   실패는 로그만 (응답은 이미 나감. 안 오면 화면의 '토큰 다시 받기' 60초 뒤) / 승인 안내는 같은 요청 안에서 보내고 실패하면 500 (ADMIN-08 승인 되돌림)
  * 로그에 받는 사람, 토큰은 안 남김 (B8)
  */
@@ -75,12 +75,22 @@ public class AdminMailServiceImpl implements AdminMailService {
 		sendQuietly("[캐링 관리자] 로그인 토큰", context, email, "로그인 토큰");
 	}
 
+	@Override
+	@Async
+	public void sendJoinRequested(List<String> approverEmails, String name, String email) {
+		Context context = newContext(List.of("새 관리자 가입 신청이 들어왔습니다.", name + " (" + email + ")"),
+				"관리자 페이지의 관리자 계정에서 승인하거나 거절해 주세요.",
+				AdminJoinServiceImpl.PENDING_DAYS + "일 안에 처리하지 않으면 신청이 자동으로 삭제됩니다.");
+		context.setVariable("loginUrl", loginUrl);
+		approverEmails.forEach(to -> sendQuietly("[캐링 관리자] 새 가입 신청", context, to, "가입 신청 알림"));
+	}
+
 	// 응답 뒤에 보내는 메일: 실패해도 던질 곳이 없으므로 로그만 (sendMail이 이미 남김)
 	private void sendQuietly(String subject, Context context, String to, String what) {
 		try {
 			sendMail(subject, context, to, what);
 		} catch (BusinessException e) {
-			// 응답은 이미 나감. 화면은 60초 뒤 '토큰 다시 받기'
+			// 응답은 이미 나감. 실패는 로그만 (토큰 메일이면 화면이 60초 뒤 '토큰 다시 받기')
 		}
 	}
 

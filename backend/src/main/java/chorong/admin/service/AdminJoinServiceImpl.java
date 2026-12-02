@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import chorong.admin.dto.AdminJoinRequestDTO;
 import chorong.admin.dto.AdminJoinResponseDTO;
@@ -26,7 +28,7 @@ public class AdminJoinServiceImpl implements AdminJoinService {
 
 	private static final long TOKEN_MINUTES = 10;	// 가입 인증 토큰 유효 시간
 	private static final int MAX_FAIL = 5;			// 5번 틀리면 세션 값 지움
-	private static final long PENDING_DAYS = 14;	// 승인 대기 보관 기간 (BAT-03)
+	static final long PENDING_DAYS = 14;	// 승인 대기 보관 기간 (BAT-03, 새 신청 알림 메일 글도 이 값)
 
 	// 문구 (관리자 상세 기획 4-11 문구 2, 3 / 토큰 문구 9, 10은 AdminAuthServiceImpl 것을 씀)
 	static final String MSG_ALREADY_ACTIVE = "이미 등록된 메일이에요. 로그인해 주세요";
@@ -70,7 +72,17 @@ public class AdminJoinServiceImpl implements AdminJoinService {
 			adminAuthService.startAdminSession(session, admin, now);
 			return new AdminJoinResponseDTO(AdminStatus.ACTIVE);
 		}
-		adminRepository.save(request.toEntity(AdminRole.MANAGER, AdminStatus.PENDING, now));
+		Admin pending = adminRepository.save(request.toEntity(AdminRole.MANAGER, AdminStatus.PENDING, now));
+		// 4. 정상 승인권자 모두에게 새 신청 알림 메일 (실패는 로그만. 승인권자가 로그인해야만 알던 신청을 놓치지 않게)
+		List<String> approverEmails = adminRepository.findByAdminStatusInOrderByAdminIdAsc(List.of(AdminStatus.ACTIVE)).stream()
+				.filter(admin -> admin.getAdminRole() == AdminRole.APPROVER && admin.getAdminEmail() != null)
+				.map(Admin::getAdminEmail)
+				.toList();
+		if (!approverEmails.isEmpty()) {
+			String pendingName = pending.getAdminName();
+			String pendingEmail = pending.getAdminEmail();
+			runAfterCommit(() -> adminMailService.sendJoinRequested(approverEmails, pendingName, pendingEmail));
+		}
 		return new AdminJoinResponseDTO(AdminStatus.PENDING);
 	}
 
@@ -119,5 +131,19 @@ public class AdminJoinServiceImpl implements AdminJoinService {
 		session.removeAttribute(SessionConst.ADMIN_JOIN_HASH);
 		session.removeAttribute(SessionConst.ADMIN_JOIN_AT);
 		session.removeAttribute(SessionConst.ADMIN_JOIN_FAIL);
+	}
+
+	// 신청 저장(커밋)이 끝난 뒤에 실행: 저장이 되돌려지면(롤백) 없는 신청을 알리지 않게. 트랜잭션 밖이면 바로 (MemoryCache와 같은 방식)
+	private static void runAfterCommit(Runnable task) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			task.run();
+			return;
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				task.run();
+			}
+		});
 	}
 }

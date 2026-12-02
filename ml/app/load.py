@@ -155,7 +155,8 @@ def load(conn, products, skipped):
         rate_months += rm
 
     insert_links(conn, product_tags, rates, rate_months)
-    conn.execute(INSERT_HISTORY, {"added_count": len(products), "memo": "첫 적재 (ml/app/load.py)",
+    # 메모는 비움: 관리자가 보는 반영 이력이라 개발용 글(파일 이름 등)은 남기지 않음
+    conn.execute(INSERT_HISTORY, {"added_count": len(products), "memo": None,
                                   "count_json": count_summary(products, skipped)})
     return {"상품": len(products), "새 태그": new_tag_count, "상품 태그": len(product_tags),
             "구간 금리": len(rates), "월별 금리": len(rate_months)}

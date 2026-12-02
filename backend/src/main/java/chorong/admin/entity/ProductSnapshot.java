@@ -51,7 +51,7 @@ public class ProductSnapshot {
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "check_result")
-	private CheckResult checkResult;	// 자동 내림 확인용, null = 확인 전
+	private CheckResult checkResult;	// 자동 판매 종료 확인용, null = 확인 전
 
 	@Column(name = "checked_by")
 	private Long checkedBy;

@@ -11,7 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /*
- * 자동 내림 확인, 다시 게시 (ADMIN-10, API-48 PATCH) / 번호 목록 최대 100개 (B10)
+ * 자동 판매 종료 확인, 다시 게시 (ADMIN-10, API-48 PATCH) / 번호 목록 최대 100개 (B10)
  */
 @Data
 @NoArgsConstructor

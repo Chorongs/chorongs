@@ -1,10 +1,16 @@
-"""불러오기 비교 (imports.py) 테스트: DB 없이 되는 함수만 (compare, changed_fields, match_products, item_row)"""
+"""불러오기 비교 (imports.py) 테스트: DB 없이 되는 함수만
+(compare, changed_fields, match_products, item_row / read_job, read_latest_job, read_item, start_job은 가짜 conn)
+"""
 import json
 from datetime import date, datetime
 from decimal import Decimal
 
-from app.imports import (JobConflict, changed_fields, compare, db_bank_names, item_row, match_products, norm, read_job,
-                         read_latest_job, source_results, split_list, start_job)
+import pytest
+from sqlalchemy.exc import DBAPIError
+
+from app.imports import (STALE_MSG, JobConflict, after_data, changed_fields, compare, db_bank_names, item_row,
+                         match_products, norm, read_item, read_job, read_latest_job, source_results, split_list,
+                         start_job, to_json)
 from app.load import PRODUCT_COLS
 
 RAW_FSS = json.dumps({"base": {"dcls_month": "202611", "fin_co_subm_day": "202611101200", "top_fin_grp_no": "020000"},
@@ -211,6 +217,45 @@ def test_compare_출처에서_빠진_게시_상품은_REMOVE():
     assert (items[0]["diff_type"], items[0]["product_id"], items[0]["after_data"]) == ("REMOVE", 1, None)
 
 
+def test_compare_다시_게시한_상품이_종료일_지나_빠졌으면_REMOVE가_아니다():
+    # Given
+    existing = [_existing(disclose_end=None)]   # 관리자가 다시 게시해 종료일을 비운 상품
+    expired = [_product(disclose_end=date(2026, 10, 31))]
+    # When
+    items = compare(existing, [], ["FSS"], expired, {1})
+    # Then
+    assert items == []
+
+
+def test_compare_다시_게시한_뒤_종료일이_다시_채워진_상품은_종료일_지나_빠지면_REMOVE():
+    # Given: 다시 게시했지만 그 뒤 반영으로 출처 종료일이 다시 들어감 (관리자 확인이 끝난 상태)
+    existing = [_existing(disclose_end=datetime(2026, 10, 31))]
+    expired = [_product(disclose_end=date(2026, 10, 31))]
+    # When
+    items = compare(existing, [], ["FSS"], expired, {1})
+    # Then
+    assert items[0]["diff_type"] == "REMOVE"
+
+
+def test_compare_다시_게시한_적_없는_상품은_종료일_지나_빠지면_REMOVE():
+    # Given
+    existing = [_existing(disclose_end=None)]
+    expired = [_product(disclose_end=date(2026, 10, 31))]
+    # When
+    items = compare(existing, [], ["FSS"], expired, set())
+    # Then
+    assert items[0]["diff_type"] == "REMOVE"
+
+
+def test_compare_다시_게시한_상품도_출처에서_아예_빠지면_REMOVE():
+    # Given
+    existing = [_existing(disclose_end=None)]
+    # When
+    items = compare(existing, [], ["FSS"], [], {1})
+    # Then
+    assert items[0]["diff_type"] == "REMOVE"
+
+
 def test_compare_실패한_출처의_상품은_REMOVE가_아니다():
     # Given
     existing = [_existing()]    # FSS 상품, 이번 수집은 KINFA만 성공
@@ -327,7 +372,11 @@ class _Row:
 
 
 class _FakeConn:
-    """호출 순서대로 정해진 행을 돌려줌 (read_job: SELECT_JOB, SELECT_ITEMS / read_latest_job: 그 앞에 LATEST_JOB_ID)"""
+    """
+        호출 순서대로 정해진 행을 돌려줌 (read_job: SELECT_JOB, SELECT_ITEMS (멈춘 작업이면 그 사이에 LOCK_JOB_ROW, FAIL_STALE_JOB, SELECT_JOB) / read_latest_job: 그 앞에 LATEST_JOB_ID /
+        read_item: 항목 행, 지금 상품 행 / start_job: LOCK, FAIL_STALE, COUNT_RUNNING, CONTENT_VERSION)
+        정해 둔 값이 예외면 그 호출에서 예외를 냄 (표가 잠겨 있을 때)
+    """
 
     def __init__(self, *results):
         self.results = list(results)
@@ -336,6 +385,8 @@ class _FakeConn:
     def execute(self, sql, params=None):
         self.params.append(params)
         result = self.results.pop(0)
+        if isinstance(result, Exception):
+            raise result
         return _FakeResult(result)
 
 
@@ -355,7 +406,7 @@ class _FakeResult:
 
 def test_read_job_DONE_뒤_24시간_지났으면_EXPIRED로_보여_준다():
     # Given
-    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result='[{"source":"FSS"}]', expired=1, created_at=None, finished_at=None)
+    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result='[{"source":"FSS"}]', expired=1, stale=0, created_at=None, finished_at=None)
     conn = _FakeConn(job, [])
     # When
     result = read_job(conn, 3)
@@ -365,7 +416,7 @@ def test_read_job_DONE_뒤_24시간_지났으면_EXPIRED로_보여_준다():
 
 def test_read_job_항목의_쉼표_칸은_목록으로():
     # Given
-    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result=None, expired=0, created_at=None, finished_at=None)
+    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result=None, expired=0, stale=0, created_at=None, finished_at=None)
     item = _Row(item_id=1, diff_type="CHANGE", product_id=5, product_name="가대출", company_name="가은행",
                 source="FSS", changed_fields="rate_max,tags", check_reasons=None, hidden_yn="N")
     conn = _FakeConn(job, [item])
@@ -386,7 +437,7 @@ def test_read_latest_job_작업이_하나도_없으면_None():
 
 def test_read_latest_job_가장_최근_작업_번호로_읽는다():
     # Given: 가장 최근 작업 7
-    job = _Row(job_id=7, job_status="RUNNING", base_version=1, source_result=None, expired=0, created_at=None, finished_at=None)
+    job = _Row(job_id=7, job_status="RUNNING", base_version=1, source_result=None, expired=0, stale=0, created_at=None, finished_at=None)
     conn = _FakeConn(7, job, [])
     # When
     read_latest_job(conn)
@@ -397,7 +448,7 @@ def test_read_latest_job_가장_최근_작업_번호로_읽는다():
 def test_read_job_시작_시각과_끝난_시각을_담는다():
     # Given
     created, finished = datetime(2026, 11, 21, 13, 0), datetime(2026, 11, 21, 13, 2)
-    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result=None, expired=0,
+    job = _Row(job_id=3, job_status="DONE", base_version=1, source_result=None, expired=0, stale=0,
                created_at=created, finished_at=finished)
     conn = _FakeConn(job, [])
     # When
@@ -406,7 +457,171 @@ def test_read_job_시작_시각과_끝난_시각을_담는다():
     assert (result["created_at"], result["finished_at"]) == (created, finished)
 
 
-# ---------- start_job (가짜 conn: LOCK, FAIL_STALE, COUNT_RUNNING, LAST_VERSION 순서) ----------
+def _stale_row():
+    # 30분 넘은 RUNNING 작업 3
+    return _Row(job_id=3, job_status="RUNNING", base_version=1, source_result=None, expired=0, stale=1,
+                created_at=None, finished_at=None)
+
+
+def _stale_conn():
+    # 멈춘 작업 → 행 잠금 → FAILED로 바뀐 뒤 다시 읽은 행 → 항목 없음
+    failed = _Row(job_id=3, job_status="FAILED", base_version=1, source_result=None, expired=0, stale=0,
+                  created_at=None, finished_at=None)
+    return _FakeConn(_stale_row(), None, None, failed, [])
+
+
+def _locked_conn():
+    # 멈춘 작업 → 반영 등이 표를 잠가 행 잠금이 ORA-00054 → 항목 없음
+    busy = DBAPIError("SELECT ... FOR UPDATE NOWAIT", {}, Exception("ORA-00054: resource busy and acquire with NOWAIT"))
+    return _FakeConn(_stale_row(), busy, [])
+
+
+def test_read_job_30분_넘은_RUNNING은_FAILED로_보여_준다():
+    # Given
+    conn = _stale_conn()
+    # When
+    result = read_job(conn, 3)
+    # Then
+    assert result["job_status"] == "FAILED"
+
+
+def test_read_job_30분_넘은_RUNNING은_그_작업을_FAILED로_바꾼다():
+    # Given
+    conn = _stale_conn()
+    # When
+    read_job(conn, 3)
+    # Then: 세 번째 호출이 FAIL_STALE_JOB (작업 번호와 실패 사유)
+    assert (conn.params[2]["job_id"], conn.params[2]["msg"]) == (3, STALE_MSG)
+
+
+def test_read_job_표가_잠겨_있으면_기다리지_않고_FAILED로_보여_준다():
+    # Given
+    conn = _locked_conn()
+    # When
+    result = read_job(conn, 3)
+    # Then
+    assert result["job_status"] == "FAILED"
+
+
+def test_read_job_표가_잠겨_있으면_UPDATE하지_않는다():
+    # Given
+    conn = _locked_conn()
+    # When
+    read_job(conn, 3)
+    # Then: SELECT_JOB, LOCK_JOB_ROW(실패), SELECT_ITEMS만
+    assert len(conn.params) == 3
+
+
+def test_read_job_잠금이_아닌_DB_오류는_그대로_낸다():
+    # Given: 행 잠금에서 다른 오류
+    other = DBAPIError("SELECT ... FOR UPDATE NOWAIT", {}, Exception("ORA-03113: end-of-file on communication channel"))
+    conn = _FakeConn(_stale_row(), other)
+    # When, Then
+    with pytest.raises(DBAPIError):
+        read_job(conn, 3)
+
+
+def test_read_job_진행_중인_작업은_바꾸지_않는다():
+    # Given: 30분 안 된 RUNNING
+    job = _Row(job_id=3, job_status="RUNNING", base_version=1, source_result=None, expired=0, stale=0,
+               created_at=None, finished_at=None)
+    conn = _FakeConn(job, [])
+    # When
+    read_job(conn, 3)
+    # Then: SELECT_JOB, SELECT_ITEMS만 (UPDATE 없음)
+    assert len(conn.params) == 2
+
+
+# ---------- read_item (가짜 conn: SELECT_ITEM, 지금 상품이 있으면 SELECT_ONE_PRODUCT, 칩, 금리 순서) ----------
+
+def _item_row(diff_type="CHANGE", product_id=1, changed="rate_min", after=None):
+    """import_item 행 1개 (after_data는 저장된 JSON 글)"""
+    return _Row(item_id=9, diff_type=diff_type, product_id=product_id, changed_fields=changed,
+                after_data=to_json(after_data(after)) if after is not None else None)
+
+
+def _current_rows(**changes):
+    """지금 상품 읽기 결과 3개: 상품 행, 칩 행 목록, 금리 행 목록"""
+    current = _existing(**changes)
+    product = _Row(**{c: current[c] for c in PRODUCT_COLS})
+    tags = [_Row(**t) for t in current["tags"]]
+    rates = [_Row(**r) for r in current["rates"]]
+    return product, tags, rates
+
+
+def test_read_item_항목_행이_없으면_None():
+    # Given
+    conn = _FakeConn(None)
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result is None
+
+
+def test_read_item_신규는_지금_값이_없다():
+    # Given
+    conn = _FakeConn(_item_row("NEW", None, None, _product()))
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result["before"] is None
+
+
+def test_read_item_판매_종료는_반영할_값이_없다():
+    # Given
+    conn = _FakeConn(_item_row("REMOVE", 1, None, None), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result["after"] is None
+
+
+def test_read_item_지금_값에_원문_raw_json은_보내지_않는다():
+    # Given
+    conn = _FakeConn(_item_row(after=_product(rate_min=3.9)), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert "raw_json" not in result["before"]
+
+
+def test_read_item_반영할_값에_원문_raw_json은_보내지_않는다():
+    # Given
+    conn = _FakeConn(_item_row(after=_product(rate_min=3.9)), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert "raw_json" not in result["after"]
+
+
+def test_read_item_지금_값의_DB_Decimal은_숫자로_바꾼다():
+    # Given: DB rate_min Decimal("3.50")
+    conn = _FakeConn(_item_row(after=_product(rate_min=3.9)), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then: 값만 비교하면 Decimal("3.50") == 3.5도 참이라 타입을 봄
+    assert type(result["before"]["rate_min"]) is float
+
+
+def test_read_item_금감원_상품은_공시월을_원문에서_꺼내_담는다():
+    # Given
+    conn = _FakeConn(_item_row(after=_product()), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result["after"]["dcls_month"] == "202611"
+
+
+def test_read_item_바뀐_칸은_쉼표를_나눠_목록으로():
+    # Given
+    conn = _FakeConn(_item_row(changed="rate_min,tags", after=_product()), *_current_rows())
+    # When
+    result = read_item(conn, 3, 9)
+    # Then
+    assert result["changed_fields"] == ["rate_min", "tags"]
+
+
+# ---------- start_job (가짜 conn: LOCK, FAIL_STALE, COUNT_RUNNING, CONTENT_VERSION 순서) ----------
 
 def test_start_job_첫_적재_전이면_NOT_INITIALIZED():
     # Given: 진행 중 0개, 이력 없음

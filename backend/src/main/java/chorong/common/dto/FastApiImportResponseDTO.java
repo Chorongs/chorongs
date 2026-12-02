@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
  * FastAPI 갱신 작업 응답 (EXT-05, ADMIN-04)
  * POST /imports 응답은 jobId만 채워짐 / GET /imports/{job_id} 응답은 전부 채워짐
  * FastAPI JSON은 snake_case라 칸마다 @JsonProperty로 맞춤
- * 반영할 상품 값(after_data)은 FastAPI DB(import_item)에만 있고 Spring은 받지 않음
+ * 반영할 상품 값(after_data)은 이 목록 응답에는 없고, 항목 미리 보기(FastApiImportItemResponseDTO)에서만 받음
  */
 @Data
 @NoArgsConstructor
@@ -34,7 +34,7 @@ public class FastApiImportResponseDTO {
 	private List<SourceResultItem> sourceResults;	// 출처별 결과
 	private List<Item> items;					// 바뀐 상품 (단수 'item' + Item이 겹쳐 Item으로 함)
 
-	// 출처별 결과: success false인 출처의 상품은 판매 중단으로 보지 않음 (ADMIN-04)
+	// 출처별 결과: success false인 출처의 상품은 판매 종료로 보지 않음 (ADMIN-04)
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
@@ -53,7 +53,7 @@ public class FastApiImportResponseDTO {
 		@JsonProperty("item_id")
 		private Long itemId;				// 항목 번호 (반영 요청의 itemIds)
 		@JsonProperty("diff_type")
-		private String diffType;			// NEW 신규, CHANGE 변경, REMOVE 판매 중단, REOPEN 다시 게시, CHECK 확인 필요
+		private String diffType;			// NEW 신규, CHANGE 변경, REMOVE 판매 종료, REOPEN 다시 게시, CHECK 확인 필요
 		@JsonProperty("product_id")
 		private Long productId;				// 지금 상품 번호 (NEW는 null)
 		@JsonProperty("product_name")
