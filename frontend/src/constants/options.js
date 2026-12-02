@@ -476,8 +476,8 @@ export const ADMIN_ACTIVITY_RESULT_LABEL = {
 }
 
 // 도움말 평가 현황 종류 칩 (API-69 type, AD-16): 첫 칩이 기본. 이름은 AD-16 명세의 칩 글과 같게
+// 평가 버튼(CM-19)이 있는 종류만 (금융 TIP 화면에는 버튼이 없음. 서버 API-69는 TIP도 받음)
 export const HELP_STAT_TYPE_OPTIONS = [
   { value: 'FAQ', label: '자주 묻는 질문' },
   { value: 'TERM', label: '대출 용어' },
-  { value: 'TIP', label: '금융 TIP' },
 ]
