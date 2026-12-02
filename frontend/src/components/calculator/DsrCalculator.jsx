@@ -5,10 +5,11 @@ import * as myApi from '../../api/myApi'
 import useAuthStore from '../../store/useAuthStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, CalcFormStack, CalcKv, CalcLayout, CalcLinkButton, CalcPanel, EmptyBox, FormLabel } from '../../styles/common'
-import { formatMoney, formatRate } from '../../utils/format'
+import { formatCapMessage, formatMoney, formatRate } from '../../utils/format'
 import {
   DSR_BASELINES,
   DSR_KINDS,
+  DSR_LIMITS,
   DSR_LOAN_DEFAULT,
   DSR_MAX_LOANS,
   getDsrErrors,
@@ -451,6 +452,8 @@ function DsrCalculator() {
             unit="원"
             value={form.annualIncome}
             onChange={(annualIncome) => handleChange({ annualIncome })}
+            max={DSR_LIMITS.amountMax}
+            capMessage={formatCapMessage(DSR_LIMITS.amountMax, '원')}
             hasComma
             showReadable
             isRequired
@@ -508,6 +511,8 @@ function DsrCalculator() {
                     unit="원"
                     value={loan.amount}
                     onChange={(amount) => handleLoanChange(loan.id, { amount })}
+                    max={DSR_LIMITS.amountMax}
+                    capMessage={formatCapMessage(DSR_LIMITS.amountMax, '원')}
                     hasComma
                     showReadable
                     isRequired

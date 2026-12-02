@@ -17,9 +17,10 @@ import {
   InlineError,
   SegmentedFull,
 } from '../../styles/common'
-import { formatMoney, formatRate } from '../../utils/format'
+import { formatCapMessage, formatMoney, formatRate } from '../../utils/format'
 import {
   DSR_KINDS,
+  HOME_LIMITS,
   HOME_MAX_OTHER_LOANS,
   HOME_OTHER_LOAN_DEFAULT,
   HOME_RATE_TYPES,
@@ -345,6 +346,8 @@ function HomeLimitCalculator() {
             unit="원"
             value={form.housePrice}
             onChange={(housePrice) => handleChange({ housePrice })}
+            max={HOME_LIMITS.amountMax}
+            capMessage={formatCapMessage(HOME_LIMITS.amountMax, '원')}
             hasComma
             showReadable
             isRequired
@@ -376,6 +379,8 @@ function HomeLimitCalculator() {
             unit="원"
             value={form.annualIncome}
             onChange={(annualIncome) => handleChange({ annualIncome })}
+            max={HOME_LIMITS.amountMax}
+            capMessage={formatCapMessage(HOME_LIMITS.amountMax, '원')}
             hasComma
             showReadable
             isRequired
@@ -461,6 +466,8 @@ function HomeLimitCalculator() {
                       unit="원"
                       value={loan.balance}
                       onChange={(balance) => handleOtherLoanChange(loan.id, { balance })}
+                      max={HOME_LIMITS.amountMax}
+                      capMessage={formatCapMessage(HOME_LIMITS.amountMax, '원')}
                       hasComma
                       showReadable
                       placeholder="예: 30,000,000"

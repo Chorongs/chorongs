@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 import { InlineError } from '../../styles/common'
+import { formatCapMessage, formatMoney } from '../../utils/format'
 import ChipGroup from '../ui/ChipGroup'
 import NumberField from '../ui/NumberField'
 
@@ -66,8 +67,11 @@ function CompareInput({
           onChange={onAmountChange}
           min={1}
           max={maxAmount}
-          capMessage="10억원(100,000만원)까지만 입력할 수 있어요"
+          capMessage={formatCapMessage(maxAmount, '만원')}
           hasComma
+          showReadable
+          readableMin={1}
+          formatReadable={formatMoney}
           isRequired
           placeholder="예: 2,000"
           error={amountError}

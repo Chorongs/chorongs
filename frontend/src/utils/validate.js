@@ -113,8 +113,8 @@ export const isSafeReturnPath = (path) =>
 // 맞춤 추천 입력 (RC-03~05): 연소득 0~99,999만원
 export const isValidIncome = (income) => isNumberInRange(income, 0, 99999)
 
-// 맞춤 추천 입력 (RC-03~05): 필요 금액 10만원~10억원 (만원 단위로 10~100,000)
-export const isValidNeed = (need) => isNumberInRange(need, 10, 100000)
+// 맞춤 추천 입력 (RC-03~05): 필요 금액 1만원~10억원 (만원 단위로 1~100,000)
+export const isValidNeed = (need) => isNumberInRange(need, 1, 100000)
 
 // 단계별 입력 검사: 첫 번째로 걸린 칸을 { field, message }로 돌려주고, 통과하면 null
 // field는 화면 칸 이름 (실패하면 그 칸에 커서를 옮기고 문구를 보여 줌)
@@ -137,7 +137,7 @@ export const getAboutMeError = (input) => {
 export const getMoneyError = (input) => {
   if (isBlank(input.purpose)) return { field: 'purpose', message: '자금 용도를 골라 주세요' }
   if (!isValidNeed(input.need)) {
-    return { field: 'need', message: '필요 금액을 10만원~10억원 사이로 입력해 주세요' }
+    return { field: 'need', message: '필요 금액을 1만원~10억원 사이로 입력해 주세요' }
   }
   if (!isValidMonths(input.purpose, input.months)) {
     return { field: 'months', message: '갚을 기간을 골라 주세요' }

@@ -49,6 +49,13 @@ export function formatMoney(value, unit = '만원') {
   return `${formatNumber(number)}만원`
 }
 
+// 금액칸 최대를 넘기려 할 때 경고 글 (UI-09 capMessage). unit은 칸 단위 '원' 또는 '만원'
+// 9999990000, '원' → '99억 9,999만원까지만 입력할 수 있어요' / 100000, '만원' → '10억원(100,000만원)까지만 입력할 수 있어요'
+export function formatCapMessage(max, unit) {
+  const amountText = unit === '만원' ? `${formatMoney(max)}(${formatNumber(max)}만원)` : formatMoney(max, '원')
+  return `${amountText}까지만 입력할 수 있어요`
+}
+
 // 금리 숫자 (연 %): 소수 둘째 자리로 맞춤. 5.5 → '5.50', 2 → '2.00' (% 기호는 붙이지 않음)
 export function formatRate(value) {
   const number = toNumber(value)

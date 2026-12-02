@@ -10,6 +10,7 @@ import {
   InlineError,
   SegmentedFull,
 } from '../../styles/common'
+import { formatCapMessage, formatMoney } from '../../utils/format'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
 import NumberField from '../ui/NumberField'
@@ -139,7 +140,11 @@ function StepAboutMe({ error }) {
           placeholder="0"
           min={0}
           max={99999}
+          capMessage={formatCapMessage(99999, '만원')}
           hasComma
+          showReadable
+          readableMin={1}
+          formatReadable={formatMoney}
           value={input.income ?? ''}
           onChange={(income) => setInput({ income: income === '' ? null : income })}
           error={errorOf('income')}
@@ -157,7 +162,11 @@ function StepAboutMe({ error }) {
           placeholder="0"
           min={0}
           max={99999}
+          capMessage={formatCapMessage(99999, '만원')}
           hasComma
+          showReadable
+          readableMin={1}
+          formatReadable={formatMoney}
           value={input.debtMonthly ?? ''}
           onChange={handleDebtChange}
           error={errorOf('debt')}

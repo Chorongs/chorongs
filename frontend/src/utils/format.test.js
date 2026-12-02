@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   approvedByText,
   formatBirthInput,
+  formatCapMessage,
   formatDate,
   formatDateTime,
   formatDeadline,
@@ -93,6 +94,26 @@ describe('formatMoney', () => {
     const result = formatMoney(value)
     // Then
     expect(result).toBe('-')
+  })
+})
+
+describe('formatCapMessage', () => {
+  it('원 단위 칸은 억, 만원으로 읽기 쉽게 쓴다', () => {
+    // Given
+    const max = 9999990000
+    // When
+    const result = formatCapMessage(max, '원')
+    // Then
+    expect(result).toBe('99억 9,999만원까지만 입력할 수 있어요')
+  })
+
+  it('만원 단위 칸은 칸에 넣는 숫자를 괄호로 같이 쓴다', () => {
+    // Given
+    const max = 100000
+    // When
+    const result = formatCapMessage(max, '만원')
+    // Then
+    expect(result).toBe('10억원(100,000만원)까지만 입력할 수 있어요')
   })
 })
 

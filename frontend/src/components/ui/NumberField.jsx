@@ -9,9 +9,10 @@ import { formatWonReadable } from '../../utils/format'
 // showReadable: 원 단위 금액 칸에서 입력칸 바로 아래 오른쪽 끝에 읽기 쉬운 금액 글을 보임 (12345678 → '1,234만 5,678원', 1만원 이상일 때만)
 // isLabelInside: 이름을 입력칸 위가 아니라 칸 안 왼쪽 회색 칸에 보임 (계산기 모양, 가안 .inp .lab) / isCompact: 칸 높이 48 (상자 안 입력칸)
 // error: 서버가 400으로 돌려준 문구
-// capMessage: 주면 max를 넘는 값은 아예 입력되지 않고, 넘기려 하면 이 경고를 보여 줌 (대출 비교 빌릴 금액)
+// capMessage: 주면 max를 넘는 값은 아예 입력되지 않고, 넘기려 하면 이 경고를 보여 줌 (금액칸, 글은 utils/format.js formatCapMessage)
 // trailing: 칸 끝(단위 뒤)에 붙일 내용 (소비 습관 항목 지우기 버튼)
 // formatReadable: showReadable 글의 형식을 바꿀 때 (안 주면 formatWonReadable. 소비 습관은 조 단위가 있는 형식)
+// readableMin: showReadable 글을 보이기 시작하는 값 (안 주면 원 단위 1만원 = 10000. 만원 단위 칸은 1)
 const Wrap = styled.div`
   display: flex;
   flex-direction: column;
@@ -151,6 +152,7 @@ function NumberField({
   error,
   trailing,
   formatReadable = formatWonReadable,
+  readableMin = 10000,
 }) {
   const inputId = useId()
   const errorId = useId()
@@ -193,7 +195,7 @@ function NumberField({
     localError = `${max.toLocaleString('ko-KR')}${unit ?? ''} 이하로 입력해 주세요`
   }
   const message = error || (isOverCap ? capMessage : '') || (isTouched ? localError : '')
-  const isReadableShown = showReadable && number !== '' && number >= 10000
+  const isReadableShown = showReadable && number !== '' && number >= readableMin
 
   return (
     <Wrap>

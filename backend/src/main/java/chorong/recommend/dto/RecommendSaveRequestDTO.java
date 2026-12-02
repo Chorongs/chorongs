@@ -29,7 +29,7 @@ public class RecommendSaveRequestDTO {
 	private String purpose;				// 자금 용도
 
 	@NotNull
-	@Min(10)
+	@Min(1)
 	@Max(100000)
 	private Integer need;				// 필요 금액 (만원)
 

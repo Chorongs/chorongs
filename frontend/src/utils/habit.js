@@ -1,5 +1,5 @@
 // 소비 습관 추천 계산 (HB-01~03). 금액 단위는 원. 화면 없는 계산만 하고 서버로 보내지 않는다 (E6)
-import { formatNumber } from './format'
+import { formatCapMessage, formatNumber } from './format'
 
 // 항목 제한: 고정지출, 비고정지출 각각 20개, 이름 12자
 export const MAX_ITEMS = 20
@@ -8,7 +8,7 @@ export const MAX_NAME_LENGTH = 12
 // 금액 상한 (원). 넘는 숫자는 입력칸에 들어가지 않음
 // 모든 입력칸(월 수령액, 목표 여유자금, 지출 항목): 100억원
 export const MAX_AMOUNT = 10000000000
-export const AMOUNT_CAP_MESSAGE = '100억원(10,000,000,000원)까지 입력할 수 있어요'
+export const AMOUNT_CAP_MESSAGE = formatCapMessage(MAX_AMOUNT, '원')
 // 금액은 1,000원 이상 (소수 없음)
 export const MIN_AMOUNT = 1000
 

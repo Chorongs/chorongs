@@ -17,6 +17,7 @@ import {
   InlineError,
   SegmentedFull,
 } from '../../styles/common'
+import { formatCapMessage, formatMoney } from '../../utils/format'
 import { getMonthsOptions, isValidMonths } from '../../utils/validate'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
@@ -108,14 +109,18 @@ function StepMoney({ error }) {
         <NumberField
           label={
             <>
-              얼마나 필요한가요<FormLabelNote>10만원 ~ 10억원</FormLabelNote>
+              얼마나 필요한가요<FormLabelNote>1만원 ~ 10억원</FormLabelNote>
             </>
           }
           unit="만원"
           placeholder="0"
-          min={10}
+          min={1}
           max={100000}
+          capMessage={formatCapMessage(100000, '만원')}
           hasComma
+          showReadable
+          readableMin={1}
+          formatReadable={formatMoney}
           quickValues={QUICK_AMOUNT_OPTIONS}
           value={input.need ?? ''}
           onChange={(need) => setInput({ need: need === '' ? null : need })}
