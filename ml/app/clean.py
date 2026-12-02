@@ -19,6 +19,7 @@
 
     - 0, '-', 빈 칸은 빈 값(None) (중도상환수수료 0은 '수수료 없음'이라 예외)
     - 글자 칸은 HTML 문자(&#40; 등)를 되돌리고 앞뒤 공백 제거 (raw_json은 원본 그대로)
+    - 화면 글 칸의 가운데 점(·, ㆍ)은 단어표 대조가 끝난 뒤 바꿈 (replace_middle_dot)
     - 신협(권역 032000)은 상품명으로 묶고 금리는 조합들의 최저~최고
     - 공시 종료일이 지난 상품은 빼고 적재 (drop_closed)
 
@@ -85,6 +86,10 @@ YMD = re.compile(r"(\d{4})\s*[.\-년]\s*(\d{1,2})\s*[.\-월]\s*(\d{1,2})")  # 20
 YEAR = re.compile(r"(\d{4})\s*[.년]")                                   # 2025년 / 2025.
 MONTH_ONLY = re.compile(r"^\s*(\d{1,2})\s*월")                          # 12월
 
+MIDDLE_DOT = "[·ㆍ]"     # 가운데 점 (원문에 두 글자가 섞여 있음)
+# 가운데 점을 바꾸는 화면 글 칸 (원문 raw_json, 상품 열쇠 source_code는 그대로)
+DISPLAY_TEXT_FIELDS = ("product_name", "company_name", "note", "income_note", "extra_cond", "target_detail")
+
 
 # ---------- 값 하나 정제 ----------
 
@@ -97,6 +102,13 @@ def to_text(value):
     if text in ("", "-"):
         return None
     return text
+
+
+def replace_middle_dot(text):
+    """가운데 점: 줄 앞 글머리표는 '- ', 앞이나 뒤를 띄어 쓴 점은 ', ', 붙여 쓴 점은 '/'"""
+    text = re.sub(rf"(?m)^([ \t]*){MIDDLE_DOT}[ \t]*", r"\1- ", text)
+    text = re.sub(rf"[ \t]*{MIDDLE_DOT}[ \t]+|[ \t]+{MIDDLE_DOT}", ", ", text)
+    return re.sub(MIDDLE_DOT, "/", text)
 
 
 def to_rate(value):
@@ -1164,6 +1176,7 @@ def clean_products(tables, sources, collected_on, today, bank_names=None):
         - today: 이 날 전에 공시가 끝난 상품을 뺌 (date.min이면 빼지 않음: 갱신 비교 imports.py가 다 받아 둔 뒤 나눔)
         - 서민 취급기관 은행 대조는 같이 받은 금감원 은행 이름으로. 금감원 수집이 빠진 불러오기는
           bank_names에 DB의 금감원 은행 이름을 넘김 (imports.py, 없으면 빈 목록이라 은행이 '기타'가 됨)
+        - 화면 글 칸의 가운데 점은 마지막에 바꿈 (단어표 대조, 신협 묶기는 원문 글로 함)
     """
     products = []
     if "KINFA" in sources:
@@ -1175,6 +1188,9 @@ def clean_products(tables, sources, collected_on, today, bank_names=None):
 
     products = drop_closed(products, today)
     for product in products:
+        for field in DISPLAY_TEXT_FIELDS:
+            if product.get(field):
+                product[field] = replace_middle_dot(product[field])
         product["check_reasons"] = product["check_reasons"] + check_product(product)
     return products
 
