@@ -1,4 +1,11 @@
+<p align="center">
+  <img src="frontend/src/assets/images/logo_slogan.png" alt="캐링 로고: 대출, 더 쉽게 연결되다" width="320">
+  <img src="frontend/src/assets/images/linky.png" alt="캐링 캐릭터 링키" width="140">
+</p>
+
 # 캐링 (CashLink)
+
+**대출, 더 쉽게 연결되다**
 
 > 간결, 간편, 쉬운 정보! 대출, 더 이상 어렵지 않다!
 
@@ -17,9 +24,9 @@
 | 맞춤 추천 | 용도, 금액, 신용 구간 등을 단계별로 입력하면 맞는 대출 상품과 추천 근거를 보여 줌 |
 | 상품 찾기 | 키워드 간편 검색, 조건 상세 검색 |
 | 상품 비교 | 두 상품을 골라 카드와 비교표로 나란히 비교 |
-| 랭킹 | 조회순, 금리순 대출 상품 순위 |
-| 계산기 | 대출 이자 계산 |
-| 신용 셀프 진단 | 문항 선택으로 신용 점수 구간 진단 (학습 모델) |
+| 랭킹 | 금리, 한도, 기간, 인기순 대출 상품 순위 |
+| 계산기 | 대출 이자, 갈아타기, DSR, 내 집 대출한도, 상환능력 기반 대출 |
+| 신용 셀프 진단 | 문항 선택으로 신용 점수 구간 진단 (학습으로 만든 보기별 점수표) |
 | 소비 습관 | 상황별 소비 습관 추천 |
 | 도움말 | 대출 용어, FAQ, 금융 팁 |
 | 회원 (MY) | 카카오, 네이버 소셜 로그인 / 찜, 최근 본 상품, 검색, 비교, 추천, 계산 기록 |
@@ -33,7 +40,7 @@
 | 구분 | 사용 |
 | --- | --- |
 | Frontend | React (Vite), JavaScript, react-router-dom, zustand, axios, styled-components |
-| Backend | Java 17, Spring Boot 4, Spring Data JPA, Spring Security, Maven |
+| Backend | Java 17, Spring Boot 4, Spring Data JPA, Spring Security, OAuth2 Client(카카오, 네이버), Validation, Maven |
 | Data / Model | Python 3.11, FastAPI, pandas, scikit-learn |
 | DB | Oracle 21c XE |
 | 협업 | Git, GitHub, Jira, Discord |
@@ -44,14 +51,15 @@
 
 ```
 chorongs/
-├─ .github/                 PR 템플릿, Code Owners
-├─ db/                      표 만들기 SQL
+├─ .github/                 Code Owners, CI (GitHub Actions)
+├─ db/                      테이블 생성 SQL (schema.sql)
 ├─ ml/
-│   ├─ app/                 FastAPI (상품 정제, 신용 진단 점수 API)
+│   ├─ requirements.txt     파이썬 라이브러리 목록
+│   ├─ app/                 FastAPI (상품 수집, 정제, 검증 + 신용 진단 점수 API, 보기별 점수표)
 │   └─ data/
-│       ├─ csv/             원본, 학습용 CSV (GitHub에 안 올림)
+│       ├─ csv/             원본, 학습용, 도움말 CSV (GitHub에 안 올림)
 │       ├─ ipynb/           정제 검증, 모델 학습 노트북
-│       └─ model/           학습 모델 파일 (GitHub에 안 올림)
+│       └─ model/           진단 모델 학습 결과 (점수표는 ml/app/, GitHub에 안 올림)
 ├─ backend/                 Spring Boot
 │   └─ src/main/java/chorong/
 │       ├─ common/          config, dto, exception, interceptor, util, client
@@ -90,3 +98,46 @@ backend 기능 폴더 안 모양
 ├─ repository/   (search, ranking은 없음)
 └─ service/
 ```
+
+<br>
+
+## 폴더별 안내
+
+역할, 구조, 실행, 테스트 방법은 폴더마다 README에 있다.
+
+| 폴더 | 내용 | 주소 |
+| --- | --- | --- |
+| [frontend](frontend/README.md) | React 화면 | http://localhost:5173 |
+| [backend](backend/README.md) | Spring Boot 서버 | http://localhost:8797 |
+| [ml](ml/README.md) | FastAPI 데이터 처리 | http://localhost:8000 |
+
+호출 순서: 화면 → Spring Boot → FastAPI (화면이 FastAPI를 직접 부르지 않음)
+
+<br>
+
+## 실행 방법
+
+1. DB: Oracle 21c XE에서 `db/schema.sql` 실행
+2. backend
+   - `backend/.env.example`에 적힌 이름으로 PC 환경변수를 넣음 (값은 파일에 쓰지 않음)
+   - `cd backend` → `.\mvnw.cmd spring-boot:run` (http://localhost:8797)
+3. frontend
+   - `frontend/.env.example`을 복사해 `.env` 만들기 (API 주소만)
+   - `cd frontend` → `npm install` → `npm run dev` (http://localhost:5173)
+4. ml
+   - `ml/.env.example`에 적힌 이름으로 PC 환경변수를 넣음
+   - `cd ml` → `python -m venv .venv` → `.venv\Scripts\activate`
+   - `pip install -r requirements.txt` → `fastapi dev app/main.py` (http://localhost:8000)
+   - 상품 첫 적재, 도움말 적재(엑셀 → CSV → DB) 방법은 [ml/README.md](ml/README.md)
+
+<br>
+
+## 테스트 방법
+
+| 폴더 | 명령 (그 폴더에서) |
+| --- | --- |
+| frontend | `npm run lint && npm test && npm run build` |
+| backend | `.\mvnw.cmd test` → `.\mvnw.cmd -Psast compile spotbugs:check` |
+| ml | 가상환경을 켜고 `pytest` |
+
+develop, main으로 PR을 올리거나 push하면 GitHub Actions가 frontend(lint, test, build)와 backend(SpotBugs) 검사를 자동으로 돌린다.
