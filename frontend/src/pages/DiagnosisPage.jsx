@@ -6,7 +6,7 @@ import RouteTabs from '../components/common/RouteTabs'
 // 탭 내용은 App.jsx의 하위 Route가 정한다. (소비 습관 분석 화면은 CHORONG-59에서 연결)
 const TABS = [
   { label: '신용 셀프 진단', to: '/diagnosis/credit' },
-  { label: '소비 습관 분석', to: '/diagnosis/habit' },
+  { label: '소비 습관 추천', to: '/diagnosis/habit' },
 ]
 
 function DiagnosisPage() {

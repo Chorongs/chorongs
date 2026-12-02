@@ -56,7 +56,7 @@ export const NAV_MENU = [
     to: '/diagnosis',
     children: [
       { label: '신용 셀프 진단', to: '/diagnosis/credit' },
-      { label: '소비 습관 분석', to: '/diagnosis/habit' },
+      { label: '소비 습관 추천', to: '/diagnosis/habit' },
     ],
   },
   { label: '도움말', to: '/help', children: HELP_MENU },
@@ -96,7 +96,7 @@ export const FULL_MENU = [
     title: '금융 진단',
     items: [
       { label: '신용 셀프 진단', to: '/diagnosis/credit', icon: 'gauge' },
-      { label: '소비 습관 분석', to: '/diagnosis/habit', icon: 'wallet' },
+      { label: '소비 습관 추천', to: '/diagnosis/habit', icon: 'wallet' },
     ],
   },
   { title: '도움말', items: HELP_MENU },

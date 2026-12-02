@@ -7,6 +7,8 @@ import {
   formatDeadline,
   formatMoney,
   formatNumber,
+  getPageRanges,
+  pickFontFaces,
   formatPrepayFee,
   formatRange,
   formatRate,
@@ -562,5 +564,57 @@ describe('labelOf', () => {
     const text = labelOf(labels, null)
     // Then
     expect(text).toBe('-')
+  })
+})
+
+describe('getPageRanges', () => {
+  it('한 쪽에 들어가면 한 쪽이다', () => {
+    // Given
+    const blocks = [{ top: 0, bottom: 40 }, { top: 50, bottom: 90 }]
+    // When
+    const pages = getPageRanges(blocks, 100)
+    // Then
+    expect(pages).toEqual([{ top: 0, bottom: 90 }])
+  })
+
+  it('넘치는 구역은 자르지 않고 다음 쪽으로 보낸다', () => {
+    // Given
+    const blocks = [{ top: 0, bottom: 60 }, { top: 70, bottom: 130 }]
+    // When
+    const pages = getPageRanges(blocks, 100)
+    // Then
+    expect(pages).toEqual([{ top: 0, bottom: 60 }, { top: 70, bottom: 130 }])
+  })
+
+  it('쪽보다 큰 구역은 혼자 한 쪽이다', () => {
+    // Given
+    const blocks = [{ top: 0, bottom: 250 }, { top: 260, bottom: 300 }]
+    // When
+    const pages = getPageRanges(blocks, 100)
+    // Then
+    expect(pages).toEqual([{ top: 0, bottom: 250 }, { top: 260, bottom: 300 }])
+  })
+})
+
+describe('pickFontFaces', () => {
+  const face = (weight, range) =>
+    `@font-face{font-family:A;font-weight:${weight};${range ? `unicode-range:${range};` : ''}src:url(a.woff2)}`
+
+  it('쓰는 굵기만 고른다', () => {
+    // Given
+    const css = face(400) + face(900)
+    // When
+    const result = pickFontFaces(css, new Set(['900']))
+    // Then
+    expect(result).toEqual([face(900)])
+  })
+
+  it('나뉜 글꼴은 영문, 숫자 묶음만 고른다', () => {
+    // Given
+    const css = face(400, 'U+0400-045F') + face(400, 'U+0000-00FF')
+    // When
+    const result = pickFontFaces(css, new Set(['400']))
+    // Then
+    expect(result).toEqual([face(400, 'U+0000-00FF')])
   })
 })
