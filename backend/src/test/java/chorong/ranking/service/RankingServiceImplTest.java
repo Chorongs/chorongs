@@ -149,14 +149,14 @@ class RankingServiceImplTest {
 		assertEquals(1, response.getItems().size());
 	}
 
-	@ParameterizedTest
-	@ValueSource(strings = { "asc", "desc" })
-	void 정해진_dir_두_가지는_통과한다(String dir) {
+	@Test
+	void dir_desc도_통과한다() {
+		// asc는 정해진_metric_네_가지는_통과한다에서 확인
 		// Given
 		givenOnProducts(rateProduct(1, "3.0"));
 
 		// When
-		RankingResponseDTO response = rankingService.getRanking(request(null, "rate", dir));
+		RankingResponseDTO response = rankingService.getRanking(request(null, "rate", "desc"));
 
 		// Then
 		assertEquals(1, response.getItems().size());

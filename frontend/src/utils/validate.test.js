@@ -255,6 +255,69 @@ describe('isSafeReturnPath', () => {
     // Then
     expect(result).toBe(false)
   })
+
+  it('/ 뒤에 탭이 끼어 있으면 실패한다', () => {
+    // Given
+    const path = '/\t/evil.example.com'
+    // When
+    const result = isSafeReturnPath(path)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('/ 뒤에 줄바꿈이 끼어 있으면 실패한다', () => {
+    // Given
+    const path = '/\n/evil.example.com'
+    // When
+    const result = isSafeReturnPath(path)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('javascript:로 시작하는 주소는 실패한다', () => {
+    // Given
+    const path = 'javascript:alert(1)'
+    // When
+    const result = isSafeReturnPath(path)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('빈 글자는 실패한다', () => {
+    // Given
+    const path = ''
+    // When
+    const result = isSafeReturnPath(path)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('숫자는 실패한다', () => {
+    // Given
+    const path = 1
+    // When
+    const result = isSafeReturnPath(path)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('객체는 실패한다', () => {
+    // Given
+    const path = { pathname: '/search' }
+    // When
+    const result = isSafeReturnPath(path)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('undefined는 실패한다', () => {
+    // Given
+    const path = undefined
+    // When
+    const result = isSafeReturnPath(path)
+    // Then
+    expect(result).toBe(false)
+  })
 })
 
 describe('isValidIncome', () => {

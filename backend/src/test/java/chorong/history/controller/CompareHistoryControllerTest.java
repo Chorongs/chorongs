@@ -81,12 +81,14 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("비회원이 비교 내역 목록을 보면 401")
     void getWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("비회원이 기록하면 401")
     void postWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isUnauthorized());
     }
@@ -94,12 +96,14 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("비회원이 한 건 삭제하면 401")
     void deleteOneWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/500")).andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("비회원이 전체 삭제하면 401")
     void deleteAllWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL)).andExpect(status().isUnauthorized());
     }
 
@@ -118,6 +122,7 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("회원이 비교 내역 목록을 보면 200")
     void getOk() throws Exception {
+        // When, Then
         mockMvc.perform(get(URL).session(memberSession())).andExpect(status().isOk());
     }
 
@@ -174,6 +179,7 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("회원이 본문 {productAId, productBId}로 기록하면 201")
     void postCreated() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isCreated());
@@ -219,6 +225,7 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("productAId가 없으면 400")
     void postWithoutProductAId() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"productBId\": 30}"))
                 .andExpect(status().isBadRequest());
@@ -227,22 +234,16 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("productBId가 없으면 400")
     void postWithoutProductBId() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"productAId\": 10}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    @DisplayName("productAId가 null이면 400")
-    void postNullProductAId() throws Exception {
-        mockMvc.perform(post(URL).session(memberSession())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"productAId\": null, \"productBId\": 30}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
     @DisplayName("상품 번호가 숫자가 아니면 400")
     void postNonNumericProductId() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"productAId\": \"abc\", \"productBId\": 30}"))
                 .andExpect(status().isBadRequest());
@@ -251,6 +252,7 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("본문이 없으면 400")
     void postWithoutBody() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())).andExpect(status().isBadRequest());
     }
 
@@ -311,6 +313,7 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("회원이 한 건 삭제하면 204")
     void deleteOneNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/500").session(memberSession())).andExpect(status().isNoContent());
     }
 
@@ -348,6 +351,7 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("기록 번호가 숫자가 아니면 400")
     void deleteOneInvalidCompareId() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/abc").session(memberSession())).andExpect(status().isBadRequest());
     }
 
@@ -356,6 +360,7 @@ class CompareHistoryControllerTest {
     @Test
     @DisplayName("회원이 전체 삭제하면 204")
     void deleteAllNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL).session(memberSession())).andExpect(status().isNoContent());
     }
 

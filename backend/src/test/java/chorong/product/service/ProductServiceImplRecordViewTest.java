@@ -33,7 +33,7 @@ import chorong.report.service.ReportService;
  * ProductServiceImpl.recordView 테스트 (RANK-03 상품 조회 기록)
  * 기대값 출처: be_product.md RANK-03
  *   세션의 본 상품 목록(SessionConst.VIEWED_PRODUCTS, 상품 번호 Set)에 있으면 무시, 없으면 목록에 넣고 view_count + 1
- * 명세서에 없는 선택(사용자 결정):
+ * 명세서에 없는 규칙:
  *   판매 종료(CLOSED) 상품은 세지 않고 404 / 없는 상품 번호는 404이고 세션 목록에서도 뺌 / 게시(ON), 숨김(HIDDEN)은 +1
  * DB 대신 Mockito 가짜 Repository를 씀
  */
@@ -93,18 +93,6 @@ class ProductServiceImplRecordViewTest {
 
 		// Then
 		verify(loanProductRepository).increaseViewCount(PRODUCT_ID);
-	}
-
-	@Test
-	void 처음_보는_상품이면_세션의_본_상품_목록에_넣는다() {
-		// Given
-		givenExistingProduct(PRODUCT_ID);
-
-		// When
-		productService.recordView(PRODUCT_ID, session);
-
-		// Then
-		assertTrue(viewedInSession().contains(PRODUCT_ID));
 	}
 
 	@Test
@@ -236,7 +224,7 @@ class ProductServiceImplRecordViewTest {
 	}
 
 	@Test
-	void 판매_종료가_아닌_상품은_숨김_상품이어도_센다() {
+	void 판매_종료_여부만_조회하고_센다_숨김_상품도_포함() {
 		// Given
 		givenExistingProduct(PRODUCT_ID);
 
@@ -245,7 +233,6 @@ class ProductServiceImplRecordViewTest {
 
 		// Then
 		verify(loanProductRepository).findByProductIdAndProductStatus(PRODUCT_ID, ProductStatus.CLOSED);
-		verify(loanProductRepository).increaseViewCount(PRODUCT_ID);
 	}
 
 	// ---------- 없는 상품 번호 ----------

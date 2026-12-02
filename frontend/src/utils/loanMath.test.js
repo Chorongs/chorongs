@@ -19,6 +19,7 @@ import {
   getRepayCode,
   getSchedule,
   getSupportedMethods,
+  isNumber,
   toCalcRecord,
   toScheduleParams,
 } from './loanMath'
@@ -26,6 +27,62 @@ import {
 
 // 테스트용 입력칸 묶음: 처음 값은 숫자 칸이 빈칸이라(2026-11-26) 계산할 수 있는 값(1,000만원, 36개월, 연 5%, 원리금균등)을 채운 모양 (체증식 증가율은 처음처럼 빈칸)
 const filledForm = () => ({ ...createCalcForm(getInitialCalc()), amount: 10000000, months: 36, rate: 5 })
+
+describe('isNumber', () => {
+  it('숫자는 true이다', () => {
+    // Given
+    const value = 4.5
+    // When
+    const result = isNumber(value)
+    // Then
+    expect(result).toBe(true)
+  })
+
+  it('0도 숫자다', () => {
+    // Given
+    const value = 0
+    // When
+    const result = isNumber(value)
+    // Then
+    expect(result).toBe(true)
+  })
+
+  it('숫자 글자는 false이다', () => {
+    // Given
+    const value = '4.5'
+    // When
+    const result = isNumber(value)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('null은 false이다', () => {
+    // Given
+    const value = null
+    // When
+    const result = isNumber(value)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('NaN은 false이다', () => {
+    // Given
+    const value = Number.NaN
+    // When
+    const result = isNumber(value)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('무한대는 false이다', () => {
+    // Given
+    const value = Infinity
+    // When
+    const result = isNumber(value)
+    // Then
+    expect(result).toBe(false)
+  })
+})
 
 describe('getMidRate', () => {
   it('최저, 최고 금리의 가운데 값을 돌려준다', () => {

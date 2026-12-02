@@ -1,5 +1,6 @@
 package chorong.search.service;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -149,6 +150,84 @@ class SearchServiceImplTest {
 		// Then
 		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
 		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 모르는_지원_대상_값이면_400이다() {
+		// Given: 고정 목록은 '청년/학생'
+		ProductSearchRequestDTO request = request();
+		request.setTarget("학생");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_자금_용도_값이면_400이다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setPurpose("생활비,여행");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_필요_금액_값이면_400이다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setAmount("2천만원 이상");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_상환_방법_값이면_400이다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setRepay("거치식");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_취급기관_값이면_400이다() {
+		// Given: 고정 목록은 '신협/새마을금고'
+		ProductSearchRequestDTO request = request();
+		request.setInst("새마을금고");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_신용점수_구간_값이면_400이다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setCredit("800~900");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
 	}
 
 	@Test
@@ -327,6 +406,24 @@ class SearchServiceImplTest {
 		verify(loanProductRepository, times(2)).searchProducts(any(), anyInt(), anyInt(), any(), qTagIds.capture(),
 				anyInt(), any(), anyLong(), anyInt(), any(), any(), any(), any(), any(Pageable.class));
 		assertEquals(List.of(-1L), List.copyOf(qTagIds.getAllValues().get(0)));
+	}
+
+	@Test
+	void 태그_전체_캐시는_조회한_태그_목록을_나중에_바꿔도_그대로다() {
+		// Given: 칩 Repository가 돌려준 목록을 첫 검색 뒤에 비움
+		List<Tag> tags = new ArrayList<>(List.of(tag(4, TagType.REGION, "서울")));
+		when(tagRepository.findAll()).thenReturn(tags);
+		givenSearchPage(List.of(), 3);
+		ProductSearchRequestDTO request = request();
+		request.setRegion("서울");
+		ProductSearchResponseDTO first = service.searchProducts(request);
+		tags.clear();
+
+		// When
+		ProductSearchResponseDTO second = service.searchProducts(request);
+
+		// Then
+		assertEquals(first, second);
 	}
 
 	// ---- 정렬, 금리 탭, 건수 ----
@@ -533,20 +630,65 @@ class SearchServiceImplTest {
 	}
 
 	@Test
-	void 모르는_키워드와_6개_이상은_400이고_상품을_조회하지_않는다() {
-		// Given, When, Then
-		BusinessException unknown = assertThrows(BusinessException.class,
-				() -> service.searchKeywords(keywords("사회초년생", "없는키워드")));
-		BusinessException six = assertThrows(BusinessException.class,
-				() -> service.searchKeywords(keywords("사회초년생", "대학생", "프리랜서", "자영업자", "신용점수 낮음", "낮은 금리")));
-		BusinessException empty = assertThrows(BusinessException.class, () -> service.searchKeywords(keywords()));
-		BusinessException withNull = assertThrows(BusinessException.class,
-				() -> service.searchKeywords(keywords("사회초년생", null)));
-		assertEquals(ErrorCode.INVALID_INPUT, unknown.getErrorCode());
-		assertEquals(ErrorCode.INVALID_INPUT, six.getErrorCode());
-		assertEquals(ErrorCode.INVALID_INPUT, empty.getErrorCode());
-		assertEquals(ErrorCode.INVALID_INPUT, withNull.getErrorCode());
+	void 모르는_키워드는_400이고_상품을_조회하지_않는다() {
+		// Given
+		KeywordSearchRequestDTO request = keywords("사회초년생", "없는키워드");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchKeywords(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
 		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 키워드가_6개면_400이고_상품을_조회하지_않는다() {
+		// Given
+		KeywordSearchRequestDTO request = keywords("사회초년생", "대학생", "프리랜서", "자영업자", "신용점수 낮음", "낮은 금리");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchKeywords(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 키워드가_없으면_400이고_상품을_조회하지_않는다() {
+		// Given
+		KeywordSearchRequestDTO request = keywords();
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchKeywords(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 키워드에_null이_있으면_400이고_상품을_조회하지_않는다() {
+		// Given
+		KeywordSearchRequestDTO request = keywords("사회초년생", null);
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchKeywords(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 키워드가_정확히_5개면_통과한다() {
+		// Given
+		givenKeywordData();
+		KeywordSearchRequestDTO request = keywords("사회초년생", "대학생", "프리랜서", "자영업자", "신용점수 낮음");
+
+		// When, Then
+		assertDoesNotThrow(() -> service.searchKeywords(request));
 	}
 
 	@Test

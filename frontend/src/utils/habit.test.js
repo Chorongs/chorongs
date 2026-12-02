@@ -21,6 +21,7 @@ import {
   getMissingFields,
   getSavingTips,
   getTopSpending,
+  getVariableTotal,
   toAmount,
   hasItemName,
   getPartItems,
@@ -176,6 +177,77 @@ describe('getFixedTotal', () => {
     const result = getFixedTotal(input)
     // Then
     expect(result).toBe(45 * MAN)
+  })
+})
+
+describe('getVariableTotal', () => {
+  it('비고정지출 금액을 모두 더한다', () => {
+    // Given
+    const input = makeInput()
+    // When
+    const result = getVariableTotal(input)
+    // Then
+    expect(result).toBe(60 * MAN)
+  })
+
+  it('비고정지출 항목이 없으면 0이다', () => {
+    // Given
+    const input = makeInput({ variable: [] })
+    // When
+    const result = getVariableTotal(input)
+    // Then
+    expect(result).toBe(0)
+  })
+
+  it('빈칸과 0원 항목은 0으로 더한다', () => {
+    // Given
+    const input = makeInput({
+      variable: [
+        { id: 4, name: '식비', amount: '' },
+        { id: 5, name: '교통', amount: 0 },
+      ],
+    })
+    // When
+    const result = getVariableTotal(input)
+    // Then
+    expect(result).toBe(0)
+  })
+
+  it('1,000원 미만 항목은 빼고 더한다', () => {
+    // Given
+    const input = makeInput({
+      variable: [
+        { id: 4, name: '식비', amount: 50 * MAN },
+        { id: 5, name: '교통', amount: 999 },
+      ],
+    })
+    // When
+    const result = getVariableTotal(input)
+    // Then
+    expect(result).toBe(50 * MAN)
+  })
+
+  it('숫자 글자 금액도 숫자로 더한다', () => {
+    // Given
+    const input = makeInput({
+      variable: [
+        { id: 4, name: '식비', amount: '500000' },
+        { id: 5, name: '교통', amount: '100000' },
+      ],
+    })
+    // When
+    const result = getVariableTotal(input)
+    // Then
+    expect(result).toBe(60 * MAN)
+  })
+
+  it('대출 없음이어도 비고정지출 합은 그대로다', () => {
+    // Given
+    const input = makeInput({ hasLoan: false })
+    // When
+    const result = getVariableTotal(input)
+    // Then
+    expect(result).toBe(60 * MAN)
   })
 })
 

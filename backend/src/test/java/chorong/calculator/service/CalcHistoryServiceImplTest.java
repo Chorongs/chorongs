@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.only;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -421,7 +422,7 @@ class CalcHistoryServiceImplTest {
 	}
 
 	@Test
-	void 남의_기록을_삭제하면_404이고_삭제하지_않는다() {
+	void 남의_기록을_삭제하면_없는_기록과_같은_404() {
 		// Given: 5번 기록은 다른 회원 것이라 '내 기록 조건'에 안 걸림
 		when(calcHistoryRepository.findByCalcIdAndMemberId(5L, OTHER_MEMBER_ID)).thenReturn(Optional.of(calc(5L, OTHER_MEMBER_ID)));
 		when(calcHistoryRepository.findByCalcIdAndMemberId(5L, MEMBER_ID)).thenReturn(Optional.empty());
@@ -431,19 +432,19 @@ class CalcHistoryServiceImplTest {
 
 		// Then
 		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
-		verify(calcHistoryRepository, never()).delete(any(CalcHistory.class));
 	}
 
 	@Test
-	void 없는_기록을_삭제하면_404() {
-		// Given
-		when(calcHistoryRepository.findByCalcIdAndMemberId(99L, MEMBER_ID)).thenReturn(Optional.empty());
+	void 남의_기록을_삭제하면_삭제하지_않는다() {
+		// Given: 5번 기록은 다른 회원 것이라 '내 기록 조건'에 안 걸림
+		when(calcHistoryRepository.findByCalcIdAndMemberId(5L, OTHER_MEMBER_ID)).thenReturn(Optional.of(calc(5L, OTHER_MEMBER_ID)));
+		when(calcHistoryRepository.findByCalcIdAndMemberId(5L, MEMBER_ID)).thenReturn(Optional.empty());
 
 		// When
-		BusinessException e = assertThrows(BusinessException.class, () -> calcHistoryService.deleteCalc(MEMBER_ID, 99L));
+		assertThrows(BusinessException.class, () -> calcHistoryService.deleteCalc(MEMBER_ID, 5L));
 
 		// Then
-		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+		verify(calcHistoryRepository, never()).delete(any(CalcHistory.class));
 	}
 
 	@Test
@@ -581,5 +582,14 @@ class CalcHistoryServiceImplTest {
 
 		// Then
 		assertTrue(saved);
+	}
+
+	@Test
+	void 저장_여부_확인은_내_회원_번호로만_조회한다() {
+		// Given, When
+		calcHistoryService.hasSavedCalc(MEMBER_ID, request(36));
+
+		// Then: 기록 저장소에 부른 것은 내 번호 조회 하나뿐
+		verify(calcHistoryRepository, only()).findByMemberIdOrderByCalcIdDesc(MEMBER_ID);
 	}
 }

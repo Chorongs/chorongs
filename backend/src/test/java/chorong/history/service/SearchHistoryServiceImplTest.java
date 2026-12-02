@@ -393,34 +393,8 @@ class SearchHistoryServiceImplTest {
     }
 
     @Test
-    @DisplayName("없는 기록이면 404")
-    void deleteOneNotFound() {
-        // Given
-        when(searchHistoryRepository.findByMemberIdAndSearchId(MEMBER_ID, SEARCH_ID)).thenReturn(Optional.empty());
-
-        // When, Then
-        assertThatThrownBy(() -> searchHistoryService.deleteSearchHistory(MEMBER_ID, SEARCH_ID))
-                .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
-    }
-
-    @Test
-    @DisplayName("없는 기록이면 아무것도 삭제하지 않는다")
-    void deleteOneNotFoundDeletesNothing() {
-        // Given
-        when(searchHistoryRepository.findByMemberIdAndSearchId(MEMBER_ID, SEARCH_ID)).thenReturn(Optional.empty());
-
-        // When
-        assertThatThrownBy(() -> searchHistoryService.deleteSearchHistory(MEMBER_ID, SEARCH_ID))
-                .isInstanceOf(BusinessException.class);
-
-        // Then
-        verify(searchHistoryRepository, never()).delete(any(SearchHistory.class));
-    }
-
-    @Test
-    @DisplayName("남의 기록 번호로 지우면 같은 404이고 남의 기록은 삭제되지 않는다 (B3)")
-    void deleteOthersRecordNotDeleted() {
+    @DisplayName("남의 기록 번호로 지우면 없는 기록과 같은 404 (B3)")
+    void deleteOthersRecordNotFound() {
         // Given: 남의 searchId는 내 회원 번호로 찾으면 나오지 않는다
         when(searchHistoryRepository.findByMemberIdAndSearchId(MEMBER_ID, 555L)).thenReturn(Optional.empty());
 
@@ -428,6 +402,19 @@ class SearchHistoryServiceImplTest {
         assertThatThrownBy(() -> searchHistoryService.deleteSearchHistory(MEMBER_ID, 555L))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("남의 기록 번호로 지우면 남의 기록은 삭제되지 않는다 (B3)")
+    void deleteOthersRecordNotDeleted() {
+        // Given: 남의 searchId는 내 회원 번호로 찾으면 나오지 않는다
+        when(searchHistoryRepository.findByMemberIdAndSearchId(MEMBER_ID, 555L)).thenReturn(Optional.empty());
+
+        // When
+        assertThatThrownBy(() -> searchHistoryService.deleteSearchHistory(MEMBER_ID, 555L))
+                .isInstanceOf(BusinessException.class);
+
+        // Then
         verify(searchHistoryRepository, never()).delete(any(SearchHistory.class));
     }
 

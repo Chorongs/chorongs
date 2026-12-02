@@ -21,6 +21,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import chorong.common.exception.GlobalExceptionHandler;
@@ -75,24 +76,46 @@ class SearchControllerTest {
 
 	@Test
 	void size가_50을_넘으면_400이고_상품을_조회하지_않는다() throws Exception {
-		// Given, When, Then
-		mockMvc.perform(get("/api/products").param("size", "51"))
-				.andExpect(status().isBadRequest())
+		// Given: 쪽 크기 51
+
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("size", "51"));
+
+		// Then
+		result.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 		verifyNoInteractions(loanProductRepository);
 	}
 
 	@Test
-	void 모르는_rt_sort_값은_400이다() throws Exception {
-		// Given, When, Then
-		mockMvc.perform(get("/api/products").param("rt", "XXX")).andExpect(status().isBadRequest());
-		mockMvc.perform(get("/api/products").param("sort", "productName desc")).andExpect(status().isBadRequest());
+	void 모르는_rt_값은_400이고_상품을_조회하지_않는다() throws Exception {
+		// Given: 정해진 금리 탭(NUM, MEMO)에 없는 값
+
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("rt", "XXX"));
+
+		// Then
+		result.andExpect(status().isBadRequest());
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 모르는_sort_값은_400이고_상품을_조회하지_않는다() throws Exception {
+		// Given: 정해진 정렬 값이 아닌 컬럼 이름
+
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("sort", "productName desc"));
+
+		// Then
+		result.andExpect(status().isBadRequest());
 		verifyNoInteractions(loanProductRepository);
 	}
 
 	@Test
 	void 아주_큰_page는_400이고_입력값_안내를_보낸다() throws Exception {
-		// Given, When, Then
+		// Given: 앞 쪽들의 줄 수가 int를 넘는 쪽 번호
+
+		// When, Then
 		mockMvc.perform(get("/api/products").param("page", "200000000"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("입력값을 확인해 주세요."));
@@ -100,21 +123,66 @@ class SearchControllerTest {
 
 	@Test
 	void 숫자_아닌_page는_400이다() throws Exception {
-		// Given, When, Then
-		mockMvc.perform(get("/api/products").param("page", "abc"))
-				.andExpect(status().isBadRequest())
+		// Given: 쪽 번호에 글자
+
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("page", "abc"));
+
+		// Then
+		result.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 		verifyNoInteractions(loanProductRepository);
 	}
 
 	@Test
-	void 비교함_cmp가_숫자가_아니거나_3개_이상이면_400이다() throws Exception {
-		// Given, When, Then
-		for (String bad : List.of("abc", "1,2,3", "1,,2", "")) {
-			mockMvc.perform(get("/api/products").param("cmp", bad))
-					.andExpect(status().isBadRequest())
-					.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
-		}
+	void 비교함_cmp가_숫자가_아니면_400이고_상품을_조회하지_않는다() throws Exception {
+		// Given: 글자
+
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("cmp", "abc"));
+
+		// Then
+		result.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 비교함_cmp가_3개_이상이면_400이고_상품을_조회하지_않는다() throws Exception {
+		// Given: 비교함은 최대 2개
+
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("cmp", "1,2,3"));
+
+		// Then
+		result.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 비교함_cmp_사이에_빈_칸이_있으면_400이고_상품을_조회하지_않는다() throws Exception {
+		// Given: 쉼표 사이가 비어 있음
+
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("cmp", "1,,2"));
+
+		// Then
+		result.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 비교함_cmp가_빈_값이면_400이고_상품을_조회하지_않는다() throws Exception {
+		// Given: 이름만 있고 값이 없음
+
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("cmp", ""));
+
+		// Then
+		result.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 		verifyNoInteractions(loanProductRepository);
 	}
 
@@ -123,16 +191,23 @@ class SearchControllerTest {
 		// Given
 		String longQuery = "가".repeat(51);
 
-		// When, Then
-		mockMvc.perform(get("/api/products").param("q", longQuery)).andExpect(status().isBadRequest());
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("q", longQuery));
+
+		// Then
+		result.andExpect(status().isBadRequest());
 		verifyNoInteractions(loanProductRepository);
 	}
 
 	@Test
 	void 모르는_칩_값은_400이고_상품을_조회하지_않는다() throws Exception {
-		// Given, When, Then
-		mockMvc.perform(get("/api/products").param("region", "서울,아무데나"))
-				.andExpect(status().isBadRequest())
+		// Given: 고정 목록에 없는 지역
+
+		// When
+		ResultActions result = mockMvc.perform(get("/api/products").param("region", "서울,아무데나"));
+
+		// Then
+		result.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 		verifyNoInteractions(loanProductRepository);
 	}
@@ -159,9 +234,12 @@ class SearchControllerTest {
 		// Given
 		String body = "{\"keywords\":[\"사회초년생\",\"대학생\",\"프리랜서\",\"자영업자\",\"신용점수 낮음\",\"낮은 금리\"]}";
 
-		// When, Then
-		mockMvc.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON).content(body))
-				.andExpect(status().isBadRequest())
+		// When
+		ResultActions result = mockMvc
+				.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON).content(body));
+
+		// Then
+		result.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 		verifyNoInteractions(loanProductRepository);
 	}
@@ -171,19 +249,40 @@ class SearchControllerTest {
 		// Given
 		String body = "{\"keywords\":[\"사회초년생\",\"아무거나\"]}";
 
-		// When, Then
-		mockMvc.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON).content(body))
-				.andExpect(status().isBadRequest());
+		// When
+		ResultActions result = mockMvc
+				.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON).content(body));
+
+		// Then
+		result.andExpect(status().isBadRequest());
 		verifyNoInteractions(loanProductRepository);
 	}
 
 	@Test
-	void 키워드가_비어_있거나_본문이_없으면_400이다() throws Exception {
-		// Given, When, Then
-		mockMvc.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"keywords\":[]}")).andExpect(status().isBadRequest());
-		mockMvc.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON).content("{}"))
-				.andExpect(status().isBadRequest());
+	void 키워드가_비어_있으면_400이고_상품을_조회하지_않는다() throws Exception {
+		// Given
+		String body = "{\"keywords\":[]}";
+
+		// When
+		ResultActions result = mockMvc
+				.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON).content(body));
+
+		// Then
+		result.andExpect(status().isBadRequest());
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 본문에_키워드가_없으면_400이고_상품을_조회하지_않는다() throws Exception {
+		// Given
+		String body = "{}";
+
+		// When
+		ResultActions result = mockMvc
+				.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON).content(body));
+
+		// Then
+		result.andExpect(status().isBadRequest());
 		verifyNoInteractions(loanProductRepository);
 	}
 
@@ -194,9 +293,12 @@ class SearchControllerTest {
 		when(productTagRepository.findAll()).thenReturn(List.of());
 		String body = "{\"keywords\":[\"비대면\"]}";
 
-		// When, Then
-		mockMvc.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON).content(body))
-				.andExpect(status().isOk())
+		// When
+		ResultActions result = mockMvc
+				.perform(post("/api/recommendations/keywords").contentType(MediaType.APPLICATION_JSON).content(body));
+
+		// Then
+		result.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.items.length()").value(0))
 				.andExpect(jsonPath("$.data.missedKeywords.length()").value(0));
 		verify(loanProductRepository).findByProductStatus(any());

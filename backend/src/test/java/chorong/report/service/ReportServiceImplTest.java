@@ -49,6 +49,7 @@ class ReportServiceImplTest {
 	private static final Long WITHDRAWN_MEMBER_ID = 8L;
 	private static final Long PRODUCT_ID = 1L;
 	private static final int GRACE_DAYS = 14;
+	private static final String SECRET = "test-secret";
 
 	private LoanProductRepository loanProductRepository;
 	private LoanReportRepository loanReportRepository;
@@ -63,7 +64,7 @@ class ReportServiceImplTest {
 		memberRepository = mock(MemberRepository.class);
 		adminProductService = mock(AdminProductService.class);
 		service = new ReportServiceImpl(loanProductRepository, loanReportRepository, memberRepository,
-				adminProductService, new ReportKeyUtil("test-secret"), GRACE_DAYS);
+				adminProductService, new ReportKeyUtil(SECRET), GRACE_DAYS);
 		givenMember(MEMBER_ID, 1);
 	}
 
@@ -333,6 +334,36 @@ class ReportServiceImplTest {
 
 		// When, Then
 		assertTrue(service.isReported(MEMBER_ID, PRODUCT_ID));
+	}
+
+	@Test
+	void 신고_여부는_내_소셜_계정으로_만든_신고_키로_확인() {
+		// Given
+		String myKey = myReportKey();
+
+		// When
+		service.isReported(MEMBER_ID, PRODUCT_ID);
+
+		// Then
+		verify(loanReportRepository).existsByReportKeyAndProductId(myKey, PRODUCT_ID);
+	}
+
+	@Test
+	void 신고할_때_내_소셜_계정으로_만든_신고_키로_중복_확인() {
+		// Given
+		givenProduct(ProductStatus.ON);
+		String myKey = myReportKey();
+
+		// When
+		service.saveReport(MEMBER_ID, PRODUCT_ID, new ReportRequestDTO(ReportType.RATE_ERROR, null));
+
+		// Then
+		verify(loanReportRepository).existsByReportKeyAndProductId(myKey, PRODUCT_ID);
+	}
+
+	// 회원(KAKAO, 12345)의 신고 키: 서비스와 같은 비밀값으로 실제 ReportKeyUtil이 만든 값
+	private static String myReportKey() {
+		return new ReportKeyUtil(SECRET).makeKey("KAKAO", "12345");
 	}
 
 	// 상품 가짜 객체 (잠금 조회가 돌려줌)

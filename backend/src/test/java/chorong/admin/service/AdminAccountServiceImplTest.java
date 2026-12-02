@@ -166,6 +166,56 @@ class AdminAccountServiceImplTest {
 	}
 
 	@Test
+	void 없는_관리자를_승인하면_404() {
+		// Given
+		givenNoAdmin(OTHER_ID);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class,
+				() -> service.approveAdmin(MY_ID, OTHER_ID, new AdminRoleRequestDTO(AdminRole.MANAGER)));
+
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+	}
+
+	@Test
+	void 없는_관리자의_역할을_바꾸면_404() {
+		// Given
+		givenNoAdmin(OTHER_ID);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class,
+				() -> service.changeRole(OTHER_ID, new AdminRoleRequestDTO(AdminRole.APPROVER)));
+
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+	}
+
+	@Test
+	void 없는_관리자의_잠금을_풀면_404() {
+		// Given
+		givenNoAdmin(OTHER_ID);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.unlockAdmin(OTHER_ID));
+
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+	}
+
+	@Test
+	void 없는_신청을_거절하면_404() {
+		// Given
+		givenNoAdmin(OTHER_ID);
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class, () -> service.rejectAdmin(OTHER_ID));
+
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+	}
+
+	@Test
 	void 탈퇴하면_이메일_비움() {
 		// Given
 		Admin admin = givenAdmin(MY_ID, AdminStatus.ACTIVE, AdminRole.MANAGER);
@@ -229,6 +279,10 @@ class AdminAccountServiceImplTest {
 				.adminName("관리자").adminRole(role).adminStatus(status).failCount(0).build();
 		when(adminRepository.findById(adminId)).thenReturn(Optional.of(admin));
 		return admin;
+	}
+
+	private void givenNoAdmin(Long adminId) {
+		when(adminRepository.findById(adminId)).thenReturn(Optional.empty());
 	}
 
 	private void givenActiveApprovers(long count) {

@@ -580,34 +580,8 @@ class CompareHistoryServiceImplTest {
     }
 
     @Test
-    @DisplayName("없는 기록이면 404")
-    void deleteOneNotFound() {
-        // Given
-        when(compareHistoryRepository.findByMemberIdAndCompareId(MEMBER_ID, COMPARE_ID)).thenReturn(Optional.empty());
-
-        // When, Then
-        assertThatThrownBy(() -> compareHistoryService.deleteCompareHistory(MEMBER_ID, COMPARE_ID))
-                .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
-    }
-
-    @Test
-    @DisplayName("없는 기록이면 아무것도 삭제하지 않는다")
-    void deleteOneNotFoundDeletesNothing() {
-        // Given
-        when(compareHistoryRepository.findByMemberIdAndCompareId(MEMBER_ID, COMPARE_ID)).thenReturn(Optional.empty());
-
-        // When
-        assertThatThrownBy(() -> compareHistoryService.deleteCompareHistory(MEMBER_ID, COMPARE_ID))
-                .isInstanceOf(BusinessException.class);
-
-        // Then
-        verify(compareHistoryRepository, never()).delete(any(CompareHistory.class));
-    }
-
-    @Test
-    @DisplayName("남의 기록 번호로 지우면 같은 404이고 남의 기록은 삭제되지 않는다 (B3)")
-    void deleteOthersRecordNotDeleted() {
+    @DisplayName("남의 기록 번호로 지우면 없는 기록과 같은 404 (B3)")
+    void deleteOthersRecordNotFound() {
         // Given: 남의 compareId는 내 회원 번호로 찾으면 나오지 않는다
         when(compareHistoryRepository.findByMemberIdAndCompareId(MEMBER_ID, 999L)).thenReturn(Optional.empty());
 
@@ -615,6 +589,19 @@ class CompareHistoryServiceImplTest {
         assertThatThrownBy(() -> compareHistoryService.deleteCompareHistory(MEMBER_ID, 999L))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("남의 기록 번호로 지우면 남의 기록은 삭제되지 않는다 (B3)")
+    void deleteOthersRecordNotDeleted() {
+        // Given: 남의 compareId는 내 회원 번호로 찾으면 나오지 않는다
+        when(compareHistoryRepository.findByMemberIdAndCompareId(MEMBER_ID, 999L)).thenReturn(Optional.empty());
+
+        // When
+        assertThatThrownBy(() -> compareHistoryService.deleteCompareHistory(MEMBER_ID, 999L))
+                .isInstanceOf(BusinessException.class);
+
+        // Then
         verify(compareHistoryRepository, never()).delete(any(CompareHistory.class));
     }
 

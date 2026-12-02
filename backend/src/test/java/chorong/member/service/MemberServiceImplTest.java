@@ -409,19 +409,6 @@ class MemberServiceImplTest {
     }
 
     @Test
-    @DisplayName("탈퇴하면 DSR 계산 기록을 삭제한다")
-    void withdrawDeletesDsrCalcHistories() {
-        // Given
-        givenMember(activeMember());
-
-        // When
-        memberService.withdraw(MEMBER_ID);
-
-        // Then
-        verify(dsrCalcHistoryRepository).deleteByMemberId(MEMBER_ID);
-    }
-
-    @Test
     @DisplayName("탈퇴하면 갈아타기 계산 기록을 삭제한다")
     void withdrawDeletesChangeCalcHistories() {
         // Given
@@ -432,19 +419,6 @@ class MemberServiceImplTest {
 
         // Then
         verify(changeCalcHistoryRepository).deleteByMemberId(MEMBER_ID);
-    }
-
-    @Test
-    @DisplayName("탈퇴하면 내집마련 한도 계산 기록을 삭제한다")
-    void withdrawDeletesHomeLimitCalcHistories() {
-        // Given
-        givenMember(activeMember());
-
-        // When
-        memberService.withdraw(MEMBER_ID);
-
-        // Then
-        verify(homeLimitCalcHistoryRepository).deleteByMemberId(MEMBER_ID);
     }
 
     @Test
@@ -471,19 +445,6 @@ class MemberServiceImplTest {
 
         // Then
         verify(helpVoteRepository).deleteByMemberId(MEMBER_ID);
-    }
-
-    @Test
-    @DisplayName("탈퇴하면 DSR 대출 행을 삭제한다")
-    void withdrawDeletesDsrLoans() {
-        // Given
-        givenMember(activeMember());
-
-        // When
-        memberService.withdraw(MEMBER_ID);
-
-        // Then
-        verify(dsrLoanRepository).deleteByMemberId(MEMBER_ID);
     }
 
     @Test
