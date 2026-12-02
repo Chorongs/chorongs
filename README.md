@@ -142,7 +142,7 @@ flowchart LR
 - 화면도, 화면이 보내는 서버 요청도 Cloudflare를 거친다. 서버 요청은 EC2의 Spring Boot가 받고, FastAPI는 Spring Boot만 부른다. (화면 → Spring Boot → FastAPI)
 - 서버 배포: PC에서 만든 Spring Boot jar와 ml 소스를 scp로 EC2에 보내고, EC2에서 `docker build`로 이미지를 만들어 실행한다. (이미지 저장소는 쓰지 않음)
 - 비밀 값(DB 비밀번호, API 키, 토큰)은 저장소에 두지 않고 EC2에서 컨테이너 환경변수로 넣는다.
-- 내 PC에서 실행하는 방법은 폴더별 README의 "시작하기"에 있다.
+- 폴더별 배포 순서는 각 README의 "배포", 내 PC에서 실행하는 방법은 "시작하기 (내 PC)"에 있다.
 
 <br>
 

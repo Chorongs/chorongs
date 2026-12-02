@@ -10,7 +10,7 @@
 
 ## 역할
 - 사용자가 보는 화면 전체: 웰컴, 맞춤 추천, 상품 찾기, 비교, 랭킹, 계산기, 진단, 도움말, 로그인, MY, 관리자
-- 서버 요청은 Spring Boot(`http://localhost:8797`)로만 보낸다. FastAPI를 직접 부르지 않는다.
+- 서버 요청은 Spring Boot로만 보낸다. FastAPI를 직접 부르지 않는다. (서버 주소는 `VITE_API_BASE_URL`)
 - 로그인은 서버의 쿠키 세션으로 한다. 토큰, 쿠키 값을 브라우저 저장소에 두지 않는다.
 
 ## 추가 라이브러리
@@ -70,7 +70,7 @@ frontend/
     └─ pages/         주소 하나당 페이지 하나 (admin/ 관리자)
 ```
 
-## 시작하기
+## 시작하기 (내 PC)
 
 **환경 변수**
 `.env.example`을 복사해 `.env`를 만든다. API 주소만 두고 키, 비밀번호는 넣지 않는다. (프론트 `.env` 값은 누구나 볼 수 있음)
@@ -87,6 +87,17 @@ npm run dev     # http://localhost:5173
 
 **프로젝트 실행 종료**
 `ctrl` + `C` => 종료하시겠습니까? `Y` 입력
+
+## 배포 (Cloudflare Pages)
+화면은 빌드한 `dist/` 폴더를 Cloudflare Pages에 올려 배포한다.
+
+1. `.env.production`에 배포 서버의 API 주소를 `VITE_API_BASE_URL`로 넣는다. (`npm run build`가 이 파일을 읽음, GitHub에 안 올림)
+2. 배포 전 검사와 빌드를 한다.
+   ```bash
+   npm run lint && npm test && npm run build   # dist/ 생성
+   ```
+3. Cloudflare Pages 프로젝트에 `dist/` 폴더를 업로드한다.
+4. 서비스 주소에서 화면이 뜨고, 상품 목록처럼 서버 값을 쓰는 화면이 보이는지 확인한다.
 
 ## 테스트, 검사
 ```bash

@@ -59,7 +59,7 @@ backend/
 └─ service/
 ```
 
-## 시작하기
+## 시작하기 (내 PC)
 
 **1. DB 준비**
 Oracle 21c XE에서 저장소 맨 위 `db/schema.sql`을 실행한다. JPA는 테이블을 만들지 않고 검사만 한다. (`ddl-auto=validate`)
@@ -88,6 +88,21 @@ Oracle 21c XE에서 저장소 맨 위 `db/schema.sql`을 실행한다. JPA는 �
 
 **서버 종료**
 `ctrl` + `C` => 종료하시겠습니까? `Y` 입력
+
+## 배포 (AWS EC2 + Docker)
+EC2 1대에서 Spring Boot, FastAPI, Oracle XE가 각각 Docker 컨테이너로 돈다. 화면의 서버 요청은 Cloudflare를 거쳐 이 Spring Boot 컨테이너로 온다.
+
+1. PC에서 jar를 만든다. (테스트도 같이 돌아가므로 PC 환경변수와 DB 접속이 있어야 함)
+   ```bash
+   .\mvnw.cmd package   # 테스트 뒤 target/ 폴더에 jar 생성
+   ```
+2. jar를 scp로 EC2에 보낸다.
+3. EC2에서 `docker build`로 이미지를 만들고 컨테이너를 실행한다. (이미지 저장소는 쓰지 않음)
+4. 환경변수는 컨테이너에 넣는다. 이름은 위 "환경 변수" 표와 같고, 값만 배포용으로 바꾼다.
+   - `DB_URL`: EC2 안 Oracle XE 컨테이너
+   - `FASTAPI_BASE_URL`: EC2 안 FastAPI 컨테이너
+   - `FRONT_URL`: 배포된 화면 주소 (CORS 허용, 소셜 로그인 뒤 돌아갈 곳, 관리자 메일의 로그인 링크)
+5. 카카오, 네이버 개발자 콘솔에는 배포 서버의 로그인 redirect 주소(`/login/oauth2/code/kakao`, `/naver`)를 등록해 둔다.
 
 ## 테스트, 검사
 ```bash

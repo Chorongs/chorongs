@@ -61,9 +61,9 @@ ml/
 | POST | `/catalog/rollback` | 고른 이력 시점으로 되돌리기 → 새 버전 |
 | POST | `/credit/score` | 진단 문항 답 → 점수 |
 
-서버를 켠 뒤 `http://localhost:8000/docs`에서 주소와 요청 칸을 볼 수 있다.
+내 PC에서 서버를 켠 뒤 `http://localhost:8000/docs`에서 주소와 요청 칸을 볼 수 있다.
 
-## 시작하기
+## 시작하기 (내 PC)
 
 **1. 가상환경 만들기, 라이브러리 설치** (ml 폴더에서, 최초 1회)
 ```bash
@@ -119,6 +119,18 @@ python -m app.load                # 상품 첫 적재 (상품 표가 비어 있�
 - 분류, 키워드 표기는 `data/ipynb/06_도움말_적재.ipynb`로 눈으로 확인한다.
 - 같은 종류와 번호(`HELP_NO`)의 행을 찾아 덮어쓰고, 엑셀에 없는 번호는 지운다. 그래서 번호는 바꾸거나 다시 쓰지 않는다. (새 행은 그 시트의 가장 큰 번호 + 1)
 - DB를 직접 고치지 않는다. 다음 적재 때 엑셀 내용으로 덮어써진다.
+
+## 배포 (AWS EC2 + Docker)
+Spring Boot, Oracle XE와 같은 EC2에서 Docker 컨테이너로 돈다. Spring Boot만 FastAPI를 부른다.
+
+1. PC에서 `pytest`가 통과하는지 확인한다.
+2. ml 소스(`app/`, `requirements.txt`)를 scp로 EC2에 보낸다. (`app/artifacts/`의 점수표, 단어표 포함)
+   - 컨테이너 안에 `data/csv/` 폴더가 있어야 한다. 상품 갱신 때 외부 API 원본을 여기에 저장하는데, 코드가 폴더를 만들지 않는다.
+3. EC2에서 `docker build`로 이미지를 만들고 컨테이너를 실행한다. (이미지 저장소는 쓰지 않음)
+4. 환경변수는 컨테이너에 넣는다. 이름은 위 "환경 변수" 표와 같다.
+   - `FASTAPI_TOKEN`: Spring Boot 컨테이너와 같은 값
+   - `DB_URL`: EC2 안 Oracle XE 컨테이너
+5. Spring Boot 컨테이너의 `FASTAPI_BASE_URL`이 이 컨테이너를 가리키는지 확인한다.
 
 ## 테스트
 ```bash
