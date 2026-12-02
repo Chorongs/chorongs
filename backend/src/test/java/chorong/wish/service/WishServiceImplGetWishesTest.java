@@ -47,6 +47,8 @@ class WishServiceImplGetWishesTest {
 
     private static final Long MEMBER_ID = 1L;
     private static final LocalDateTime NEWEST = LocalDateTime.of(2026, 11, 19, 12, 0, 0);
+    // 20건씩이면 앞 쪽들의 줄 수 (page - 1) * 20이 int 범위 안인 가장 큰 쪽
+    private static final int LAST_ALLOWED_PAGE = Integer.MAX_VALUE / 20 + 1;
 
     @Mock
     private WishRepository wishRepository;
@@ -270,6 +272,42 @@ class WishServiceImplGetWishesTest {
 
         // Then
         verifyNoInteractions(wishRepository);
+    }
+
+    // ---------- 아주 큰 쪽 번호 (앞 쪽들의 줄 수가 int 범위를 넘음) ----------
+
+    @Test
+    @DisplayName("앞 쪽들의 줄 수가 int를 넘는 큰 쪽 번호면 INVALID_INPUT(400)")
+    void getWishesPageOverflow() {
+        // When, Then
+        assertThatThrownBy(() -> wishService.getWishes(MEMBER_ID, LAST_ALLOWED_PAGE + 1, 20))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+    }
+
+    @Test
+    @DisplayName("큰 쪽 번호면 찜 목록을 조회하지 않는다")
+    void getWishesPageOverflowDoesNotQuery() {
+        // When
+        assertThatThrownBy(() -> wishService.getWishes(MEMBER_ID, LAST_ALLOWED_PAGE + 1, 20))
+                .isInstanceOf(BusinessException.class);
+
+        // Then
+        verifyNoInteractions(wishRepository);
+    }
+
+    @Test
+    @DisplayName("앞 쪽들의 줄 수가 int 안인 가장 큰 쪽은 찜 목록을 조회한다 (그 뒤 찜 개수를 벗어나 400)")
+    void getWishesLastAllowedPageQueries() {
+        // Given
+        givenWishes(25);
+
+        // When
+        assertThatThrownBy(() -> wishService.getWishes(MEMBER_ID, LAST_ALLOWED_PAGE, 20))
+                .isInstanceOf(BusinessException.class);
+
+        // Then
+        verify(wishRepository).findByMemberIdOrderByWishIdDesc(MEMBER_ID);
     }
 
     // ---------- 상품 (판매 종료, 숨김은 남김 / 없으면 건너뜀) ----------

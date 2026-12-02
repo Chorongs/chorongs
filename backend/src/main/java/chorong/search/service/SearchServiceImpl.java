@@ -21,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import chorong.common.dto.PageInfo;
 import chorong.common.exception.BusinessException;
 import chorong.common.exception.ErrorCode;
 import chorong.common.util.MemoryCache;
@@ -149,6 +150,7 @@ public class SearchServiceImpl implements SearchService {
 				|| size > MAX_SIZE) {
 			throw new BusinessException(ErrorCode.INVALID_INPUT);
 		}
+		PageInfo.checkPage(page, size);
 		// 금리 기관 문의 탭에는 금리 낮은 순이 없음 (기본 순으로)
 		if (RT_MEMO.equals(rt) && SORT_RATE.equals(sort)) {
 			sort = SORT_BASE;
