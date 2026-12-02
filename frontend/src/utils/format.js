@@ -14,15 +14,17 @@ export function formatNumber(value) {
   return number.toLocaleString('ko-KR')
 }
 
-// 원 단위 금액을 읽기 쉽게 억, 만, 원으로 끊어 씀 (입력칸 아래 표시용): 12345678 → '1,234만 5,678원', 120000000 → '1억 2,000만원', 5000 → '5,000원'
+// 원 단위 금액을 읽기 쉽게 조, 억, 만, 원으로 끊어 씀 (입력칸, 금액 아래 표시용): 12345678 → '1,234만 5,678원', 120000000 → '1억 2,000만원', 5000 → '5,000원'
 export function formatWonReadable(value) {
   const number = toNumber(value)
   if (number === null) return EMPTY
 
-  const eok = Math.floor(number / 100000000)
+  const jo = Math.floor(number / 1000000000000)
+  const eok = Math.floor((number % 1000000000000) / 100000000)
   const man = Math.floor((number % 100000000) / 10000)
   const rest = number % 10000
   const parts = []
+  if (jo > 0) parts.push(`${formatNumber(jo)}조`)
   if (eok > 0) parts.push(`${formatNumber(eok)}억`)
   if (man > 0) parts.push(`${formatNumber(man)}만`)
   if (rest > 0 || parts.length === 0) parts.push(formatNumber(rest))
@@ -47,6 +49,13 @@ export function formatMoney(value, unit = '만원') {
     return rest === 0 ? `${formatNumber(eok)}억원` : `${formatNumber(eok)}억 ${formatNumber(rest)}만원`
   }
   return `${formatNumber(number)}만원`
+}
+
+// 금액칸 최대를 넘기려 할 때 경고 글 (UI-09 isCapped). unit은 칸 단위 '원' 또는 '만원'
+// 9999990000, '원' → '99억 9,999만원까지만 입력할 수 있어요' / 100000, '만원' → '10억원(100,000만원)까지만 입력할 수 있어요'
+export function formatCapMessage(max, unit) {
+  const amountText = unit === '만원' ? `${formatMoney(max)}(${formatNumber(max)}만원)` : formatMoney(max, '원')
+  return `${amountText}까지만 입력할 수 있어요`
 }
 
 // 금리 숫자 (연 %): 소수 둘째 자리로 맞춤. 5.5 → '5.50', 2 → '2.00' (% 기호는 붙이지 않음)
@@ -109,16 +118,38 @@ export function formatDateTime(value) {
   return time === EMPTY ? date : `${date} ${time}`
 }
 
+// 서버 시각 글 'yyyy-MM-dd HH:mm' → ms (관리자 갱신 시각, 로그인 끝나는 시각). 글이 아니거나 읽을 수 없으면 NaN
+// 시각까지 있는 값만 씀 (날짜만 있는 'yyyy-MM-dd'는 브라우저가 UTC 자정으로 읽어 9시간 어긋남)
+export function parseDateTime(value) {
+  if (typeof value !== 'string') return Number.NaN
+  return new Date(value.replace(' ', 'T')).getTime()
+}
+
+// 몇 시간 뒤 날짜와 시각: ('2026-11-19 14:32', 24) → '2026.11.20 14:32' (갱신 결과를 반영할 수 있는 마지막 시각, AD-04, AD-05)
+export function formatDeadline(value, hours) {
+  const time = parseDateTime(value)
+  if (Number.isNaN(time)) return EMPTY
+  const date = new Date(time)
+  date.setHours(date.getHours() + hours)
+  const pad = (number) => String(number).padStart(2, '0')
+  return formatDateTime(
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`,
+  )
+}
+
 // 코드 → 화면 글: 이름 표(labels)에서 찾고, 표에 없는 코드는 영어 코드 대신 fallback ('기타'), 값이 없으면 '-'
 export function labelOf(labels, code, fallback = '기타') {
   if (code === null || code === undefined || code === '') return EMPTY
   return labels && Object.hasOwn(labels, code) ? labels[code] : fallback
 }
 
+// 탈퇴해 이름이 지워진 관리자를 가리키는 글 (승인한 사람, 반영 이력과 활동 기록의 누가)
+export const REMOVED_ADMIN_TEXT = '탈퇴한 관리자'
+
 // 관리자를 승인한 사람 글 (AdminResponseDTO approvedBy, approvedByName): 이름 / 번호만 남았으면 '탈퇴한 관리자' / 둘 다 없으면 첫 관리자
 export function approvedByText(admin) {
   if (admin.approvedByName) return admin.approvedByName
-  if (admin.approvedBy !== null && admin.approvedBy !== undefined) return '탈퇴한 관리자'
+  if (admin.approvedBy !== null && admin.approvedBy !== undefined) return REMOVED_ADMIN_TEXT
   return '첫 관리자 자동 승인'
 }
 

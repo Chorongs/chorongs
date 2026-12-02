@@ -19,6 +19,7 @@
 
     - 0, '-', 빈 칸은 빈 값(None) (중도상환수수료 0은 '수수료 없음'이라 예외)
     - 글자 칸은 HTML 문자(&#40; 등)를 되돌리고 앞뒤 공백 제거 (raw_json은 원본 그대로)
+    - 화면 글 칸의 가운데 점(·, ㆍ)은 단어표 대조가 끝난 뒤 바꿈 (replace_middle_dot)
     - 신협(권역 032000)은 상품명으로 묶고 금리는 조합들의 최저~최고
     - 공시 종료일이 지난 상품은 빼고 적재 (drop_closed)
 
@@ -85,6 +86,10 @@ YMD = re.compile(r"(\d{4})\s*[.\-년]\s*(\d{1,2})\s*[.\-월]\s*(\d{1,2})")  # 20
 YEAR = re.compile(r"(\d{4})\s*[.년]")                                   # 2025년 / 2025.
 MONTH_ONLY = re.compile(r"^\s*(\d{1,2})\s*월")                          # 12월
 
+MIDDLE_DOT = "[·ㆍ]"     # 가운데 점 (원문에 두 글자가 섞여 있음)
+# 가운데 점을 바꾸는 화면 글 칸 (원문 raw_json, 상품 열쇠 source_code는 그대로)
+DISPLAY_TEXT_FIELDS = ("product_name", "company_name", "note", "income_note", "extra_cond", "target_detail")
+
 
 # ---------- 값 하나 정제 ----------
 
@@ -97,6 +102,13 @@ def to_text(value):
     if text in ("", "-"):
         return None
     return text
+
+
+def replace_middle_dot(text):
+    """가운데 점: 줄 앞 글머리표는 '- ', 앞이나 뒤를 띄어 쓴 점은 ', ', 붙여 쓴 점은 '/'"""
+    text = re.sub(rf"(?m)^([ \t]*){MIDDLE_DOT}[ \t]*", r"\1- ", text)
+    text = re.sub(rf"[ \t]*{MIDDLE_DOT}[ \t]+|[ \t]+{MIDDLE_DOT}", ", ", text)
+    return re.sub(MIDDLE_DOT, "/", text)
 
 
 def to_rate(value):
@@ -300,9 +312,9 @@ def fss_rates(loan_type, options):
     """
         금감원 상품 1개의 금리 옵션 행 → (rate_min, rate_max, rates)
 
-        - CREDIT: 대출금리(A) 행의 crdt_grad_* → 신용 구간, 상품 최저·최고는 구간 공시 값에서
-        - BIZ: val1_grad_1~8 → 신용 구간, 상품 최저·최고는 lend_rate_min, lend_rate_max
-        - RENT, MORTGAGE: 상환 방식, 금리 방식별 (주담대 아파트·아파트 외는 합침)
+        - CREDIT: 대출금리(A) 행의 crdt_grad_* → 신용 구간, 상품 최저, 최고는 구간 공시 값에서
+        - BIZ: val1_grad_1~8 → 신용 구간, 상품 최저, 최고는 lend_rate_min, lend_rate_max
+        - RENT, MORTGAGE: 상환 방식, 금리 방식별 (주담대 아파트와 아파트 외는 합침)
         - 금리 행이 없으면 금리 칸 비움 (화면 '금리는 기관 문의')
     """
     if options is None or options.empty:
@@ -757,7 +769,7 @@ def fss_features(row, loan_type, options):
     """
         금감원 기본 행 1개 → 3단계 칸
 
-        - policy_yn: 사업자만 상품구분 칸으로, 신용·전세·주담대는 원본에 칸 없음 → None
+        - policy_yn: 사업자만 상품구분 칸으로, 신용, 전세, 주담대는 원본에 칸 없음 → None
         - extra_cond: 원본에 세대 조건 칸 없음 → None
     """
     return {
@@ -923,7 +935,7 @@ def amount_chips(limit_amount, text=None, loan_kinds="", limit_range=None):
 
 
 def fss_amount(loan_type, row, limit_amount):
-    """금감원 필요 금액 칩: 개인신용은 상품 종류로 (심사 후 결정), 전세·주담대는 loan_lmt, 사업자는 구간 + 세부 글"""
+    """금감원 필요 금액 칩: 개인신용은 상품 종류로 (심사 후 결정), 전세, 주담대는 loan_lmt, 사업자는 구간 + 세부 글"""
     fixed = WORDS["AMOUNT"]["fss_loan_types"].get(loan_type)
     if fixed is not None:
         return list(fixed)
@@ -958,7 +970,7 @@ def repay_chips(text):
 
 
 def fss_repay(loan_type, row, options):
-    """금감원 상환 방법 칩: 사업자는 rpay_type 글, 전세·주담대는 옵션 코드(S 만기일시, D 분할상환), 개인신용은 칸 없음 → 결측"""
+    """금감원 상환 방법 칩: 사업자는 rpay_type 글, 전세, 주담대는 옵션 코드(S 만기일시, D 분할상환), 개인신용은 칸 없음 → 결측"""
     if loan_type == "BIZ":
         return repay_chips(row["rpay_type"])
     if loan_type == "CREDIT" or options is None or options.empty:
@@ -997,7 +1009,7 @@ def kinfa_credit(row, credit_min, credit_max):
 def fss_credit(loan_type, rates):
     """
         금감원 신용점수 구간 칩: 공시된 신용 구간 금리가 있는 구간만 (추정 칸 제외)
-        구간 공시가 없으면 개인신용은 결측, 전세·주담대·사업자(신협 포함)는 심사 후 결정
+        구간 공시가 없으면 개인신용은 결측, 전세, 주담대, 사업자(신협 포함)는 심사 후 결정
     """
     words = WORDS["CREDIT"]
     keys = {r["rate_key"] for r in rates if r["rate_kind"] == "CREDIT" and r["rate_source"] == "DISCLOSED"}
@@ -1161,8 +1173,10 @@ def clean_products(tables, sources, collected_on, today, bank_names=None):
         수집한 출처의 원본 → 정제, 판매 종료 제외, 검증까지 끝난 상품 목록 (EXT-01, EXT-02)
 
         - sources: 수집에 성공한 출처 ('KINFA', 'FSS'). 없는 출처는 정제하지 않음
+        - today: 이 날 전에 공시가 끝난 상품을 뺌 (date.min이면 빼지 않음: 갱신 비교 imports.py가 다 받아 둔 뒤 나눔)
         - 서민 취급기관 은행 대조는 같이 받은 금감원 은행 이름으로. 금감원 수집이 빠진 불러오기는
           bank_names에 DB의 금감원 은행 이름을 넘김 (imports.py, 없으면 빈 목록이라 은행이 '기타'가 됨)
+        - 화면 글 칸의 가운데 점은 마지막에 바꿈 (단어표 대조, 신협 묶기는 원문 글로 함)
     """
     products = []
     if "KINFA" in sources:
@@ -1174,6 +1188,9 @@ def clean_products(tables, sources, collected_on, today, bank_names=None):
 
     products = drop_closed(products, today)
     for product in products:
+        for field in DISPLAY_TEXT_FIELDS:
+            if product.get(field):
+                product[field] = replace_middle_dot(product[field])
         product["check_reasons"] = product["check_reasons"] + check_product(product)
     return products
 

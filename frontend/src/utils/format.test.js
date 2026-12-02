@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   approvedByText,
   formatBirthInput,
+  formatCapMessage,
   formatDate,
   formatDateTime,
+  formatDeadline,
   formatMoney,
   formatNumber,
   getPageRanges,
@@ -16,6 +18,7 @@ import {
   formatTime,
   formatWonReadable,
   labelOf,
+  parseDateTime,
 } from './format'
 
 describe('formatNumber', () => {
@@ -91,6 +94,26 @@ describe('formatMoney', () => {
     const result = formatMoney(value)
     // Then
     expect(result).toBe('-')
+  })
+})
+
+describe('formatCapMessage', () => {
+  it('원 단위 칸은 억, 만원으로 읽기 쉽게 쓴다', () => {
+    // Given
+    const max = 9999990000
+    // When
+    const result = formatCapMessage(max, '원')
+    // Then
+    expect(result).toBe('99억 9,999만원까지만 입력할 수 있어요')
+  })
+
+  it('만원 단위 칸은 칸에 넣는 숫자를 괄호로 같이 쓴다', () => {
+    // Given
+    const max = 100000
+    // When
+    const result = formatCapMessage(max, '만원')
+    // Then
+    expect(result).toBe('10억원(100,000만원)까지만 입력할 수 있어요')
   })
 })
 
@@ -455,6 +478,91 @@ describe('formatWonReadable', () => {
     const value = ''
     // When
     const text = formatWonReadable(value)
+    // Then
+    expect(text).toBe('-')
+  })
+
+  it('1억 미만도 만과 원으로 끊어 쓴다', () => {
+    // Given
+    const value = 455000
+    // When
+    const text = formatWonReadable(value)
+    // Then
+    expect(text).toBe('45만 5,000원')
+  })
+
+  it('만 자리가 천의 배수여도 줄이지 않고 쉼표로 쓴다', () => {
+    // Given
+    const value = 1030000000
+    // When
+    const text = formatWonReadable(value)
+    // Then
+    expect(text).toBe('10억 3,000만원')
+  })
+
+  it('조, 억, 만을 띄어 쓴다', () => {
+    // Given
+    const value = 9004049990000
+    // When
+    const text = formatWonReadable(value)
+    // Then
+    expect(text).toBe('9조 40억 4,999만원')
+  })
+})
+
+describe('parseDateTime', () => {
+  it('서버 시각 글을 그 시각의 밀리초로 읽는다', () => {
+    // Given
+    const value = '2026-11-30 14:20'
+    // When
+    const time = parseDateTime(value)
+    // Then
+    expect(time).toBe(new Date(2026, 10, 30, 14, 20).getTime())
+  })
+
+  it('글이 아니면 NaN이다', () => {
+    // Given
+    const value = null
+    // When
+    const time = parseDateTime(value)
+    // Then
+    expect(time).toBeNaN()
+  })
+
+  it('날짜로 읽을 수 없는 글이면 NaN이다', () => {
+    // Given
+    const value = 'abc'
+    // When
+    const time = parseDateTime(value)
+    // Then
+    expect(time).toBeNaN()
+  })
+})
+
+describe('formatDeadline', () => {
+  it('정한 시간 뒤의 날짜와 시각이다', () => {
+    // Given
+    const value = '2026-11-30 14:20'
+    // When
+    const text = formatDeadline(value, 24)
+    // Then
+    expect(text).toBe('2026.12.01 14:20')
+  })
+
+  it('시각이 없으면 하이픈이다', () => {
+    // Given
+    const value = null
+    // When
+    const text = formatDeadline(value, 24)
+    // Then
+    expect(text).toBe('-')
+  })
+
+  it('날짜로 읽을 수 없는 글이면 하이픈이다', () => {
+    // Given
+    const value = 'abc'
+    // When
+    const text = formatDeadline(value, 24)
     // Then
     expect(text).toBe('-')
   })

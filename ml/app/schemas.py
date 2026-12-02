@@ -1,6 +1,6 @@
 """요청/응답 스키마 (EXT-05, Spring common/dto의 FastApi*DTO와 칸 이름을 맞춤)"""
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -27,7 +27,7 @@ class SourceResult(BaseModel):
 
 
 class ImportItem(BaseModel):
-    """바뀐 상품 1개 (import_item 행). 반영할 값(after_data)은 화면에 안 보내고 DB에만 둠"""
+    """바뀐 상품 1개 (import_item 행). 반영할 값(after_data)은 목록에는 안 보내고 항목 미리 보기(ImportItemDetailResponse)에서만 보냄"""
     item_id: int
     diff_type: Literal["NEW", "CHANGE", "REMOVE", "REOPEN", "CHECK"]
     product_id: int | None      # 지금 상품 번호 (신규는 None)
@@ -42,11 +42,22 @@ class ImportItem(BaseModel):
 class ImportStatusResponse(BaseModel):
     job_id: int
     job_status: Literal["RUNNING", "DONE", "FAILED", "PUBLISHED", "EXPIRED"]
-    base_version: int | None    # 비교할 때의 마지막 반영 이력 번호 (반영 요청에 그대로 보냄)
+    # 비교할 때 상품 내용을 바꾼 마지막 이력 번호, 일부 반영 뒤에는 그 반영 버전 (반영 요청에 그대로 보냄)
+    base_version: int | None
     created_at: datetime | None = None      # 작업 시작 시각
     finished_at: datetime | None = None     # DONE, FAILED가 된 시각 = 반영 대기 테이블 적재 시각 (화면 '마지막 갱신'. RUNNING이면 None)
     source_results: list[SourceResult]
     items: list[ImportItem]
+
+
+class ImportItemDetailResponse(BaseModel):
+    """바뀐 상품 1개 미리 보기 (Spring FastApiImportItemResponseDTO). 상품 칸 + tags + rates + dcls_month, 원문(raw_json)은 뺌"""
+    item_id: int
+    diff_type: Literal["NEW", "CHANGE", "REMOVE", "REOPEN", "CHECK"]
+    product_id: int | None              # 지금 상품 번호 (신규는 None)
+    changed_fields: list[str]
+    before: dict[str, Any] | None       # 지금 사이트 값 (신규는 None)
+    after: dict[str, Any] | None        # 반영할 값 (판매 종료는 None)
 
 
 # ---------- 반영, 되돌리기 (ADMIN-04, 05, Spring FastApiVersionResponseDTO) ----------

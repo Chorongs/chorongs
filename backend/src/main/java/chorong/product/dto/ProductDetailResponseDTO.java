@@ -60,7 +60,7 @@ public class ProductDetailResponseDTO {
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm")
 	private LocalDateTime baseDate;
 
-	private Boolean reported;				// 내가 신고했는지 (1차는 늘 false)
+	private Boolean reported;				// 내가 신고했는지 (비회원, 숨김 상품은 false)
 
 	@Data
 	@NoArgsConstructor

@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { CALC_LIMITS } from '../../utils/loanMath'
 import Checkbox from '../ui/Checkbox'
 import NumberField from '../ui/NumberField'
 
@@ -94,6 +95,8 @@ function LoanOptions({ form, errors, onChange }) {
               unit="원"
               value={form.prepayAmount}
               onChange={(prepayAmount) => onChange({ prepayAmount })}
+              max={CALC_LIMITS.amountMax}
+              isCapped
               hasComma
               showReadable
               placeholder="예: 3,000,000"

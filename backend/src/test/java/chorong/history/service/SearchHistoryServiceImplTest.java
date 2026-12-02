@@ -46,7 +46,7 @@ class SearchHistoryServiceImplTest {
     private static final Long MEMBER_ID = 1L;
     private static final Long OTHER_MEMBER_ID = 2L;
     private static final Long SEARCH_ID = 100L;
-    private static final String LABEL = "근로자 · 생활비 · 신용";
+    private static final String LABEL = "근로자 / 생활비 / 신용";
     private static final String CONDITION = "{\"job\":\"근로자\"}";
     private static final LocalDateTime NEWEST = LocalDateTime.of(2026, 11, 20, 12, 0, 0);
 

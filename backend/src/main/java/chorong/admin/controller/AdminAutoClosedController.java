@@ -19,7 +19,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /*
- * /api/admin/auto-closed : 자동 내림 목록, 확인, 다시 게시 (ADMIN-10)
+ * /api/admin/auto-closed : 자동 판매 종료 목록, 확인, 다시 게시 (ADMIN-10)
  */
 @RestController
 @RequestMapping("/api/admin/auto-closed")

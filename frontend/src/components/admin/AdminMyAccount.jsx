@@ -5,11 +5,14 @@ import * as adminApi from '../../api/adminApi'
 import { ADMIN_ROLE_LABEL } from '../../constants/options'
 import useAdminStore from '../../store/useAdminStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, InlineError } from '../../styles/common'
-import { approvedByText, formatDateTime, formatTime } from '../../utils/format'
+import { Button, DialogBody, DialogNote, InlineError } from '../../styles/common'
+import { approvedByText, formatDateTime, formatTime, labelOf } from '../../utils/format'
 import ConfirmDialog from '../common/ConfirmDialog'
+import SectionHeader from '../common/SectionHeader'
+import LoadingText from '../ui/LoadingText'
+import { RetryStatus } from './AdminList'
 
-// AD-10 내 계정: 이름, 이메일, 역할, 로그인 끝나는 시각, 승인 일시 · 승인한 사람, 마지막 로그인 (API-47 GET) / [관리자 탈퇴]
+// AD-10 내 계정: 이름, 이메일, 역할, 로그인 끝나는 시각, 승인 일시, 승인한 사람, 마지막 로그인 (API-47 GET) / [관리자 탈퇴]
 // [관리자 탈퇴] → 확인 창 (되돌릴 수 없음, 내 이메일 다시 입력. 다르면 버튼 잠금) → API-47 DELETE → 스토어 guest → /admin/login
 // 마지막 승인권자 → 열 때 정상 승인권자 수를 세어 (API-46 GET) 요청 전에 [관리자 탈퇴] 잠금 + 문구
 //   목록을 못 읽으면 열어 둠, 서버 409 '다른 승인권자를 먼저 지정해 주세요'는 두 번째 방어 / 연타 방지 (E5)
@@ -18,18 +21,6 @@ const Wrap = styled.section`
   display: flex;
   flex-direction: column;
   gap: 20px;
-`
-
-const SecHead = styled.div`
-  h2 {
-    font-size: var(--fs-h4);
-    font-weight: 800;
-  }
-  p {
-    margin-top: 4px;
-    color: var(--cocoa);
-    font-size: var(--fs-md);
-  }
 `
 
 // 내 정보: 연한 바탕 안 이름-값 두 칸
@@ -79,20 +70,6 @@ const Out = styled.div`
   }
 `
 
-// 관리자 목록 안 빈 상태, 안내: 테두리 없는 작은 글씨
-const Status = styled.p`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 36px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--cocoa);
-  font-size: var(--fs-md);
-  text-align: center;
-`
-
 // 마지막 승인권자라 탈퇴를 잠갔을 때 설명 아래 안내 (주의 색)
 const LockNote = styled.strong`
   display: block;
@@ -100,22 +77,6 @@ const LockNote = styled.strong`
   color: var(--warn);
   font-size: var(--fs-sm);
   font-weight: 700;
-`
-
-const DialogBody = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-  color: var(--ink-2);
-  font-size: var(--fs-md);
-`
-
-const Mine = styled.p`
-  padding: 16px 18px;
-  border-radius: var(--r-sm);
-  background: var(--brand-soft);
-  line-height: 1.6;
 `
 
 const Field = styled.label`
@@ -156,7 +117,6 @@ async function checkLastApprover() {
   }
 }
 
-// 승인한 사람: 이름 / 번호만 있으면 탈퇴한 관리자 / 번호도 없으면 첫 관리자
 function AdminMyAccount() {
   const navigate = useNavigate()
   const expiresAt = useAdminStore((state) => state.expiresAt)
@@ -210,7 +170,7 @@ function AdminMyAccount() {
       showToast('관리자에서 탈퇴했어요. 이메일과 이름을 지웠어요')
       navigate('/admin/login', { replace: true })
     } catch (err) {
-      if (err.response?.status !== 401) setError(err.response?.data?.message ?? '탈퇴하지 못했어요. 다시 시도해 주세요')
+      if (err.response?.status !== 401) setError(adminApi.adminErrorText(err, '탈퇴하지 못했어요. 다시 시도해 주세요'))
     } finally {
       setIsRemoving(false)
     }
@@ -218,16 +178,9 @@ function AdminMyAccount() {
 
   let body
   if (result.status === 'loading') {
-    body = <Status role="status">불러오는 중이에요</Status>
+    body = <LoadingText />
   } else if (result.status === 'error' || !me) {
-    body = (
-      <Status>
-        내 계정 정보를 불러오지 못했어요
-        <Button $size="sm" $variant="outline" onClick={reload}>
-          다시 시도
-        </Button>
-      </Status>
-    )
+    body = <RetryStatus text="내 계정 정보를 불러오지 못했어요" onRetry={reload} />
   } else {
     body = (
       <>
@@ -237,13 +190,13 @@ function AdminMyAccount() {
           <dt>이메일</dt>
           <dd>{me.adminEmail ?? '-'}</dd>
           <dt>역할</dt>
-          <dd>{ADMIN_ROLE_LABEL[me.adminRole] ?? me.adminRole ?? '-'}</dd>
+          <dd>{labelOf(ADMIN_ROLE_LABEL, me.adminRole)}</dd>
           <dt>로그인</dt>
           <dd>
             <b>{formatTime(expiresAt)}</b>까지 (2시간 고정, 활동해도 늘어나지 않아요)
           </dd>
           <dt>승인</dt>
-          <dd>{me.approvedAt ? `${formatDateTime(me.approvedAt)} · ${approvedByText(me)}` : '-'}</dd>
+          <dd>{me.approvedAt ? `${formatDateTime(me.approvedAt)}, ${approvedByText(me)}` : '-'}</dd>
           <dt>마지막 로그인</dt>
           <dd>{formatDateTime(me.lastLoginAt)}</dd>
         </Info>
@@ -262,11 +215,8 @@ function AdminMyAccount() {
   }
 
   return (
-    <Wrap aria-labelledby="admin-me-title">
-      <SecHead>
-        <h2 id="admin-me-title">내 계정</h2>
-        <p>내 관리자 정보와 로그인 시간을 확인해요.</p>
-      </SecHead>
+    <Wrap aria-label="내 계정">
+      <SectionHeader title="내 계정" description="내 관리자 정보와 로그인 시간을 확인해요." size="md" />
       {body}
 
       <ConfirmDialog
@@ -277,11 +227,12 @@ function AdminMyAccount() {
         titleSize="lg"
         confirmLabel="탈퇴하기"
         onConfirm={handleRemove}
-        isConfirmDisabled={!isEmailMatched || isRemoving}
+        isConfirmDisabled={!isEmailMatched}
+        isPending={isRemoving}
         width={460}
       >
         <DialogBody>
-          <Mine>되돌릴 수 없어요. 확인을 위해 내 이메일을 다시 입력해 주세요.</Mine>
+          <DialogNote>되돌릴 수 없어요. 확인을 위해 내 이메일을 다시 입력해 주세요.</DialogNote>
           <Field>
             내 이메일
             <input

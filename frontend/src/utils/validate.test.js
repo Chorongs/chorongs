@@ -296,18 +296,18 @@ describe('isValidIncome', () => {
 })
 
 describe('isValidNeed', () => {
-  it('필요 금액 10만원은 통과한다', () => {
+  it('필요 금액 1만원은 통과한다', () => {
     // Given
-    const need = 10
+    const need = 1
     // When
     const result = isValidNeed(need)
     // Then
     expect(result).toBe(true)
   })
 
-  it('필요 금액 9만원은 실패한다', () => {
+  it('필요 금액 0원은 실패한다', () => {
     // Given
-    const need = 9
+    const need = 0
     // When
     const result = isValidNeed(need)
     // Then
@@ -488,9 +488,9 @@ describe('getMoneyError', () => {
     expect(result.field).toBe('purpose')
   })
 
-  it('필요 금액이 10만원 미만이면 need 칸이 걸린다', () => {
+  it('필요 금액이 1만원 미만이면 need 칸이 걸린다', () => {
     // Given
-    const input = { ...validMoney, need: 9 }
+    const input = { ...validMoney, need: 0 }
     // When
     const result = getMoneyError(input)
     // Then

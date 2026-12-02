@@ -66,8 +66,10 @@ function CompareInput({
           onChange={onAmountChange}
           min={1}
           max={maxAmount}
-          capMessage="10억원(100,000만원)까지만 입력할 수 있어요"
+          isCapped
           hasComma
+          // 만원 칸이라 칸 아래 글은 '1억 2,000만원' 모양 (NumberField가 unit으로 형식을 고름)
+          showReadable
           isRequired
           placeholder="예: 2,000"
           error={amountError}

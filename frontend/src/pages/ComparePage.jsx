@@ -12,7 +12,7 @@ import CompareTable from '../components/compare/CompareTable'
 import CompareVerdict from '../components/compare/CompareVerdict'
 import PageHeader from '../components/common/PageHeader'
 import Icon from '../components/ui/Icon'
-import { getTermOptions, MONTHS_DEFAULT } from '../constants/options'
+import { getTermOptions, LOAN_AMOUNT_MAX_MAN, MONTHS_DEFAULT } from '../constants/options'
 import useAuthStore from '../store/useAuthStore'
 import useCompareStore, { getPurposes, hasSamePurpose } from '../store/useCompareStore'
 import { useRecommendStore } from '../store/useRecommendStore'
@@ -41,8 +41,6 @@ import requireLogin from '../utils/requireLogin'
 // 처음 넣을 금액, 기간은 상품을 받은 뒤 정함 (utils/loanMath.js getCompareDefaults): 금액은 맞춤 추천 입력값 → 없으면 1,000만원(한도가 더 작으면 한도), 기간은 맞춤 추천 입력값 → 없으면 두 상품이 모두 되는 최대 기간
 // 두 상품이 다 담기기 전에 금액 칸에 보이는 값: 맞춤 추천에서 입력한 필요 금액 → 없으면 1,000만원
 // 금액을 직접 바꾸면(useCompareStore userAmount) 비교하는 동안 그 값을 그대로 둠: 상품을 바꾸러 갔다 와도, 한도를 넘어도 자동으로 안 바꿈
-const MAX_AMOUNT_MAN = 100000
-
 // 처음 넣은 금액, 기간의 근거 글 (사용자가 값을 바꾸면 사라짐)
 // 상환 방식 글 (코드 → 글, '~로' 붙은 글)
 const METHOD_LABEL = Object.fromEntries(REPAY_METHODS.map((item) => [item.code, item.label]))
@@ -277,12 +275,12 @@ function ComparePage() {
   }, [isHiddenB])
 
   // 입력 검사 (E2)
-  const isAmountValid = isNumberInRange(amount, 1, MAX_AMOUNT_MAN)
+  const isAmountValid = isNumberInRange(amount, 1, LOAN_AMOUNT_MAX_MAN)
   const termOptions = getTermOptions(getSharedPurposes([productA, productB]))
   const isMonthsValid = termOptions.includes(months)
   let amountError = ''
   if (amount === '' || amount === null) amountError = '빌릴 금액을 입력해 주세요'
-  else if (!isAmountValid) amountError = `금액은 1만원 이상 ${MAX_AMOUNT_MAN.toLocaleString('ko-KR')}만원 이하로 입력해 주세요`
+  else if (!isAmountValid) amountError = `금액은 1만원 이상 ${LOAN_AMOUNT_MAX_MAN.toLocaleString('ko-KR')}만원 이하로 입력해 주세요`
   const monthsError = isMonthsValid ? '' : '상환 기간을 골라 주세요'
 
   const isComparable = isOpen(productA) && isOpen(productB)
@@ -446,7 +444,7 @@ function ComparePage() {
       <PageHeader crumbs={['대출 비교']} title="대출 비교" />
       <CompareInput
         amount={amount}
-        maxAmount={MAX_AMOUNT_MAN}
+        maxAmount={LOAN_AMOUNT_MAX_MAN}
         months={months}
         method={chosenMethod}
         termOptions={termOptions}
@@ -457,7 +455,7 @@ function ComparePage() {
         onMonthsChange={handleMonthsChange}
         onMethodChange={handleMethodChange}
       />
-      <Desc>자금 용도와 상환 방식이 겹치는 두 상품을 항목마다 비교해요. 추천·찜한 상품은 바로 골라 넣을 수 있어요.</Desc>
+      <Desc>자금 용도와 상환 방식이 겹치는 두 상품을 항목마다 비교해요. 추천/찜한 상품은 바로 골라 넣을 수 있어요.</Desc>
       {isComparable && (
         <CalcRow>
           <CalcNote>

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,6 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 import chorong.admin.dto.AutoClosedHandleRequestDTO;
 import chorong.admin.entity.ActionType;
@@ -33,7 +35,7 @@ import chorong.product.entity.ProductStatus;
 import chorong.product.repository.LoanProductRepository;
 
 /*
- * 자동 내림 (BAT-02), 확인, 다시 게시 (ADMIN-10)
+ * 자동 판매 종료 (BAT-02), 확인, 다시 게시 (ADMIN-10)
  * 변경 기록 before_data는 FastAPI 되돌리기가 읽는 형식 그대로인지 확인
  */
 class AdminAutoClosedServiceImplTest {
@@ -68,7 +70,7 @@ class AdminAutoClosedServiceImplTest {
 	}
 
 	@Test
-	void 처리할_수_없으면_409_문구는_다른_작업이_먼저_됨() {
+	void 처리할_수_없으면_409_문구는_다른_관리자가_먼저_처리했어요() {
 		// Given: 확인 전 기록이 없음 (이미 처리함)
 		when(snapshotRepository.findUncheckedByProductIds(eq(ActionType.AUTO_CLOSE), anyList())).thenReturn(List.of());
 
@@ -77,7 +79,7 @@ class AdminAutoClosedServiceImplTest {
 				() -> service.handleAutoClosed(9L, new AutoClosedHandleRequestDTO(List.of(1L), CheckResult.KEEP)));
 
 		// Then
-		assertEquals(AdminAutoClosedServiceImpl.MSG_ALREADY_DONE, e.getMessage());
+		assertEquals(AdminAutoClosedServiceImpl.MSG_CHECKED_BY_OTHER, e.getMessage());
 	}
 
 	@Test
@@ -110,7 +112,7 @@ class AdminAutoClosedServiceImplTest {
 	}
 
 	@Test
-	void 내릴_상품이_0건이면_이력_없음() {
+	void 판매_종료할_상품이_0건이면_이력_없음() {
 		// Given
 		when(loanProductRepository.findByProductStatusAndDiscloseEndBefore(eq(ProductStatus.ON), any()))
 				.thenReturn(List.of());
@@ -123,7 +125,7 @@ class AdminAutoClosedServiceImplTest {
 	}
 
 	@Test
-	void 자동_내림_변경_기록은_바뀌기_전_상태만() {
+	void 자동_판매_종료_변경_기록은_바뀌기_전_상태만() {
 		// Given
 		LoanProduct product = mock(LoanProduct.class);
 		when(product.getProductId()).thenReturn(1L);
@@ -138,6 +140,40 @@ class AdminAutoClosedServiceImplTest {
 		ArgumentCaptor<ProductSnapshot> saved = ArgumentCaptor.forClass(ProductSnapshot.class);
 		verify(snapshotRepository).save(saved.capture());
 		assertEquals("{\"product_status\":\"ON\"}", saved.getValue().getBeforeData());
+	}
+
+	@Test
+	void 자동_판매_종료는_일괄_잠금_뒤에_상품을_읽는다() {
+		// Given
+		when(loanProductRepository.findByProductStatusAndDiscloseEndBefore(eq(ProductStatus.ON), any()))
+				.thenReturn(List.of());
+
+		// When
+		service.closeExpiredProducts();
+
+		// Then: 반영, 되돌리기와 한 번에 하나씩
+		InOrder order = inOrder(historyRepository, loanProductRepository);
+		order.verify(historyRepository).lockImportJobs();
+		order.verify(loanProductRepository).findByProductStatusAndDiscloseEndBefore(eq(ProductStatus.ON), any());
+	}
+
+	@Test
+	void 다시_게시는_확인_기록을_쓰기_전에_일괄_잠금부터() {
+		// Given
+		when(snapshotRepository.findUncheckedByProductIds(eq(ActionType.AUTO_CLOSE), anyList()))
+				.thenReturn(List.of(unchecked(1L)));
+		when(snapshotRepository.checkUnchecked(anyList(), eq(CheckResult.REOPEN), eq(9L), any())).thenReturn(1);
+		LoanProduct product = mock(LoanProduct.class);
+		when(product.getProductStatus()).thenReturn(ProductStatus.CLOSED);
+		when(loanProductRepository.findAllById(List.of(1L))).thenReturn(List.of(product));
+
+		// When
+		service.handleAutoClosed(9L, new AutoClosedHandleRequestDTO(List.of(1L), CheckResult.REOPEN));
+
+		// Then: 반영, 되돌리기와 한 번에 하나씩
+		InOrder order = inOrder(historyRepository, snapshotRepository);
+		order.verify(historyRepository).lockImportJobs();
+		order.verify(snapshotRepository).checkUnchecked(anyList(), eq(CheckResult.REOPEN), eq(9L), any());
 	}
 
 	@Test

@@ -215,7 +215,7 @@ COMMENT ON COLUMN loan_product.raw_json         IS '원본 행 그대로(JSON). 
 COMMENT ON COLUMN loan_product.view_count       IS '기본 0. 상세를 열 때마다 +1 (인기순 랭킹). 회원 탈퇴 뒤에도 남음';
 COMMENT ON COLUMN loan_product.base_date        IS '공시 기준 시점. 화면에 표시';
 COMMENT ON COLUMN loan_product.disclose_start   IS '공시 시작일. 없으면 NULL';
-COMMENT ON COLUMN loan_product.disclose_end     IS '공시 종료일. 지나면 매일 자동 내림(CLOSED) 대상. 없으면 NULL';
+COMMENT ON COLUMN loan_product.disclose_end     IS '공시 종료일. 지나면 매일 자동 판매 종료(CLOSED) 대상. 없으면 NULL';
 COMMENT ON COLUMN loan_product.product_status   IS 'ON 게시 / CLOSED 판매 종료 / HIDDEN 숨김. 기본 ON. 관리자(숨김·내림), 신고(자동 숨김), MY(''판매 종료'' 표시)에 사용. ON이 아니면 목록·검색에서 제외';
 
 CREATE TABLE tag (
@@ -376,7 +376,7 @@ COMMENT ON TABLE  search_history IS '최근 검색 (회원당 최근 10개)';
 COMMENT ON COLUMN search_history.search_id        IS '자동 증가(IDENTITY)';
 COMMENT ON COLUMN search_history.member_id        IS '누가 검색했는지';
 COMMENT ON COLUMN search_history.search_type      IS 'FILTER 필터 검색 / 간편 검색. 추천 입력은 저장하지 않아요';
-COMMENT ON COLUMN search_history.search_label     IS '화면에 보이는 문구. 예: 근로자 · 생활비 · 신용. 같은 문구면 시각만 갱신 (member_id와 함께 unique)';
+COMMENT ON COLUMN search_history.search_label     IS '화면에 보이는 문구. 예: 근로자 / 생활비 / 신용. 같은 문구면 시각만 갱신 (member_id와 함께 unique)';
 COMMENT ON COLUMN search_history.search_condition IS '다시 검색할 때 쓰는 조건을 JSON으로 통째로 저장';
 COMMENT ON COLUMN search_history.searched_at      IS '검색일시 (SYSDATE). 회원당 최근 10개 유지, 넘으면 오래된 것 삭제';
 
@@ -726,7 +726,7 @@ COMMENT ON COLUMN loan_report.report_id     IS '자동 증가(IDENTITY)';
 COMMENT ON COLUMN loan_report.product_id    IS '어떤 상품을 신고했는지';
 COMMENT ON COLUMN loan_report.member_id IS '신고한 회원 (관리자 확인용, 악용 제재·문의 대응). 탈퇴해도 member 행이 남아 "탈퇴한 회원"으로 표시됨. 일반 이용자에게는 노출 금지';
 COMMENT ON COLUMN loan_report.report_key    IS '소셜 계정 키(login_type:social_id)의 HMAC-SHA256 16진수 64자. 탈퇴 시 member의 login_type·social_id가 비워지고 member_id가 바뀌어도 재가입 후 같은 상품 재신고를 막기 위함. unique(report_key, product_id)';
-COMMENT ON COLUMN loan_report.report_type   IS 'RATE_ERROR 금리 오류 / LIMIT_ERROR 한도 오류 / DISCONTINUED 판매 중단 / CONDITION 조건 불일치 / ILLEGAL_AD 불법·과장 광고 / ETC 기타';
+COMMENT ON COLUMN loan_report.report_type   IS 'RATE_ERROR 금리 오류 / LIMIT_ERROR 한도 오류 / DISCONTINUED 판매 종료 / CONDITION 조건 불일치 / ILLEGAL_AD 불법·과장 광고 / ETC 기타';
 COMMENT ON COLUMN loan_report.content       IS '신고 내용. 기타(ETC)만 필수, 나머지는 NULL 가능. 앱에서 100자 제한, 칸 크기는 1000자 그대로';
 COMMENT ON COLUMN loan_report.report_status IS 'RECEIVED 접수 / DONE 완료. 기본 RECEIVED';
 COMMENT ON COLUMN loan_report.report_result IS '처리 결과. OK 문제 없음 / FIX 정보 수정 / CLOSE 판매 종료. 완료(DONE)일 때 필수';
@@ -765,10 +765,10 @@ CREATE TABLE product_update_history (
                                         CONSTRAINT fk_puh_target             FOREIGN KEY (target_history_id) REFERENCES product_update_history (history_id)
 );
 
-COMMENT ON TABLE  product_update_history IS '상품 데이터 반영 이력 (첫 적재 / 불러오기 반영 / 자동 내림 / 숨김 / 다시 보이기 / 되돌리기)';
+COMMENT ON TABLE  product_update_history IS '상품 데이터 반영 이력 (첫 적재 / 불러오기 반영 / 자동 판매 종료 / 숨김 / 다시 보이기 / 되돌리기)';
 COMMENT ON COLUMN product_update_history.history_id        IS '자동 증가(IDENTITY). 이 번호가 곧 상품 데이터 버전';
-COMMENT ON COLUMN product_update_history.admin_id          IS '누가 반영했는지 (admin.admin_id). 매일 자동 내림처럼 사람이 안 한 작업은 NULL';
-COMMENT ON COLUMN product_update_history.action_type       IS 'INIT 첫 적재 / PUBLISH 불러오기 반영 / AUTO_CLOSE 자동 내림 / HIDE 숨김 / SHOW 다시 보이기 / ROLLBACK 되돌리기. 기본 PUBLISH';
+COMMENT ON COLUMN product_update_history.admin_id          IS '누가 반영했는지 (admin.admin_id). 매일 자동 판매 종료처럼 사람이 안 한 작업은 NULL';
+COMMENT ON COLUMN product_update_history.action_type       IS 'INIT 첫 적재 / PUBLISH 불러오기 반영 / AUTO_CLOSE 자동 판매 종료 / HIDE 숨김 / SHOW 다시 보이기 / ROLLBACK 되돌리기. 기본 PUBLISH';
 COMMENT ON COLUMN product_update_history.target_history_id IS 'ROLLBACK일 때 어느 이력 시점으로 되돌렸는지. 그 외 동작은 반드시 NULL';
 COMMENT ON COLUMN product_update_history.source            IS 'KINFA, FSS 또는 KINFA,FSS. HIDE·SHOW·ROLLBACK·AUTO_CLOSE는 출처가 없어 NULL';
 COMMENT ON COLUMN product_update_history.added_count       IS '추가 건수. 기본 0';
@@ -802,13 +802,13 @@ CREATE TABLE product_snapshot (
                                   CONSTRAINT fk_snapshot_checker FOREIGN KEY (checked_by) REFERENCES admin (admin_id)
 );
 
-COMMENT ON TABLE  product_snapshot IS '되돌리기용 변경 전 내용 (반영 때 바뀐 상품의 반영 전 모습). 자동 내림 상품 확인 목록에도 사용';
+COMMENT ON TABLE  product_snapshot IS '되돌리기용 변경 전 내용 (반영 때 바뀐 상품의 반영 전 모습). 자동 판매 종료 상품 확인 목록에도 사용';
 COMMENT ON COLUMN product_snapshot.snapshot_id  IS '자동 증가(IDENTITY)';
 COMMENT ON COLUMN product_snapshot.history_id   IS '어느 반영 이력에서 바뀌었는지';
 COMMENT ON COLUMN product_snapshot.product_id   IS '바뀐 상품. unique(history_id, product_id)';
 COMMENT ON COLUMN product_snapshot.change_type  IS 'ADD 새로 추가 / CHANGE 값 변경 / REMOVE 판매 종료 처리 / HIDE 숨김 / SHOW 다시 보이기 (숨김·다시 보이기도 되돌릴 수 있어야 함)';
 COMMENT ON COLUMN product_snapshot.before_data IS '반영 전 상품 행(loan_product) + 그 상품의 태그(tag_type, tag_value 값으로 저장, tag_id 아님) + product_rate 를 JSON으로 통째로 저장. ADD는 비어 있어도 됨 (되돌릴 땐 product_status를 CLOSED로). 되돌릴 때 태그는 값으로 tag를 찾고 없으면 새로 만든 뒤 product_tag를 다시 연결. 주의: tag의 칩 이름(tag_value)을 바꿀 때는 옛 before_data 안의 같은 값도 같이 바꿀 것 (안 바꾸면 되돌릴 때 옛 이름 tag가 다시 생겨 칩으로 보임)';
-COMMENT ON COLUMN product_snapshot.check_result IS 'KEEP 확인함(내림 유지) / REOPEN 다시 게시. NULL이면 확인 전 (자동 내림 상품 확인 목록)';
+COMMENT ON COLUMN product_snapshot.check_result IS 'KEEP 확인함(판매 종료 유지) / REOPEN 다시 게시. NULL이면 확인 전 (자동 판매 종료 상품 확인 목록)';
 COMMENT ON COLUMN product_snapshot.checked_by   IS '확인한 관리자 (admin.admin_id)';
 COMMENT ON COLUMN product_snapshot.checked_at   IS '확인일시';
 -- ============================================================
@@ -982,7 +982,7 @@ CREATE INDEX idx_import_item_job ON import_item (job_id);
 COMMENT ON TABLE  import_item IS '불러오기로 바뀐 상품 (바뀐 상품 1개 = 1행). 관리자가 화면에서 골라 반영. 새 불러오기를 시작할 때 이전 작업의 행을 FastAPI가 삭제 (import_job 행은 남김). job_id FK에 ON DELETE 옵션 없음 (import_job 행은 지우지 않으므로)';
 COMMENT ON COLUMN import_item.item_id        IS '자동 증가(IDENTITY). 항목 번호 (화면에서 고르는 번호)';
 COMMENT ON COLUMN import_item.job_id         IS '어느 불러오기 작업의 항목인지 (import_job.job_id). idx_import_item_job 사용';
-COMMENT ON COLUMN import_item.diff_type      IS 'NEW 신규 / CHANGE 변경 / REMOVE 판매 중단 / REOPEN 다시 게시 / CHECK 확인 필요';
+COMMENT ON COLUMN import_item.diff_type      IS 'NEW 신규 / CHANGE 변경 / REMOVE 판매 종료 / REOPEN 다시 게시 / CHECK 확인 필요';
 COMMENT ON COLUMN import_item.product_id     IS '지금 상품 번호 (loan_product.product_id). 신규(NEW)는 NULL';
 COMMENT ON COLUMN import_item.source         IS 'KINFA / FSS (loan_product.source와 같음)';
 COMMENT ON COLUMN import_item.product_name   IS '화면 표시용 상품명 (loan_product.product_name과 같은 길이). 확인 필요의 ''상품명 없음''은 NULL';

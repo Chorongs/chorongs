@@ -254,7 +254,7 @@ class ProductDetailResponseDTOTest {
 	}
 
 	@Test
-	void 신고_여부는_1차에서_늘_false() {
+	void 신고_여부는_DTO로_바꿀_때는_false() {
 		// Given
 		LoanProduct product = product(Source.FSS, LoanType.CREDIT, FSS_CODE, ProductStatus.ON);
 

@@ -3,6 +3,7 @@ package chorong.admin.repository;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,7 +22,7 @@ import chorong.admin.entity.ProductSnapshot;
  */
 public interface ProductSnapshotRepository extends JpaRepository<ProductSnapshot, Long> {
 
-	// 확인 전 변경 기록 한 쪽 (자동 내림 확인 목록, 확인 전 개수 ADMIN-10, 04)
+	// 확인 전 변경 기록 한 쪽 (자동 판매 종료 확인 목록, 확인 전 개수 ADMIN-10, 04)
 	@Query(value = "SELECT s FROM ProductSnapshot s, ProductUpdateHistory h"
 			+ " WHERE s.historyId = h.historyId AND h.actionType = :actionType AND s.checkResult IS NULL"
 			+ " ORDER BY s.snapshotId DESC",
@@ -59,4 +60,10 @@ public interface ProductSnapshotRepository extends JpaRepository<ProductSnapshot
 	// 이 이력 뒤 고른 상품들의 변경 기록, 오래된 것부터 (되돌리면 그 상품이 어떤 상태가 되는지, ADMIN-05)
 	List<ProductSnapshot> findByHistoryIdGreaterThanAndProductIdInOrderByHistoryIdAsc(Long historyId,
 			Collection<Long> productIds);
+
+	// 이력 1건에서 바뀐 상품들, 기록 순서대로 (반영 이력 줄을 눌렀을 때 목록)
+	List<ProductSnapshot> findByHistoryIdOrderBySnapshotIdAsc(Long historyId);
+
+	// 이력 1건에서 상품 1개의 변경 기록 (unique(history_id, product_id)라 0개나 1개)
+	Optional<ProductSnapshot> findByHistoryIdAndProductId(Long historyId, Long productId);
 }

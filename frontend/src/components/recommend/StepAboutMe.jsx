@@ -1,5 +1,11 @@
 import styled from 'styled-components'
-import { AGE_GROUP_OPTIONS, JOB_OPTIONS, REGION_OPTIONS } from '../../constants/options'
+import {
+  AGE_GROUP_OPTIONS,
+  DEBT_MONTHLY_MAX_MAN,
+  INCOME_MAX_MAN,
+  JOB_OPTIONS,
+  REGION_OPTIONS,
+} from '../../constants/options'
 import { useRecommendStore } from '../../store/useRecommendStore'
 import {
   ChipGrid,
@@ -138,8 +144,11 @@ function StepAboutMe({ error }) {
           unit="만원"
           placeholder="0"
           min={0}
-          max={99999}
+          max={INCOME_MAX_MAN}
+          isCapped
           hasComma
+          // 만원 칸이라 칸 아래 글은 '1억 2,000만원' 모양 (NumberField가 unit으로 형식을 고름)
+          showReadable
           value={input.income ?? ''}
           onChange={(income) => setInput({ income: income === '' ? null : income })}
           error={errorOf('income')}
@@ -156,8 +165,11 @@ function StepAboutMe({ error }) {
           unit="만원/월"
           placeholder="0"
           min={0}
-          max={99999}
+          max={DEBT_MONTHLY_MAX_MAN}
+          isCapped
           hasComma
+          // '만원/월'도 만원 칸이라 칸 아래 글은 '30만원' 모양 (NumberField가 unit으로 형식을 고름)
+          showReadable
           value={input.debtMonthly ?? ''}
           onChange={handleDebtChange}
           error={errorOf('debt')}

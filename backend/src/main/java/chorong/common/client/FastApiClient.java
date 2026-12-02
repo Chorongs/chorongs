@@ -11,12 +11,14 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import chorong.common.dto.FastApiImportItemResponseDTO;
 import chorong.common.dto.FastApiImportResponseDTO;
 import chorong.common.dto.FastApiScoreRequestDTO;
 import chorong.common.dto.FastApiScoreResponseDTO;
@@ -26,10 +28,10 @@ import chorong.common.exception.ErrorCode;
 
 /*
  * FastAPI 서버 호출 (EXT-05): 주소 fastapi.base-url, 요청마다 Authorization: Bearer 토큰
- * 시간 제한: 연결 3초 (FastAPI가 꺼져 있으면 바로 503) / 응답 기다림: 신용 진단, 갱신 시작, 진행 확인, 최근 작업 3초 (B14), 반영, 되돌리기 5분
+ * 시간 제한: 연결 3초 (FastAPI가 꺼져 있으면 바로 503) / 응답 기다림: 신용 진단, 갱신 시작, 진행 확인, 최근 작업, 항목 미리 보기, 상품 전체 값 3초 (B14), 반영, 되돌리기 5분
  * 실패(연결 안 됨, 시간 초과, 응답 형식 틀림)는 503 SERVICE_UNAVAILABLE
  * FastAPI 4xx 변환 (EXT-05): 409 VERSION_CONFLICT → VERSION_CONFLICT, IMPORT_RUNNING, IMPORT_EXPIRED, NOT_INITIALIZED, NOTHING_TO_ROLLBACK → CONFLICT (문구는 ADMIN-04, 05),
- *                           422 NOT_PUBLISHABLE → NOT_PUBLISHABLE, 404 (없는 작업, 이력 번호) → NOT_FOUND, 그 밖의 실패 → SERVICE_UNAVAILABLE
+ *                           422 NOT_PUBLISHABLE → NOT_PUBLISHABLE, 404 (없는 작업, 항목, 상품, 이력 번호) → NOT_FOUND, 그 밖의 실패 → SERVICE_UNAVAILABLE
  * 갱신 시작, 반영, 되돌리기 요청 본문은 DTO 없이 Map.of (EXT-05 비고)
  */
 @Component
@@ -46,10 +48,10 @@ public class FastApiClient {
 	// 409 CONFLICT 문구 (ADMIN-04, 05 / 되돌릴 변경 없음은 되돌리기 미리보기 AdminCatalogServiceImpl도 씀)
 	static final String MSG_IMPORT_RUNNING = "이미 갱신하는 중이에요. 끝난 뒤 확인해 주세요";
 	static final String MSG_IMPORT_EXPIRED = "갱신한 지 24시간이 지났어요. 다시 갱신해 주세요";
-	static final String MSG_NOT_INITIALIZED = "상품 첫 적재가 안 된 DB예요. 첫 적재(ml/app/load.py) 뒤에 갱신해 주세요";
+	static final String MSG_NOT_INITIALIZED = "사이트에 첫 상품 게시가 아직 안 됐어요. 첫 상품 게시를 마친 뒤 갱신해 주세요";
 	public static final String MSG_NOTHING_TO_ROLLBACK = "되돌릴 변경이 없어요";
 
-	private final RestClient restClient;	// 신용 진단 점수, 갱신 시작, 진행 확인 (응답 3초)
+	private final RestClient restClient;	// 신용 진단 점수, 갱신 시작, 진행 확인, 최근 작업, 항목 미리 보기, 상품 전체 값 (응답 3초)
 	private final RestClient writeClient;	// 반영, 되돌리기 (응답 5분)
 
 	public FastApiClient(@Value("${fastapi.base-url}") String baseUrl,
@@ -99,6 +101,22 @@ public class FastApiClient {
 				.uri("/imports/{jobId}", jobId)
 				.retrieve()
 				.body(FastApiImportResponseDTO.class));
+	}
+
+	// 바뀐 상품 1개 미리 보기: 지금 값, 반영할 값 (ADMIN-04) / 이 작업에 없는 항목이면 404 NOT_FOUND
+	public FastApiImportItemResponseDTO getImportItem(Long jobId, Long itemId) {
+		return call("항목 미리 보기", () -> restClient.get()
+				.uri("/imports/{jobId}/items/{itemId}", jobId, itemId)
+				.retrieve()
+				.body(FastApiImportItemResponseDTO.class));
+	}
+
+	// 지금 상품 1개 전체 값 (미리 보기 before와 같은 모양, 키는 DB 칼럼 이름, 숨김 상품 포함, ADMIN-11) / 없는 상품이면 404 NOT_FOUND
+	public Map<String, Object> getProduct(Long productId) {
+		return call("상품 전체 값", () -> restClient.get()
+				.uri("/products/{productId}", productId)
+				.retrieve()
+				.body(new ParameterizedTypeReference<Map<String, Object>>() {}));
 	}
 
 	// 반영: 고른 항목 번호, 기준 버전, 관리자 번호 → 새 버전 (ADMIN-04)
@@ -158,7 +176,7 @@ public class FastApiClient {
 		if (status == 422 && "NOT_PUBLISHABLE".equals(detail)) {
 			return new BusinessException(ErrorCode.NOT_PUBLISHABLE);
 		}
-		if (status == 404) {	// 없는 작업 번호, 없는 이력 번호 (JOB_NOT_FOUND, HISTORY_NOT_FOUND)
+		if (status == 404) {	// 없는 작업, 이력, 항목, 상품 번호 (JOB_NOT_FOUND, HISTORY_NOT_FOUND, ITEM_NOT_FOUND, PRODUCT_NOT_FOUND)
 			return new BusinessException(ErrorCode.NOT_FOUND);
 		}
 		return new BusinessException(ErrorCode.SERVICE_UNAVAILABLE);

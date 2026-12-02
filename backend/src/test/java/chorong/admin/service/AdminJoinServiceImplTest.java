@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -37,13 +38,15 @@ class AdminJoinServiceImplTest {
 
 	private AdminRepository adminRepository;
 	private AdminAuthService adminAuthService;
+	private AdminMailService adminMailService;
 	private AdminJoinServiceImpl service;
 
 	@BeforeEach
 	void setUp() {
 		adminRepository = mock(AdminRepository.class);
 		adminAuthService = mock(AdminAuthService.class);
-		service = new AdminJoinServiceImpl(adminRepository, mock(AdminMailService.class), adminAuthService);
+		adminMailService = mock(AdminMailService.class);
+		service = new AdminJoinServiceImpl(adminRepository, adminMailService, adminAuthService);
 		when(adminRepository.findByAdminEmail(any())).thenReturn(Optional.empty());
 		when(adminRepository.save(any(Admin.class))).thenAnswer(invocation -> invocation.getArgument(0));
 	}
@@ -152,6 +155,21 @@ class AdminJoinServiceImplTest {
 
 		// Then
 		assertEquals(AdminStatus.PENDING, result.getAdminStatus());
+	}
+
+	@Test
+	void 승인_대기로_저장하면_정상_승인권자에게만_알림_메일() {
+		// Given: 정상 승인권자 1명 + 정상 관리자 1명
+		when(adminRepository.countByAdminStatus(AdminStatus.ACTIVE)).thenReturn(2L);
+		when(adminRepository.findByAdminStatusInOrderByAdminIdAsc(List.of(AdminStatus.ACTIVE))).thenReturn(List.of(
+				Admin.builder().adminId(1L).adminEmail("approver@test.com").adminRole(AdminRole.APPROVER).build(),
+				Admin.builder().adminId(2L).adminEmail("manager@test.com").adminRole(AdminRole.MANAGER).build()));
+
+		// When
+		service.join(joinSession(EMAIL, LocalDateTime.now()), new AdminJoinRequestDTO(EMAIL, "새관리자", TOKEN));
+
+		// Then
+		verify(adminMailService).sendJoinRequested(List.of("approver@test.com"), "새관리자", EMAIL);
 	}
 
 	private void givenExisting(AdminStatus status) {

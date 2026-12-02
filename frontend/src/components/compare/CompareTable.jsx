@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { FEATURE_LABEL } from '../../constants/options'
+import { FEATURE_LABEL, getKnownFeatures } from '../../constants/options'
 import { SlotBadge } from '../../styles/common'
 import { formatMoney, formatPrepayFee, formatRate, formatTagValues } from '../../utils/format'
 import { isNumber } from '../../utils/loanMath'
@@ -252,7 +252,7 @@ function TextRow({ label, textA, textB }) {
 }
 
 function getFeatureText(product) {
-  const features = (product.features ?? []).map((code) => FEATURE_LABEL[code] ?? code)
+  const features = getKnownFeatures(product.features).map((code) => FEATURE_LABEL[code])
   return features.length > 0 ? features.join(', ') : '-'
 }
 

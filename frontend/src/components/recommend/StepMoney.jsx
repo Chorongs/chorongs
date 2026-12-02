@@ -1,6 +1,7 @@
 import styled from 'styled-components'
 import {
   HOUSING_PURPOSES,
+  LOAN_AMOUNT_MAX_MAN,
   MONTHS_DEFAULT,
   MONTHS_DEFAULT_HOUSING,
   MONTHS_UNKNOWN,
@@ -37,7 +38,7 @@ const DEFAULT_TIP = '기간이 길면 월 부담은 줄지만 총이자는 늘�
 const PURPOSE_TIP = {
   [OTHER_PURPOSE]: '생활비 상품과 용도가 기타인 상품을 보여 드려요.',
   '주택 구입':
-    '주택 구입 자금은 집값과 소득에 따라 한도가 정해져요(LTV · DSR). 정부 지원 구입자금 상품부터 확인해 보세요.',
+    '주택 구입 자금은 집값과 소득에 따라 한도가 정해져요(LTV/DSR). 정부 지원 구입자금 상품부터 확인해 보세요.',
   대환: '갈아타기 전에 지금 대출의 중도상환수수료부터 확인해 보세요. 아낀 이자보다 수수료가 크면 손해예요.',
 }
 
@@ -108,14 +109,17 @@ function StepMoney({ error }) {
         <NumberField
           label={
             <>
-              얼마나 필요한가요<FormLabelNote>10만원 ~ 10억원</FormLabelNote>
+              얼마나 필요한가요<FormLabelNote>1만원 ~ 10억원</FormLabelNote>
             </>
           }
           unit="만원"
           placeholder="0"
-          min={10}
-          max={100000}
+          min={1}
+          max={LOAN_AMOUNT_MAX_MAN}
+          isCapped
           hasComma
+          // 만원 칸이라 칸 아래 글은 '1억 2,000만원' 모양 (NumberField가 unit으로 형식을 고름)
+          showReadable
           quickValues={QUICK_AMOUNT_OPTIONS}
           value={input.need ?? ''}
           onChange={(need) => setInput({ need: need === '' ? null : need })}

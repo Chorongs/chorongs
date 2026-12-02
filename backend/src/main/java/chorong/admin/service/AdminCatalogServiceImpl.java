@@ -1,5 +1,6 @@
 package chorong.admin.service;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import chorong.admin.dto.CatalogResponseDTO;
+import chorong.admin.dto.HistoryProductResponseDTO;
 import chorong.admin.dto.HistoryResponseDTO;
 import chorong.admin.dto.PublishResponseDTO;
 import chorong.admin.dto.RollbackPreviewResponseDTO;
@@ -37,7 +40,9 @@ import chorong.common.dto.FastApiVersionResponseDTO;
 import chorong.common.dto.PageInfo;
 import chorong.common.exception.BusinessException;
 import chorong.common.exception.ErrorCode;
+import chorong.common.util.CsvUtil;
 import chorong.common.util.MemoryCache;
+import chorong.product.entity.LoanProduct;
 import chorong.product.entity.ProductStatus;
 import chorong.product.entity.Source;
 import chorong.product.repository.LoanProductRepository;
@@ -50,7 +55,13 @@ import lombok.RequiredArgsConstructor;
 public class AdminCatalogServiceImpl implements AdminCatalogService {
 
 	private static final int HISTORY_SIZE = 12;			// 이력 한 쪽 (최신 12건 + 더 보기)
-	private static final long REPORTED_MIN = 5;			// 메뉴 옆 신고 상품 = 미처리 5건 이상
+	private static final long REPORTED_MIN = 1;			// 메뉴 옆 신고 상품 = 처리 대기 (관리자가 아직 처리하지 않은 신고 1건 이상)
+
+	// CSV 글 (화면 constants/options.js HISTORY_ACTION_TYPE_LABEL, IMPORT_SOURCE_LABEL과 같게). 이력 종류 글은 활동 기록 CSV도 같이 씀
+	static final Map<ActionType, String> ACTION_LABEL = Map.of(
+			ActionType.INIT, "첫 상품 게시", ActionType.PUBLISH, "반영", ActionType.AUTO_CLOSE, "자동 판매 종료",
+			ActionType.HIDE, "숨기기", ActionType.SHOW, "다시 보이기", ActionType.ROLLBACK, "되돌리기");
+	private static final Map<String, String> SOURCE_LABEL = Map.of("KINFA", "서민금융진흥원", "FSS", "금융감독원");
 
 	// 변경 기록 JSON에서 바뀌기 전 상태 꺼내기 ({"product_status":"ON", ...})
 	private static final Pattern PRODUCT_STATUS = Pattern.compile("\"product_status\"\\s*:\\s*\"([A-Z]+)\"");
@@ -95,9 +106,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 	@Override
 	@Transactional(readOnly = true)
 	public PageInfo<HistoryResponseDTO> getHistories(ActionType actionType, int page) {
-		if (page < 1) {
-			throw new BusinessException(ErrorCode.INVALID_INPUT);
-		}
+		PageInfo.checkPage(page, HISTORY_SIZE);
 		Pageable pageable = PageRequest.of(page - 1, HISTORY_SIZE, Sort.by(Sort.Direction.DESC, "historyId"));
 		Page<ProductUpdateHistory> histories = actionType == null
 				? productUpdateHistoryRepository.findAll(pageable)
@@ -115,6 +124,38 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 				})
 				.toList();
 		return new PageInfo<>(list, histories.getTotalElements(), page, HISTORY_SIZE);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public String exportHistories(ActionType actionType) {
+		Pageable pageable = PageRequest.of(0, CsvUtil.MAX_ROWS, Sort.by(Sort.Direction.DESC, "historyId"));
+		List<ProductUpdateHistory> histories = (actionType == null
+				? productUpdateHistoryRepository.findAll(pageable)
+				: productUpdateHistoryRepository.findByActionType(actionType, pageable)).getContent();
+		Map<Long, String> adminNames = getAdminNames(histories);
+		List<List<Object>> rows = histories.stream()
+				.map(h -> List.<Object>of(
+						"v" + h.getHistoryId(),
+						h.getUpdatedAt() == null ? "" : h.getUpdatedAt().format(CsvUtil.TIME),
+						ACTION_LABEL.getOrDefault(h.getActionType(), CsvUtil.UNKNOWN_LABEL),
+						Objects.requireNonNullElse(h.getAddedCount(), 0), Objects.requireNonNullElse(h.getChangedCount(), 0),
+						Objects.requireNonNullElse(h.getRemovedCount(), 0),
+						sourceText(h.getSource()),
+						h.getAdminId() == null ? "자동" : adminNames.getOrDefault(h.getAdminId(), CsvUtil.REMOVED_ADMIN),
+						h.getMemo() == null ? "" : h.getMemo()))
+				.toList();
+		return CsvUtil.document(List.of("버전", "시각", "종류", "신규", "변경", "판매 종료", "출처", "누가", "메모"), rows);
+	}
+
+	// 출처 글: 'KINFA,FSS' → '서민금융진흥원, 금융감독원'
+	private static String sourceText(String source) {
+		if (source == null) {
+			return "";
+		}
+		return Stream.of(source.split(",")).map(String::trim)
+				.map(code -> SOURCE_LABEL.getOrDefault(code, CsvUtil.UNKNOWN_LABEL))
+				.collect(Collectors.joining(", "));
 	}
 
 	@Override
@@ -145,6 +186,35 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 		return new PublishResponseDTO(result.getVersion());
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public List<HistoryProductResponseDTO> getHistoryProducts(Long historyId) {
+		if (!productUpdateHistoryRepository.existsById(historyId)) {
+			throw new BusinessException(ErrorCode.NOT_FOUND);
+		}
+		List<ProductSnapshot> snapshots = productSnapshotRepository.findByHistoryIdOrderBySnapshotIdAsc(historyId);
+		Map<Long, LoanProduct> products = findProducts(snapshots.stream().map(ProductSnapshot::getProductId).toList());
+		return snapshots.stream()
+				.map(s -> HistoryProductResponseDTO.from(s, products.get(s.getProductId()), false))
+				.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public HistoryProductResponseDTO getHistoryProduct(Long historyId, Long productId) {
+		ProductSnapshot snapshot = productSnapshotRepository.findByHistoryIdAndProductId(historyId, productId)
+				.orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+		return HistoryProductResponseDTO.from(snapshot, loanProductRepository.findById(productId).orElse(null), true);
+	}
+
+	// 상품 번호 → 상품 (1,000개씩 나눠 조회: 오라클 IN 목록은 1,000개까지, 반영 1건에 상품 1,600여 개가 있을 수 있음)
+	private Map<Long, LoanProduct> findProducts(List<Long> productIds) {
+		Map<Long, LoanProduct> products = new HashMap<>();
+		CsvUtil.findInChunks(productIds, loanProductRepository::findAllById)
+				.forEach(p -> products.put(p.getProductId(), p));
+		return products;
+	}
+
 	// 되돌리기 가능: 지금 마지막 이력보다 앞선 이력만 (마지막 이력은 되돌릴 변경이 없음, FastAPI 409 NOTHING_TO_ROLLBACK)
 	private static boolean canRollback(Long historyId, Long currentVersion) {
 		return currentVersion != null && historyId < currentVersion;
@@ -158,8 +228,10 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 		if (hiddenReported.isEmpty()) {
 			return 0;
 		}
+		// 상품 번호는 1,000개씩 나눠 조회 (오라클 IN 제한): 덩어리마다 이력 번호 순이고 같은 상품은 한 덩어리에만 있음
 		Map<Long, ProductSnapshot> oldestAfter = new LinkedHashMap<>();
-		productSnapshotRepository.findByHistoryIdGreaterThanAndProductIdInOrderByHistoryIdAsc(historyId, hiddenReported)
+		CsvUtil.findInChunks(hiddenReported, ids -> productSnapshotRepository
+				.findByHistoryIdGreaterThanAndProductIdInOrderByHistoryIdAsc(historyId, ids))
 				.forEach(s -> oldestAfter.putIfAbsent(s.getProductId(), s));
 
 		Set<Long> unhidden = new HashSet<>();
@@ -172,7 +244,10 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
 		if (unhidden.isEmpty()) {
 			return 0;
 		}
-		return Math.toIntExact(loanReportRepository.countByProductIdInAndReportStatus(unhidden, ReportStatus.RECEIVED));
+		// 건수도 1,000개씩 세어 더함 (덩어리마다 건수 1개를 목록으로 받아 모은 뒤 합침)
+		List<Long> counts = CsvUtil.findInChunks(List.copyOf(unhidden),
+				ids -> List.of(loanReportRepository.countByProductIdInAndReportStatus(ids, ReportStatus.RECEIVED)));
+		return Math.toIntExact(counts.stream().mapToLong(Long::longValue).sum());
 	}
 
 	// 변경 기록 JSON의 product_status 값 (없으면 null)

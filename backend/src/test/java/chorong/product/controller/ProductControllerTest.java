@@ -1,6 +1,7 @@
 package chorong.product.controller;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,10 +12,13 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import chorong.common.dto.LoginMemberDTO;
 import chorong.common.exception.GlobalExceptionHandler;
+import chorong.common.util.SessionConst;
 import chorong.product.dto.ProductDetailResponseDTO;
 import chorong.product.repository.LoanProductRepository;
 import chorong.product.repository.ProductRateRepository;
@@ -22,9 +26,10 @@ import chorong.product.repository.ProductTagRepository;
 import chorong.product.repository.TagRepository;
 import chorong.product.service.ProductService;
 import chorong.product.service.ProductServiceImpl;
+import chorong.report.service.ReportService;
 
 /*
- * COM-01 GET /api/products?ids= 주소 테스트 (B2)
+ * COM-01 GET /api/products?ids= 주소 테스트 (B2) / PROD-01 상세의 회원 번호는 세션에서만 (B3)
  * Service는 Mockito 가짜, 오류 응답은 GlobalExceptionHandler 그대로 사용
  */
 class ProductControllerTest {
@@ -44,7 +49,8 @@ class ProductControllerTest {
 
 	private MockMvc realServiceMockMvc(LoanProductRepository loanProductRepository) {
 		ProductServiceImpl realService = new ProductServiceImpl(loanProductRepository,
-				mock(TagRepository.class), mock(ProductTagRepository.class), mock(ProductRateRepository.class));
+				mock(TagRepository.class), mock(ProductTagRepository.class), mock(ProductRateRepository.class),
+				mock(ReportService.class));
 		return MockMvcBuilders.standaloneSetup(new ProductController(realService))
 				.setControllerAdvice(new GlobalExceptionHandler())
 				.build();
@@ -113,6 +119,30 @@ class ProductControllerTest {
 
 		// Then
 		verifyNoInteractions(productService);
+	}
+
+	@Test
+	void 상품_상세는_로그인_회원이면_세션_회원_번호로_신고_여부를_찾는다() throws Exception {
+		// Given: 세션 회원 7
+		MockHttpSession session = new MockHttpSession();
+		session.setAttribute(SessionConst.LOGIN_MEMBER, new LoginMemberDTO(7L, "회원", "2000", "01-01"));
+
+		// When
+		mockMvc.perform(get("/api/products/10").session(session));
+
+		// Then
+		verify(productService).getProduct(10L, 7L);
+	}
+
+	@Test
+	void 상품_상세는_비회원이면_회원_번호_없이_찾는다() throws Exception {
+		// Given: 세션 없음
+
+		// When
+		mockMvc.perform(get("/api/products/10"));
+
+		// Then
+		verify(productService).getProduct(10L, null);
 	}
 
 	@Test

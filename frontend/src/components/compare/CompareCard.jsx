@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
-import { FEATURE_LABEL } from '../../constants/options'
+import { FEATURE_LABEL, getKnownFeatures } from '../../constants/options'
 import useCompareStore, { getPurposes } from '../../store/useCompareStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, IconButton, SlotBadge, Tag } from '../../styles/common'
@@ -177,7 +177,7 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
 
   const info = (
     <HeadInfo>
-      <Org>{sector === '정보 없음' ? product.companyName : `${product.companyName} · ${sector}`}</Org>
+      <Org>{sector === '정보 없음' ? product.companyName : `${product.companyName} / ${sector}`}</Org>
       <Name>
         {product.productName}
         {product.productStatus === 'CLOSED' && <Tag $variant="warn">판매 종료</Tag>}
@@ -214,7 +214,7 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
           </Button>
         </Head>
         <Hint>
-          자금 용도 {getPurposes(product).join('·') || '정보 없음'} · 금리 {formatRateRange(product.rateMin, product.rateMax)}
+          자금 용도 {getPurposes(product).join(', ') || '정보 없음'} / 금리 {formatRateRange(product.rateMin, product.rateMax)}
         </Hint>
       </Wrap>
     )
@@ -228,7 +228,7 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
     typeof product.limitAmount === 'number' && formatMoney(product.limitAmount),
     typeof product.termMax === 'number' && product.termMax > 0 && `${product.termMax}개월`,
   ].filter(Boolean)
-  const features = (product.features ?? []).map((code) => FEATURE_LABEL[code] ?? code)
+  const features = getKnownFeatures(product.features).map((code) => FEATURE_LABEL[code])
   const hasAge = product.ageMin != null || product.ageMax != null
 
   // 계산기로 넘기는 상환 방식: 비교 화면에서 고른 방식 (이 상품이 지원 안 하면 그 상품의 첫 방식)
@@ -258,8 +258,8 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
         <Over role="alert">
           <Icon name="alert" size={16} />
           <span>
-            <b>{overLabels.join(' · ')}</b> · 입력한 {formatMoney(amountMan)} · {months}개월이 이 상품의 최대{' '}
-            {maxParts.join(' · ')}을 넘어서 월 상환액과 총이자는 계산할 수 없어요.
+            <b>{overLabels.join(', ')}</b> / 입력한 {formatMoney(amountMan)}, {months}개월이 이 상품의 최대{' '}
+            {maxParts.join(', ')}을 넘어서 월 상환액과 총이자는 계산할 수 없어요.
           </span>
         </Over>
       )}

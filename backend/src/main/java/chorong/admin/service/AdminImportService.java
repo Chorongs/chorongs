@@ -1,5 +1,6 @@
 package chorong.admin.service;
 
+import chorong.admin.dto.ImportItemResponseDTO;
 import chorong.admin.dto.ImportRequestDTO;
 import chorong.admin.dto.ImportStatusResponseDTO;
 import chorong.admin.dto.PublishRequestDTO;
@@ -18,6 +19,9 @@ public interface AdminImportService {
 
 	/** 가장 최근 작업 (getImport와 같은 응답, 없으면 404): 화면을 다시 열었을 때 진행 확인, 반영을 이어서 함 */
 	ImportStatusResponseDTO getLatestImport();
+
+	/** 바뀐 상품 1개 미리 보기: 지금 값, 반영할 값 (이 작업에 없는 항목이면 404) */
+	ImportItemResponseDTO getImportItem(Long jobId, Long itemId);
 
 	/** 고른 항목만 반영, 성공하면 상품 캐시 비움 */
 	PublishResponseDTO publishImport(Long adminId, Long jobId, PublishRequestDTO request);

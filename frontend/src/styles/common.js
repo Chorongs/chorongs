@@ -133,6 +133,14 @@ export const IconButton = styled.button.attrs((props) => ({
   ${disabledStyle}
 `
 
+// 목록 줄 오른쪽 끝 묶음: 줄 버튼 + 줄 X (MY 구역 줄, 관리자 목록 줄이 같이 씀)
+export const RowEnd = styled.div`
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+`
+
 // UI-04 카드: 안쪽 여백 22 (모바일 18), 모서리 16
 export const Card = styled.div`
   padding: 22px;
@@ -381,6 +389,28 @@ export const SegmentedFull = styled.div`
   }
 `
 
+// 여러 줄 입력칸 (상품 신고 기타 내용, 신고 처리 메모, 숨기는 이유, 도움말 의견 남기기): $minHeight 처음 높이 (기본 96px)
+export const Textarea = styled.textarea`
+  width: 100%;
+  min-height: ${({ $minHeight = 96 }) => `${$minHeight}px`};
+  padding: 12px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-lg);
+  resize: none;
+`
+
+// 입력 글자 수 '12/100': 입력칸 아래 오른쪽 끝
+export const CharCount = styled.span`
+  align-self: flex-end;
+  color: var(--muted);
+  font-family: var(--f-num);
+  font-size: var(--fs-xs);
+`
+
 // UI-17 입력 오류 문구: 비어 있으면 자리 차지 안 함
 export const InlineError = styled.p.attrs({ role: 'alert' })`
   margin: 0;
@@ -541,4 +571,60 @@ export const CountBadge = styled.span`
   font-weight: 700;
   line-height: 16px;
   text-align: center;
+`
+
+// 구역 제목 줄 오른쪽 버튼 묶음 ([선택 삭제], [취소] [모두 선택] [N개 삭제] 등): 다시 받는 중이면 흐리게 (busyStyle, 누르기는 쓰는 쪽이 inert로 막음)
+// MY 구역 (MY-03)과 관리자 지우기 목록 (AdminDeleteList)이 같이 씀
+export const SectionActions = styled.div`
+  display: flex;
+  gap: 4px;
+  ${busyStyle}
+`
+
+// 목록 자리: 새 목록을 받는 동안 이전 결과를 그대로 두고 누를 수 없게 (쓰는 쪽이 inert), 0.3초가 넘으면 흐리게 (busyStyle)
+// 관리자 목록 (반영 이력, 신고 상품, 관리자 계정, 활동 기록, 자동 판매 종료, 용어 추가 요청, 이용자 의견, 도움말 평가)이 같이 씀
+export const BusyList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  ${busyStyle}
+`
+
+// 창 제목: 창 맨 위 큰 제목 (확인 창 ConfirmDialog 큰 제목, 미리 보기, 처리, 신고 창 등이 같이 씀)
+export const DialogTitle = styled.h2`
+  margin-bottom: 16px;
+  font-size: var(--fs-h3);
+  font-weight: 800;
+`
+
+// 창 본문 묶음: 제목과 버튼 줄 사이의 글, 안내 상자, 입력칸을 세로로 (아래 버튼 줄과 20px). $gap: 사이 간격 (기본 12)
+export const DialogBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ $gap = 12 }) => `${$gap}px`};
+  margin-bottom: 20px;
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+`
+
+// 창 버튼 줄: 오른쪽 끝에 버튼 ([취소] [동작], 확인 버튼 하나뿐인 창은 [닫기]나 [확인] 하나)
+export const DialogActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+`
+
+// 창 안내 상자: 연한 주황 바탕 글 (관리자 반영, 되돌리기, 승인, 삭제 등 확인 창 본문, 상품 신고 결과 창 안내)
+// $isAlone: 창 아래 버튼 줄 바로 위에 혼자 올 때 아래 20px 띄움 (다른 글과 묶음 안에 있으면 묶음이 간격을 줌)
+export const DialogNote = styled.p`
+  margin-bottom: ${({ $isAlone }) => ($isAlone ? '20px' : '0')};
+  padding: 16px 18px;
+  border-radius: var(--r-sm);
+  background: var(--brand-soft);
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  b {
+    color: var(--ink);
+  }
 `

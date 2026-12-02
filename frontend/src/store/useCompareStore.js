@@ -97,8 +97,8 @@ export function getMethodLabels(product) {
 // 예: '자금 용도(생활비)와 상환 방식(만기일시)' / 세 방식 모두이면(방식 정보가 없는 상품) 방식 이름은 생략: '자금 용도(생활비)와 상환 방식'
 export function getCompareConditionText(product) {
   const methodLabels = getMethodLabels(product)
-  const methodText = methodLabels.length > 0 ? `상환 방식(${methodLabels.join('·')})` : '상환 방식'
-  return `자금 용도(${getPurposes(product).join('·')})와 ${methodText}`
+  const methodText = methodLabels.length > 0 ? `상환 방식(${methodLabels.join(', ')})` : '상환 방식'
+  return `자금 용도(${getPurposes(product).join(', ')})와 ${methodText}`
 }
 
 // ProductSummaryDTO (또는 상세)에서 비교 검사에 쓰는 값만 뽑음

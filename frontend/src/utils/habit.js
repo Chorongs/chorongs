@@ -1,5 +1,5 @@
 // 소비 습관 추천 계산 (HB-01~03). 금액 단위는 원. 화면 없는 계산만 하고 서버로 보내지 않는다 (E6)
-import { formatNumber } from './format'
+import { formatNumber, formatWonReadable } from './format'
 
 // 항목 제한: 고정지출, 비고정지출 각각 20개, 이름 12자
 export const MAX_ITEMS = 20
@@ -8,7 +8,6 @@ export const MAX_NAME_LENGTH = 12
 // 금액 상한 (원). 넘는 숫자는 입력칸에 들어가지 않음
 // 모든 입력칸(월 수령액, 목표 여유자금, 지출 항목): 100억원
 export const MAX_AMOUNT = 10000000000
-export const AMOUNT_CAP_MESSAGE = '100억원(10,000,000,000원)까지 입력할 수 있어요'
 // 금액은 1,000원 이상 (소수 없음)
 export const MIN_AMOUNT = 1000
 
@@ -321,31 +320,20 @@ export const getGoalPlan = (input) => {
   return { status: shortfall > getVariableTotal(input) ? 'short' : 'need', goal, shortfall }
 }
 
-// 조, 억, 만, 원으로 끊어 씀 (1만원 이상 금액의 아래 글, 1억 이상 결과 금액): '10억 3천만원', '9조 40억 4999만원', '45만 5000원'
-// 만 자리가 천의 배수면 '3천만'처럼 줄임
+// 읽기 쉬운 금액 글은 입력칸 아래 글과 같은 formatWonReadable (조, 억, 만, 원으로 끊고 쉼표): '10억 3,000만원', '45만 5,000원'
 const MAN = 10000
 const EOK = 100000000
-const JO = 1000000000000
-export const formatReadableWon = (value) => {
-  const jo = Math.floor(value / JO)
-  const eok = Math.floor((value % JO) / EOK)
-  const man = Math.floor((value % EOK) / MAN)
-  const rest = value % MAN
-  const manText = man % 1000 === 0 ? `${man / 1000}천만` : `${man}만`
-  const parts = [jo && `${jo}조`, eok && `${eok}억`, man && manText, rest && `${rest}`]
-  return `${parts.filter(Boolean).join(' ') || 0}원`
-}
 
-// 금액 아래에 붙이는 읽기 쉬운 글: 1만원 이상만, 아니면 빈 글 ('-71만 8000원')
+// 금액 아래에 붙이는 읽기 쉬운 글: 1만원 이상만, 아니면 빈 글 ('-71만 8,000원')
 export const formatSubWon = (value) => {
   if (Math.abs(value) < MAN) return ''
-  return `${value < 0 ? '-' : ''}${formatReadableWon(Math.abs(value))}`
+  return `${value < 0 ? '-' : ''}${formatWonReadable(Math.abs(value))}`
 }
 
-// 화면의 금액 글 (원 단위 값). 1억 미만은 '455,000원', 1억 이상은 위의 끊어 쓰기
+// 화면의 금액 글 (원 단위 값). 1억 미만은 '455,000원', 1억 이상은 읽기 쉬운 글 ('3억 4,500만원')
 export const formatAmount = (value) => {
   if (value < 0) return `-${formatAmount(-value)}`
-  return value < EOK ? `${formatNumber(value)}원` : formatReadableWon(value)
+  return value < EOK ? `${formatNumber(value)}원` : formatWonReadable(value)
 }
 
 // 여유 금액처럼 남는 값을 보여 줄 때의 금액 글: 양수에 '+'를 붙임 ('+460,000원', '-150,000원', '0원')

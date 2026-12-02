@@ -10,8 +10,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import chorong.common.dto.ApiResponse;
+import chorong.common.dto.LoginMemberDTO;
+import chorong.common.util.LoginUtil;
 import chorong.product.dto.ProductDetailResponseDTO;
 import chorong.product.service.ProductService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
@@ -22,10 +25,14 @@ public class ProductController {
 
 	private final ProductService productService;
 
-	// PROD-01 상품 상세 (숫자 아닌 id는 400, 없는 상품은 404)
+	// PROD-01 상품 상세 (숫자 아닌 id는 400, 없는 상품은 404) / 로그인 회원이면 내가 신고했는지(reported)도 채움
 	@GetMapping("/{id}")
-	public ResponseEntity<ApiResponse<ProductDetailResponseDTO>> getProduct(@PathVariable Long id) {
-		return ResponseEntity.ok(ApiResponse.success(productService.getProduct(id)));
+	public ResponseEntity<ApiResponse<ProductDetailResponseDTO>> getProduct(@PathVariable Long id,
+			HttpServletRequest httpRequest) {
+		// 비회원 요청에 세션을 새로 만들지 않게 getSession(false)
+		LoginMemberDTO loginMember = LoginUtil.getLoginMember(httpRequest.getSession(false));
+		Long memberId = loginMember == null ? null : loginMember.getMemberId();
+		return ResponseEntity.ok(ApiResponse.success(productService.getProduct(id, memberId)));
 	}
 
 	// COM-01 비교용 상품 1~2개 (ids 없는 GET /api/products는 search의 SearchController)

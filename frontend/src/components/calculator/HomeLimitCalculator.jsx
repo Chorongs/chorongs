@@ -20,6 +20,7 @@ import {
 import { formatMoney, formatRate } from '../../utils/format'
 import {
   DSR_KINDS,
+  HOME_LIMITS,
   HOME_MAX_OTHER_LOANS,
   HOME_OTHER_LOAN_DEFAULT,
   HOME_RATE_TYPES,
@@ -44,7 +45,7 @@ import SelectField from '../ui/SelectField'
 //   사려는 집을 담보로 받는 주택담보대출을 처음 받는 경우만 기준 (기존 주택담보대출 잔액은 빼지 않음), 이 안내를 입력칸 맨 위에 보임
 // 다른 대출은 여러 건을 넣을 수 있고 건마다 1년 상환액을 구해 더함 (2026-11-25 사용자 결정)
 // 소득 기준은 DTI가 아니라 은행 DSR 40% (2026-11-25 사용자 결정): 다른 대출은 잔액, 금리로 받아 5년 원리금균등으로 갚는다고 보고 1년 상환액을 뺌. 상환 방식 칸은 없음 (원리금균등 고정)
-// 집값 구간별 대출 상한 (수도권·규제 지역만)과 금리 유형별 스트레스 금리 (변동형 +1.5%p, 혼합형 +1.05%p, 고정형 0, 소득 기준 한도 계산에만 더함)도 반영 (2026-11-25 사용자 결정, 값은 예시)
+// 집값 구간별 대출 상한 (수도권/규제 지역만)과 금리 유형별 스트레스 금리 (변동형 +1.5%p, 혼합형 +1.05%p, 고정형 0, 소득 기준 한도 계산에만 더함)도 반영 (2026-11-25 사용자 결정, 값은 예시)
 // 왼쪽 입력: 안내 한 줄 → 집값, 집이 있는 곳, 생애 첫 집 구입, 연소득, 대출 금리, 금리 유형, 대출 기간, 다른 대출이 있어요 (체크하면 다른 대출 줄: 잔액, 금리, 남은 기간, [+ 다른 대출 추가] 최대 10건, [삭제]) → [계산하기] [결과 저장]
 // 오른쪽 결과: 요약 3칸 (최대 대출 한도, 집값 기준 LTV, 소득 기준 DSR) → 상세 3줄 → 고지 (좁은 화면은 입력 아래)
 // 계산 시점은 CA-02와 같다: 입력칸 값(form)과 결과에 쓰는 값(applied)을 나눠 들고, [계산하기]를 눌렀을 때만 form을 applied로 옮긴다.
@@ -313,7 +314,7 @@ function HomeLimitCalculator() {
           <dd>{money(result.ownMoney)}</dd>
           <dt>적용 비율</dt>
           <dd>
-            LTV {result.ltvRate}% · DSR {result.dsrRate}%
+            LTV {result.ltvRate}% / DSR {result.dsrRate}%
           </dd>
           {result.stressRate > 0 && (
             <>
@@ -345,6 +346,8 @@ function HomeLimitCalculator() {
             unit="원"
             value={form.housePrice}
             onChange={(housePrice) => handleChange({ housePrice })}
+            max={HOME_LIMITS.amountMax}
+            isCapped
             hasComma
             showReadable
             isRequired
@@ -376,6 +379,8 @@ function HomeLimitCalculator() {
             unit="원"
             value={form.annualIncome}
             onChange={(annualIncome) => handleChange({ annualIncome })}
+            max={HOME_LIMITS.amountMax}
+            isCapped
             hasComma
             showReadable
             isRequired
@@ -461,6 +466,8 @@ function HomeLimitCalculator() {
                       unit="원"
                       value={loan.balance}
                       onChange={(balance) => handleOtherLoanChange(loan.id, { balance })}
+                      max={HOME_LIMITS.amountMax}
+                      isCapped
                       hasComma
                       showReadable
                       placeholder="예: 30,000,000"

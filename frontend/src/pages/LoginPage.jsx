@@ -35,9 +35,10 @@ function LoginPage() {
   // 로그인 여부를 다시 확인하는 동안 버튼 잠금 (E5)
   const [isChecking, setIsChecking] = useState(false)
   // 관리자로 로그인 중 (SCR-16 비고: 회원 로그인 막음): 화면 상태가 authed면 바로, 아니면 버튼을 누를 때 서버(API-30)에 확인
+  // 안내 한 줄만 관리자 안내로 바꾸고 버튼은 잠그지 않음: 다른 탭이나 헤더에서 관리자 로그아웃을 한 뒤 새로고침 없이 바로 다시 누를 수 있게
+  // (누를 때마다 서버에 다시 확인하므로 관리자 세션이 남아 있으면 소셜 로그인으로 보내지 않음)
   const isAdminAuthed = useAdminStore((state) => state.status) === 'authed'
   const [isAdminBlocked, setIsAdminBlocked] = useState(false)
-  // 관리자 세션이 있는 것을 알면 버튼을 잠가 서버에 다시 묻지 않음 (안내 한 줄은 관리자 안내)
   const isAdminSession = isAdminAuthed || isAdminBlocked
   // 정해진 error 값만 (주소에 아무 값이나 붙여도 객체 기본 속성을 읽지 않게)
   const errorCode = searchParams.get('error')
@@ -57,8 +58,11 @@ function LoginPage() {
     setIsChecking(false)
     if (check === 'offline') showToast(LOGIN_OFFLINE_TEXT)
     else if (check === 'member') showToast(ALREADY_LOGGED_IN_TEXT)
-    else if (check === 'admin') setIsAdminBlocked(true)
-    else authApi.getLoginUrl(provider, returnPath)
+    else if (check === 'admin') {
+      setIsAdminBlocked(true)
+      // 헤더가 아직 관리자인 줄 모르면 (다른 탭에서 관리자 로그인) 관리자 상태를 다시 받아 헤더도 '관리자 {이름}님'으로
+      if (!isAdminAuthed) useAdminStore.getState().check()
+    } else authApi.getLoginUrl(provider, returnPath)
   }
 
   return (
@@ -69,7 +73,7 @@ function LoginPage() {
       isError={Boolean(errorText)}
     >
       <Social>
-        <SocialLoginButtons onLogin={handleLogin} disabled={isChecking || isAdminSession} />
+        <SocialLoginButtons onLogin={handleLogin} disabled={isChecking} />
       </Social>
     </AuthLayout>
   )

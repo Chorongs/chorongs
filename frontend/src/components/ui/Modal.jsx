@@ -112,6 +112,27 @@ function Modal({
     }
   }, [isOpen])
 
+  // 창 안에서 누른 버튼이 사라지거나 잠겨 초점이 창 밖(body)으로 빠져도 Esc, Tab이 먹게 함
+  // 초점이 어딘가에 있으면 그쪽(창 안이면 아래 handleKeyDown)이 받고, 초점이 body일 때만 여기서. 창이 여러 개면 맨 위(마지막) 창만
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const handleLostFocusKey = (event) => {
+      const dialog = dialogRef.current
+      const active = document.activeElement
+      if (!dialog || (active && active !== document.body)) return
+      const dialogs = document.querySelectorAll('[role="dialog"]')
+      if (dialogs[dialogs.length - 1] !== dialog) return
+      if (event.key === 'Escape') onClose()
+      else if (event.key === 'Tab') {
+        event.preventDefault()
+        const target = dialog.querySelector(FOCUSABLE) ?? dialog
+        target.focus()
+      }
+    }
+    document.addEventListener('keydown', handleLostFocusKey)
+    return () => document.removeEventListener('keydown', handleLostFocusKey)
+  }, [isOpen, onClose])
+
   if (!isOpen) return null
 
   const handleKeyDown = (event) => {

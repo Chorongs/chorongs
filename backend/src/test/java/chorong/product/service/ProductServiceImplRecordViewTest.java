@@ -27,6 +27,7 @@ import chorong.product.repository.LoanProductRepository;
 import chorong.product.repository.ProductRateRepository;
 import chorong.product.repository.ProductTagRepository;
 import chorong.product.repository.TagRepository;
+import chorong.report.service.ReportService;
 
 /*
  * ProductServiceImpl.recordView 테스트 (RANK-03 상품 조회 기록)
@@ -50,7 +51,7 @@ class ProductServiceImplRecordViewTest {
 	void setUp() {
 		loanProductRepository = mock(LoanProductRepository.class);
 		productService = new ProductServiceImpl(loanProductRepository, mock(TagRepository.class),
-				mock(ProductTagRepository.class), mock(ProductRateRepository.class));
+				mock(ProductTagRepository.class), mock(ProductRateRepository.class), mock(ReportService.class));
 		session = new MockHttpSession();
 	}
 
