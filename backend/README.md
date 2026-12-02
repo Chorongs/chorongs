@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="../frontend/src/assets/images/linky_warning.png" alt="진지한 표정의 링키" width="120">
+</p>
+
 # backend
 > 캐링 서버 (Spring Boot)
 
@@ -72,7 +76,6 @@ Oracle 21c XE에서 저장소 맨 위 `db/schema.sql`을 실행한다. JPA는 �
 | `FASTAPI_TOKEN` | FastAPI 호출 토큰 (ml과 같은 값) |
 | `REPORT_KEY_SECRET` | 상품 신고 1인 1회 키 |
 | `FRONT_URL` | 화면 주소, CORS 허용 (없으면 `http://localhost:5173`) |
-| `KINFA_API_KEY`, `FSS_API_KEY` | `.env.example`에는 있지만 backend 설정, 코드에서는 쓰지 않음 (상품 수집은 ml이 함) |
 
 환경변수를 바꾼 뒤에는 VSCode(터미널)를 다시 열어야 적용된다.
 
