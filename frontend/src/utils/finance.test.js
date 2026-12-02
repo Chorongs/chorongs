@@ -706,7 +706,7 @@ describe('getHomeResult (집 살 때 대출한도 계산)', () => {
     expect(payment.monthly).toBe(2000000)
   })
 
-  it('수도권·규제 지역은 집값 15억 이하이면 대출 상한이 6억이다', () => {
+  it('수도권/규제 지역은 집값 15억 이하이면 대출 상한이 6억이다', () => {
     // Given 규제 지역, 집값 15억, 생애 첫 집 (LTV 70% = 10.5억)
     // When
     const result = getHomeResult(makeHome({ region: 'REGULATED', housePrice: 1500000000, isFirstHome: true }))
@@ -714,7 +714,7 @@ describe('getHomeResult (집 살 때 대출한도 계산)', () => {
     expect([result.priceCap, result.ltvLimit, result.isPriceCapped]).toEqual([600000000, 600000000, true])
   })
 
-  it('수도권·규제 지역은 집값 15억 초과 25억 이하이면 대출 상한이 4억이다', () => {
+  it('수도권/규제 지역은 집값 15억 초과 25억 이하이면 대출 상한이 4억이다', () => {
     // Given 규제 지역, 집값 20억 (LTV 40% = 8억)
     // When
     const result = getHomeResult(makeHome({ region: 'REGULATED', housePrice: 2000000000 }))
@@ -722,7 +722,7 @@ describe('getHomeResult (집 살 때 대출한도 계산)', () => {
     expect([result.priceCap, result.ltvLimit]).toEqual([400000000, 400000000])
   })
 
-  it('수도권·규제 지역은 집값 25억 초과이면 대출 상한이 2억이다', () => {
+  it('수도권/규제 지역은 집값 25억 초과이면 대출 상한이 2억이다', () => {
     // Given 규제 지역, 집값 30억
     // When
     const result = getHomeResult(makeHome({ region: 'REGULATED', housePrice: 3000000000 }))

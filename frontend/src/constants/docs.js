@@ -23,7 +23,7 @@ export const DOC_COMMON = [
     id: 'common-id',
     name: '신분증',
     hint: '주민등록증 또는 운전면허증',
-    description: '주민등록증이나 운전면허증 원본이에요. 상담·신청할 때 본인 확인에 써요.',
+    description: '주민등록증이나 운전면허증 원본이에요. 상담/신청할 때 본인 확인에 써요.',
   },
   {
     id: 'common-resident',
@@ -100,7 +100,7 @@ export const DOC_BY_TYPE = {
     },
     {
       id: 'owner-tax',
-      name: '국세·지방세 납세증명서',
+      name: '국세/지방세 납세증명서',
       hint: '세금 체납 확인',
       description: '세금을 밀리지 않았는지 보는 서류예요.',
       issuer: '정부24',
@@ -125,7 +125,7 @@ export const DOC_BY_TYPE = {
     {
       id: 'free-income',
       name: '소득금액증명원',
-      hint: '홈택스·주민센터',
+      hint: '홈택스/주민센터',
       description: '홈택스에서 받아요. 신고한 소득을 국세청이 확인해 주는 서류예요.',
       issuer: '홈택스',
     },
@@ -275,8 +275,8 @@ export const DOC_BY_TYPE = {
     },
     {
       id: 'rent-income',
-      name: '재직·소득 증빙',
-      hint: '직장인·사업자 서류',
+      name: '재직/소득 증빙',
+      hint: '직장인/사업자 서류',
       description: '위에 있는 직장인 또는 사업자 서류를 그대로 내요.',
     },
     {
@@ -289,7 +289,7 @@ export const DOC_BY_TYPE = {
     {
       id: 'rent-marriage',
       name: '혼인관계증명서',
-      hint: '신혼부부·배우자 소득 합산 시',
+      hint: '신혼부부/배우자 소득 합산 시',
       description: '정부24에서 받아요. 배우자 소득을 합산하거나 신혼부부 상품일 때 필요해요.',
       issuer: '정부24',
     },

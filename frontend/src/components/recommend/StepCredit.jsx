@@ -169,7 +169,7 @@ function StepCredit({ error, onOpenDiag }) {
         <FormLabel>
           마지막으로, 가장 중요한 건
           <FormLabelNote>
-            최대 {PRIORITY_MAX}개 · {input.priorities.length}/{PRIORITY_MAX}
+            최대 {PRIORITY_MAX}개, {input.priorities.length}/{PRIORITY_MAX}
           </FormLabelNote>
         </FormLabel>
         <ChipGrid $columns={2}>

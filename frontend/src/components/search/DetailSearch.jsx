@@ -297,9 +297,9 @@ function DetailSearch() {
   }, [isMember, historyAttempt])
   const historyItems = isMember ? searchHistory.items : []
 
-  // 최근 검색 기록 (회원): 조건이 바뀌고 0.7초 뒤 한 번만. label은 시안 모양 '“검색어” · 칩 · 칩', condition은 주소와 같은 이름의 값 (JSON 글)
+  // 최근 검색 기록 (회원): 조건이 바뀌고 0.7초 뒤 한 번만. label은 시안 모양 '“검색어” / 칩 / 칩', condition은 주소와 같은 이름의 값 (JSON 글)
   const labelParts = [raw.q && `“${raw.q}”`, ...SEARCH_FILTERS.flatMap(({ key }) => applied[key])].filter(Boolean)
-  const historyLabel = labelParts.join(' · ').slice(0, LABEL_MAX)
+  const historyLabel = labelParts.join(' / ').slice(0, LABEL_MAX)
   const condition = {}
   if (raw.q) condition.q = raw.q
   SEARCH_FILTERS.forEach(({ key }) => {

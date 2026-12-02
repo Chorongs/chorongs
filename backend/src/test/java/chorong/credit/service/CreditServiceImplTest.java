@@ -307,7 +307,7 @@ class CreditServiceImplTest {
 		CreditCheckResponseDTO response = creditService.checkCredit(request);
 
 		// Then
-		assertEquals("참고: 보통", response.getItems().get(4).getStatus());	// 저축은행·상호금융(3)이 가장 위험
+		assertEquals("참고: 보통", response.getItems().get(4).getStatus());	// 저축은행/상호금융(3)이 가장 위험
 	}
 
 	@Test

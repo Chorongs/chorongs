@@ -220,10 +220,10 @@ const money = (value) => formatMoney(value, '원')
 // 입력 한 줄마다 id를 붙임 (줄 구별용)
 const withIds = (form) => ({ ...form, loans: form.loans.map((loan, index) => ({ ...loan, id: index + 1 })) })
 
-// 접힌 줄에 보일 한 줄 요약: 종류 · 상환 방식 · 대출금 (대출금이 비어 있으면 안내)
+// 접힌 줄에 보일 한 줄 요약: 종류 / 상환 방식 / 대출금 (대출금이 비어 있으면 안내)
 const getLoanSummary = (loan) => {
   const amountText = isNumber(loan.amount) ? formatMoney(loan.amount, '원') : '대출금 입력 전'
-  return `${KIND_LABEL[loan.kind]} · ${METHOD_LABEL[loan.method]} · ${amountText}`
+  return `${KIND_LABEL[loan.kind]} / ${METHOD_LABEL[loan.method]} / ${amountText}`
 }
 
 function DsrCalculator() {
@@ -426,7 +426,7 @@ function DsrCalculator() {
           {applied.loans.map((loan, index) => (
             <Fragment key={loan.id}>
               <dt>
-                대출 {index + 1} · {KIND_LABEL[loan.kind]}
+                대출 {index + 1} / {KIND_LABEL[loan.kind]}
               </dt>
               <dd>1년 {money(result.loanPayments[index])}</dd>
             </Fragment>

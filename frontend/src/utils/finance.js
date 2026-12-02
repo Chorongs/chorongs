@@ -162,7 +162,7 @@ export const HOME_LIMITS = {
 export const HOME_REGIONS = [
   {
     code: 'REGULATED',
-    label: '수도권·규제 지역',
+    label: '수도권/규제 지역',
     description: '서울, 경기, 인천 등 수도권이거나 정부가 정한 규제지역이면 이쪽을 골라요. 해당되는지 모르겠으면 은행에 확인해 보세요.',
   },
   { code: 'OTHER', label: '그 외 지역', description: '수도권도 규제지역도 아닌 지방이면 이쪽을 골라요.' },
@@ -188,7 +188,7 @@ export const HOME_OTHER_LOAN_DEFAULT = { kind: 'CREDIT', method: 'EQUAL_PI', bal
 // 건별 값 없이 1년 이자만 있는 옛 기록을 한 건으로 맞출 때 쓰는 금리 (%): 잔액 = 이자 / 이 금리
 const HOME_OTHER_FALLBACK_RATE = 5
 
-// 수도권·규제 지역의 집값 구간별 대출 상한 (원, 예시 값, 실제 값은 담당자가 개발 때 정함): 집값 15억 이하 6억, 25억 이하 4억, 그 위 2억
+// 수도권/규제 지역의 집값 구간별 대출 상한 (원, 예시 값, 실제 값은 담당자가 개발 때 정함): 집값 15억 이하 6억, 25억 이하 4억, 그 위 2억
 // maxPrice 이하일 때 그 줄의 maxLoan이 상한 (위에서부터 처음 맞는 줄), 그 외 지역은 상한 없음
 export const HOME_PRICE_CAPS = [
   { maxPrice: 1500000000, maxLoan: 600000000 },
@@ -370,7 +370,7 @@ export function calcMaxLoan(method, monthlyWon, annualRate, months) {
 }
 
 // 집 살 때 대출한도 계산 (모두 원 단위): 한도 = 집값 기준(LTV)과 소득 기준(DSR) 중 작은 쪽
-// LTV 한도 = 집값 x LTV (생애 첫 집은 지역별 firstLtv), 수도권·규제 지역은 집값 구간별 대출 상한(HOME_PRICE_CAPS)도 넘지 않음 (생애 첫 집만 6억 상한을 두던 규칙은 뺌)
+// LTV 한도 = 집값 x LTV (생애 첫 집은 지역별 firstLtv), 수도권/규제 지역은 집값 구간별 대출 상한(HOME_PRICE_CAPS)도 넘지 않음 (생애 첫 집만 6억 상한을 두던 규칙은 뺌)
 // DSR 한도 = (연소득 x DSR 40% - 다른 대출 1년 상환액)을 12로 나눠 매달 갚을 돈으로 보고, 대출 기간으로 거꾸로 계산 (calcMaxLoan, 원리금균등). 갚을 돈이 없으면 0
 //   이때 쓰는 금리 = 입력한 금리 + 금리 유형의 스트레스 금리 (HOME_RATE_TYPES). 다른 대출에는 스트레스 금리를 더하지 않음
 //   다른 대출은 '다른 대출이 있어요'(isOtherLoan)를 체크했을 때만 반영

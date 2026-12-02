@@ -62,14 +62,14 @@ const PRESETS = {
     income: 2500000,
     goal: 300000,
     fixed: [['대출 상환', 200000, 'loan'], ['월세', 450000], ['관리비', 75000], ['통신비', 55000], ['보험', 48000]],
-    variable: [['식비', 445000], ['교통', 95000], ['사치·여가', 250000], ['기타', 100000]],
+    variable: [['식비', 445000], ['교통', 95000], ['사치/여가', 250000], ['기타', 100000]],
   },
   solo: {
     hasLoan: false,
     income: 1200000,
     goal: 100000,
     fixed: [['대출 상환', '', 'loan'], ['월세', 350000], ['관리비', 45000], ['통신비', 38000]],
-    variable: [['식비', 345000], ['교통', 55000], ['사치·여가', 120000], ['기타', 50000]],
+    variable: [['식비', 345000], ['교통', 55000], ['사치/여가', 120000], ['기타', 50000]],
   },
   homemaker: {
     hasLoan: true,
@@ -1385,7 +1385,7 @@ function HabitCheck() {
           <HabitExpenseForm
             title="고정지출"
             note="매달 나가는 돈"
-            hint="월세·통신비처럼 항목별로 적어 주세요."
+            hint="월세, 통신비처럼 항목별로 적어 주세요."
             isFixed
             items={getFixedItems(input)}
             allItems={input.fixed}
@@ -1402,7 +1402,7 @@ function HabitCheck() {
           />
           <HabitExpenseForm
             title="비고정지출"
-            hint="식비·교통처럼 금액이 달라지는 항목을 적어 주세요."
+            hint="식비, 교통처럼 금액이 달라지는 항목을 적어 주세요."
             items={input.variable}
             allItems={input.variable}
             total={getVariableTotal(input)}

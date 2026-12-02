@@ -16,7 +16,7 @@ const DIAG_FROM_STEP3 = 'step3'
 const STEPS = [
   { no: 1, title: '나에 대해' },
   { no: 2, title: '필요한 돈' },
-  { no: 3, title: '신용·우선순위' },
+  { no: 3, title: '신용/우선순위' },
 ]
 
 // 1단계는 비워도 다음으로 감: 빈 연소득, 매달 갚는 대출('잘 모르겠어요' 제외)은 0으로 바꾼 뒤 검사
