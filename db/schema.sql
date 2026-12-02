@@ -376,7 +376,7 @@ COMMENT ON TABLE  search_history IS '최근 검색 (회원당 최근 10개)';
 COMMENT ON COLUMN search_history.search_id        IS '자동 증가(IDENTITY)';
 COMMENT ON COLUMN search_history.member_id        IS '누가 검색했는지';
 COMMENT ON COLUMN search_history.search_type      IS 'FILTER 필터 검색 / 간편 검색. 추천 입력은 저장하지 않아요';
-COMMENT ON COLUMN search_history.search_label     IS '화면에 보이는 문구. 예: 근로자 · 생활비 · 신용. 같은 문구면 시각만 갱신 (member_id와 함께 unique)';
+COMMENT ON COLUMN search_history.search_label     IS '화면에 보이는 문구. 예: 근로자 / 생활비 / 신용. 같은 문구면 시각만 갱신 (member_id와 함께 unique)';
 COMMENT ON COLUMN search_history.search_condition IS '다시 검색할 때 쓰는 조건을 JSON으로 통째로 저장';
 COMMENT ON COLUMN search_history.searched_at      IS '검색일시 (SYSDATE). 회원당 최근 10개 유지, 넘으면 오래된 것 삭제';
 
