@@ -9,7 +9,7 @@ import { formatCapMessage, formatMoney, formatWonReadable } from '../../utils/fo
 // showReadable: 금액칸 바로 아래 오른쪽 끝에 읽기 쉬운 금액 글을 보임. 형식은 unit으로 정해짐
 //   - unit '원': 1만원 이상일 때 12345678 → '1,234만 5,678원' (formatWonReadable)
 //   - unit '만원', '만원/월': 1 이상일 때 12000 → '1억 2,000만원' (formatMoney)
-// isLabelInside: 이름을 입력칸 위가 아니라 칸 안 왼쪽 회색 칸에 보임 (계산기 모양, 가안 .inp .lab) / isCompact: 칸 높이 48 (상자 안 입력칸)
+// isLabelInside: 이름을 입력칸 위가 아니라 칸 안 왼쪽 회색 칸에 보임 (계산기 모양) / isCompact: 칸 높이 48 (상자 안 입력칸)
 // error: 서버가 400으로 돌려준 문구
 // isCapped: 켜면 max를 넘는 값은 아예 입력되지 않고, 넘기려 하면 칸 아래에 경고를 보임 (금액칸. 글은 max와 unit으로 만듦, formatCapMessage)
 // trailing: 칸 끝(단위 뒤)에 붙일 내용 (소비 습관 항목 지우기 버튼)

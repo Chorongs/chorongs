@@ -73,7 +73,7 @@ public class SearchServiceImpl implements SearchService {
 	private static final Set<TagType> Q_TAG_TYPES = EnumSet.of(TagType.SECTOR, TagType.COMPANY, TagType.REGION,
 			TagType.TARGET, TagType.PURPOSE);
 
-	// 값을 하나라도 고르면 같이 찾는 '누구나, 어디나' 칩 (요청서 D1: 서울을 고르면 전국 상품도)
+	// 값을 하나라도 고르면 같이 찾는 '누구나, 어디나' 칩 (예: 서울을 고르면 전국 상품도)
 	private static final Map<String, String> WILDCARD = Map.of(
 			"target", "제한 없음",
 			"region", "전국",
@@ -95,12 +95,12 @@ public class SearchServiceImpl implements SearchService {
 	private record Scored(Candidate candidate, List<String> matched, List<String> reasons) {
 	}
 
-	// 비교함 기준 상품 (요청서 A): ids = 비교함 상품 번호 (항상 보임), purposes = 기준 상품의 자금 용도 칩 값,
+	// 비교 기준 상품: ids = 비교 기준 상품 번호(cmp) (항상 보임), purposes = 기준 상품의 자금 용도 칩 값,
 	// methods = 기준 상품의 상환 방식 칩 값 (원리금균등, 원금균등, 만기일시 중. 이 셋이 하나도 없으면 셋 모두)
 	private record CmpBase(Set<Long> ids, Set<String> purposes, Set<String> methods) {
 	}
 
-	private static final int MAX_CMP = 2;							// 비교함 상품 수
+	private static final int MAX_CMP = 2;							// 비교 기준 상품 번호(cmp) 최대 개수
 	private static final List<String> REPAY_METHODS = List.of("원리금균등", "원금균등", "만기일시");
 
 	private static final List<GroupDef> FIN_GROUPS = List.of(
@@ -183,7 +183,7 @@ public class SearchServiceImpl implements SearchService {
 			groupCount++;
 		}
 
-		// 비교함 기준 (cmp): 기준 상품(첫 번호)이 게시(ON)가 아니거나 없으면 거르지 않음
+		// 비교 기준 상품 번호(cmp): 기준 상품(첫 번호)이 게시(ON)가 아니거나 없으면 거르지 않음
 		CmpBase cmpBase = findCmpBase(cmpIds, allTags);
 		int useCmp = cmpBase == null ? 0 : 1;
 		List<Long> cmpIdsArg = cmpBase == null ? List.of(NO_ID) : List.copyOf(cmpBase.ids());
@@ -220,7 +220,7 @@ public class SearchServiceImpl implements SearchService {
 		int numCount = RT_NUM.equals(rt) ? thisCount : otherCount;
 		int memoCount = RT_NUM.equals(rt) ? otherCount : thisCount;
 
-		// 숨긴 상품 수: 비교함 기준을 뺀 같은 검색의 지금 금리 탭 건수 - 거른 뒤 건수 (비교함 기준이 없으면 0)
+		// 숨긴 상품 수: 비교 기준(cmp)을 뺀 같은 검색의 지금 금리 탭 건수 - 거른 뒤 건수 (cmp가 없으면 0)
 		int hiddenCount = 0;
 		if (useCmp == 1) {
 			long unfiltered = loanProductRepository.searchProducts(ProductStatus.ON, rateMode(rt), useQ, qArg, qIdsArg,
@@ -253,7 +253,7 @@ public class SearchServiceImpl implements SearchService {
 		return List.copyOf(ids);
 	}
 
-	// 비교함 기준 상품의 용도, 상환 방식 칩 읽기. 첫 번호 상품이 없거나 게시(ON)가 아니면 null (요청서 C2)
+	// 비교 기준 상품(cmp 첫 번호)의 용도, 상환 방식 칩 읽기. 첫 번호 상품이 없거나 게시(ON)가 아니면 null
 	private CmpBase findCmpBase(List<Long> cmpIds, List<Tag> allTags) {
 		if (cmpIds.isEmpty()) {
 			return null;
@@ -295,7 +295,7 @@ public class SearchServiceImpl implements SearchService {
 		return ids.isEmpty() ? List.of(NO_ID) : ids;
 	}
 
-	// 비교함 기준을 통과하는지 (간편 검색, 메모리 판정). 규칙은 위 searchProducts 쿼리, 프론트 E15와 같음
+	// 비교 기준(cmp)을 통과하는지 (간편 검색, 메모리 판정). 규칙은 위 searchProducts 쿼리, 프론트 E15와 같음
 	private boolean passesCmp(CmpBase cmp, Candidate candidate) {
 		if (cmp.ids().contains(candidate.product().getProductId())) {
 			return true;
@@ -494,7 +494,7 @@ public class SearchServiceImpl implements SearchService {
 		List<Long> cmpIds = readCmpIds(request.getCmp());
 		CmpBase cmpBase = findCmpBase(cmpIds, getAllTags());
 
-		// 2, 3. 게시이고 금리 숫자 있는 상품 중 비교함 기준에 맞는 것만, 상품마다 키워드별 충족 여부와 이유 문구
+		// 2, 3. 게시이고 금리 숫자 있는 상품 중 비교 기준(cmp)에 맞는 것만, 상품마다 키워드별 충족 여부와 이유 문구
 		List<Scored> scored = new ArrayList<>();
 		for (Candidate candidate : getCandidates()) {
 			if (cmpBase != null && !passesCmp(cmpBase, candidate)) {

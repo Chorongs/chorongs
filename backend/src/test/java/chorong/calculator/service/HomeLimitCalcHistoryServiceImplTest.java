@@ -40,9 +40,9 @@ import chorong.member.entity.Member;
 import chorong.member.repository.MemberRepository;
 
 /*
- * HomeLimitCalcHistoryServiceImpl 테스트 (CAL-08)
+ * HomeLimitCalcHistoryServiceImpl 테스트 (CAL-10)
  * 상환 방식 코드 B2 (EQUAL_PI, EQUAL_P만), 남의 기록 삭제 차단 B3, 회원당 10개
- * 다른 대출 행(home_other_loan) 저장, 붙이기, 먼저 지우기 (2026-11-26)
+ * 다른 대출 행(home_other_loan) 저장, 붙이기, 먼저 지우기
  */
 class HomeLimitCalcHistoryServiceImplTest {
 

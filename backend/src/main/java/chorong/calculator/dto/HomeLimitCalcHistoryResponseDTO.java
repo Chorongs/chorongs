@@ -17,8 +17,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /*
- * 내 집 대출한도 계산 기록 목록 (API-58 GET, CAL-08)
- * rateType은 예전 기록이면 null, otherLoans는 입력 순서대로 (없으면 빈 목록)
+ * 집 살 때 대출한도 계산 기록 목록 (API-59 GET, CAL-10)
+ * rateType은 금리 유형 칸이 생기기 전에 저장한 기록이면 null, otherLoans는 입력 순서대로 (없으면 빈 목록)
  */
 @Data
 @NoArgsConstructor
@@ -42,7 +42,7 @@ public class HomeLimitCalcHistoryResponseDTO {
 		private Long maxLoan;				// 원
 		private Long ltvLimit;				// 원
 		private Long dtiLimit;				// 원 (소득 기준 한도)
-		private HomeRateType rateType;		// 예전 기록은 null
+		private HomeRateType rateType;		// 금리 유형이 없던 때 저장한 기록은 null
 		private List<OtherLoanItem> otherLoans;	// 입력 순서대로
 		@JsonFormat(pattern = "yyyy-MM-dd HH:mm")
 		private LocalDateTime calcAt;

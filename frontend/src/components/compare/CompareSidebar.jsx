@@ -11,16 +11,15 @@ import { formatRateRange } from '../../utils/format'
 import { formatMatchRate } from '../../utils/recommend'
 import Icon from '../ui/Icon'
 
-// CP-07 비교할 상품 고르기: 비교 화면에서 바로 상품 채우기 (구역마다 3개씩 쪽 넘김 + 건수). 모양은 시안과 같게 접었다 펴는 구역
+// CP-07 비교할 상품 고르기: 비교 화면에서 바로 상품 채우기 (구역마다 3개씩 쪽 넘김 + 건수). 모양은 접었다 펴는 구역
 // 카드를 누르면 빈 칸에 먼저, 둘 다 차 있으면 B를 바꿈. 이미 담긴 상품('선택 중')을 다시 누르면 그 칸에서 뺌 + 'A에서 뺐어요' 알림 (A를 빼면 B가 A로)
 // 다른 한 상품과 자금 용도나 상환 방식이 안 겹치는 카드는 흐리게 + '용도가(상환 방식이) 달라 비교 불가', 누르면 안 담고 경고 (E15)
 // 추천 상품: useRecommendStore의 result.items를 그대로 보여 줌 (카드에 '추천도 N%' 딱지, 비회원도 가능, 새 API 없음). 추천을 받기 전에는 구역이 안 보임
 // 찜, 최근 본: 회원만 (명세서 CP-07, 비회원이면 구역 안 보임): 요청이 401이면 그 구역을 숨긴다.
 // 목록을 못 받으면 그 구역만 실패 문구 (E3). 구역이 모두 비면 사이드바째 숨김
 // 판매 종료, 숨김 상품은 목록에서 뺀다 (관리자가 상태를 바꾸면 안 나옴, 상태 ON만 보임)
-// 찜, 최근 본은 회원(useAuthStore status 'member')일 때만 요청한다. 비회원이 요청하면 401로 로그인 안내 창이 열리므로 (CHORONG-43에서 연결)
-// 찜이 바뀌면(useMyStore likedIds) 찜 구역을 다시 받는다 (CHORONG-43에서 연결)
-// TODO(MEM-08, MEM-04, CHORONG-42): 최근 본(/api/me/recent-views)과 찜(/api/me/likes) 서버 API가 아직 develop에 없음 (2026-11-17 기준 42번은 로그인, 가입만 합쳐짐: 최근 본 MEM-08, 찜 MEM-04, 비교 내역 MEM-10 없음). 그래서 회원이어도 이 두 구역은 아직 안 보인다.
+// 찜, 최근 본은 회원(useAuthStore status 'member')일 때만 요청한다. 비회원이 요청하면 401로 로그인 안내 창이 열리므로
+// 찜이 바뀌면(useMyStore likedIds) 찜 구역을 다시 받는다
 const PAGE_SIZE = 3
 
 const Wrap = styled.aside`
@@ -208,7 +207,7 @@ const Match = styled.span`
 
 const isOnProduct = (product) => Boolean(product) && product.productStatus === 'ON'
 
-// 구역마다 응답에서 목록을 꺼내는 칸이 다름: 찜(API-20)은 쪽 나눔 응답이라 list, 최근 본(API-21)은 items (43번과 정함)
+// 구역마다 응답에서 목록을 꺼내는 칸이 다름: 찜(API-20)은 쪽 나눔 응답이라 list, 최근 본(API-21)은 items
 const getLikeItems = (data) => data?.list ?? []
 const getRecentItems = (data) => data?.items ?? []
 

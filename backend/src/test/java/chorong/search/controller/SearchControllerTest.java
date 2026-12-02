@@ -149,7 +149,7 @@ class SearchControllerTest {
 
 	@Test
 	void 비교함_cmp가_3개_이상이면_400이고_상품을_조회하지_않는다() throws Exception {
-		// Given: 비교함은 최대 2개
+		// Given: 비교 기준 상품 번호(cmp)는 최대 2개
 
 		// When
 		ResultActions result = mockMvc.perform(get("/api/products").param("cmp", "1,2,3"));

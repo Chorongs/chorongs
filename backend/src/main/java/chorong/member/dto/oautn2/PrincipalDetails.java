@@ -32,7 +32,7 @@ public class PrincipalDetails implements OAuth2User {
         return attributes;
     }
 
-    // [OAuth2User 필수 오버라이딩 2] 유저의 권한 반환 (일단 일반 유저로 고정)
+    // [OAuth2User 필수 오버라이딩 2] 유저의 권한 반환 (모든 회원 일반 유저 ROLE_USER로 고정)
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return Collections.singleton(new SimpleGrantedAuthority("ROLE_USER"));

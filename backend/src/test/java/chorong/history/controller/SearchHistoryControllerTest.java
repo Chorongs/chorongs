@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -40,8 +41,8 @@ import chorong.history.service.SearchHistoryService;
  * 실제 설정(WebConfig)처럼 /api/me/**에 LoginInterceptor를 붙여 요청을 보냄
  * 기대값 출처: be_member.md MEM-09, fe_member.md, fe_search.md
  *   주소 /api/me/searches, GET 응답 items (searchId, searchType, searchLabel, searchCondition, searchedAt),
- *   POST 본문 type(FILTER, SIMPLE만), label(200자), condition / POST, DELETE 204, 한 건 DELETE는 주소의 searchId
- * 명세서에 없는 규칙: condition은 길이를 제한하지 않는다
+ *   POST 본문 type(FILTER, SIMPLE만), label(200자), condition(길이 제한) / POST, DELETE 204, 한 건 DELETE는 주소의 searchId
+ * condition 길이 4000자는 명세서에 숫자가 없어 정한 값 (필터 8개 칩과 키워드를 모두 담아도 넘지 않는 길이)
  * 날짜 글자 형식(searchedAt)은 명세서에 없어 확인하지 않는다
  */
 class SearchHistoryControllerTest {
@@ -341,13 +342,35 @@ class SearchHistoryControllerTest {
     }
 
     @Test
-    @DisplayName("condition은 길이를 제한하지 않는다")
-    void postLongCondition() throws Exception {
+    @DisplayName("condition이 4000자이면 저장한다")
+    void postCondition4000() throws Exception {
         // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body("FILTER", "라벨", "가".repeat(20000))))
+                        .content(body("FILTER", "라벨", "가".repeat(4000))))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("condition이 4001자이면 400 (B2)")
+    void postCondition4001() throws Exception {
+        // When, Then
+        mockMvc.perform(post(URL).session(memberSession())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("FILTER", "라벨", "가".repeat(4001))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("condition이 4001자이면 서비스를 부르지 않는다")
+    void postCondition4001DoesNotCallService() throws Exception {
+        // When
+        mockMvc.perform(post(URL).session(memberSession())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body("FILTER", "라벨", "가".repeat(4001))));
+
+        // Then
+        verifyNoInteractions(searchHistoryService);
     }
 
     @Test

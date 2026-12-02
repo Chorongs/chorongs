@@ -175,7 +175,7 @@ const GlobalStyle = createGlobalStyle`
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* 시안 기본 초기화: 제목, 문단, 목록, 링크, 버튼 */
+  /* 기본 초기화: 제목, 문단, 목록, 링크, 버튼 */
   h1,
   h2,
   h3,

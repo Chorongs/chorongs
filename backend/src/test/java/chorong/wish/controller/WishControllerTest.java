@@ -274,7 +274,7 @@ class WishControllerTest {
         mockMvc.perform(get(URL).param("page", "0").session(memberSession())).andExpect(status().isBadRequest());
     }
 
-    // ---------- 전체 삭제 DELETE /api/me/likes (CHORONG-90, MEM-04 명세에는 아직 없음) ----------
+    // ---------- 전체 삭제 DELETE /api/me/likes (MEM-04) ----------
 
     @Test
     @DisplayName("비회원이 전체 삭제하면 401")

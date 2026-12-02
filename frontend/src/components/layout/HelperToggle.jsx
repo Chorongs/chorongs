@@ -3,7 +3,7 @@ import useUiStore from '../../store/useUiStore'
 import Icon from '../ui/Icon'
 
 // LY-06 도우미 버튼: 누르면 상시 도우미 열기/닫기. aria-expanded를 실제 열림 상태와 맞춤
-// 시안처럼 연회색 알약 버튼 (열리면 연주황). 900px 미만에서는 아이콘만 보인다.
+// 연회색 알약 버튼 (열리면 연주황). 900px 미만에서는 아이콘만 보인다.
 const Toggle = styled.button.attrs({ type: 'button' })`
   display: inline-flex;
   align-items: center;

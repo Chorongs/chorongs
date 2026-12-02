@@ -44,7 +44,7 @@ import static org.mockito.Mockito.when;
  * 기대값 출처: be_member.md MEM-08
  *   POST: 있으면 viewed_at만 갱신, 없으면 추가 → 10개 넘으면 오래된 것 삭제 (같은 트랜잭션, B16)
  *   GET: 최근 10개 (본 시각 + 상품 요약) / DELETE: 한 건(내 기록) 또는 전체 / 회원 번호는 세션에서만 (B3)
- * 명세서에 없는 선택(사용자 결정): ON이 아닌 상품은 기록하지 않고 404, 동시 요청으로 unique가 막으면 409 CONFLICT,
+ * 명세서에 없는 규칙: ON이 아닌 상품은 기록하지 않고 404, 동시 요청으로 unique가 막으면 409 CONFLICT,
  *   없는 기록의 한 건 삭제는 404, 전체 삭제는 기록이 없어도 오류 없음, 상품이 없는 기록은 목록에서 건너뜀
  */
 @ExtendWith(MockitoExtension.class)

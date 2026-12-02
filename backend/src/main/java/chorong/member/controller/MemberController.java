@@ -15,16 +15,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /*
- * 회원 (MEM-13 MY 요약, API-51): GET /api/me/summary
+ * 회원: GET /api/me/summary (MEM-13 MY 요약, API-51), DELETE /api/me (MEM-07 탈퇴, API-28),
+ *       PATCH /api/me (MEM-11 정보 수정, API-28)
  * 권한: 회원 (로그인 확인은 LoginInterceptor, 회원 번호는 세션에서만 꺼냄, B3)
- * MEM-07 탈퇴, MEM-11 정보 수정도 이 컨트롤러에 들어감 (지금은 MY 요약만)
  */
 @RestController
 @RequestMapping("/api/me")
 @RequiredArgsConstructor
 public class MemberController {
     private final MemberService memberService;
-    // GET /api/me/summary (wishCount, recentViewCount, compareCount, calcCount)
+    // GET /api/me/summary: 찜, 최근 본, 비교 내역 개수 + 계산기 5종 저장 기록 개수 (MySummaryResponseDTO 칸 8개)
     @GetMapping("/summary")
     public ResponseEntity<ApiResponse<MySummaryResponseDTO>> getMySummary(HttpSession session) {
         MySummaryResponseDTO mySummaryResponseDTO = memberService.getMySummary(LoginUtil.getMemberId(session));

@@ -12,22 +12,22 @@ import RateText from './RateText'
 
 // CM-04 상품 한 줄: 금융사 / 상품명 / 태그 2개 (상품 특징 앞 2개) / 금리 / 한도
 // 줄 아무 곳 클릭, (키보드는 상품명에서) Enter → 상품 상세 창 (from: 추천에서 열면 'recommend')
-// 줄 모양은 시안과 같게: 카드 없이 아래 구분선만, 목록(ProductList) 폭 720 이하에서 2줄 배치 (container query)
-// rank, matchRate (선택): 맞춤 추천 4위부터 쓰는 줄. rank → 금융사 앞에 'N위', matchRate → 태그 맨 앞에 '추천도 N%' 주황 딱지 (CHORONG-45, 시안 prodRow의 opt.rank)
+// 줄 모양: 카드 없이 아래 구분선만, 목록(ProductList) 폭 720 이하에서 2줄 배치 (container query)
+// rank, matchRate (선택): 맞춤 추천 4위부터 쓰는 줄. rank → 금융사 앞에 'N위', matchRate → 태그 맨 앞에 '추천도 N%' 주황 딱지
 // 태그: (추천도) → 상품 소분류(SECTOR 태그, 예: 인터넷은행) → 상품 특징 앞 2개 (CM-04)
-// 오른쪽 끝 하트: 찜 버튼 LikeButton (CM-06, CHORONG-43에서 연결. 클릭이 줄까지 안 퍼지게 LikeButton이 e.stopPropagation)
+// 오른쪽 끝 하트: 찜 버튼 LikeButton (CM-06, 클릭이 줄까지 안 퍼지게 LikeButton이 e.stopPropagation)
 //   720 이하에서는 3열(1fr 1fr auto)로 바뀌어 1행 오른쪽에 있음 ([+ 비교]가 있으면 4열, 하트는 3번째 칸)
 // action (선택): 하트 오른쪽에 붙는 버튼 (MY 최근 본 대출의 줄 X). 안 넘기면 하트만
-// [+ 비교] (CM-09 비교함): 맞춤 추천, 상품 찾기, 찜한 대출(MY) 화면에서만 보인다. (랭킹 등 다른 화면에서는 비교 안 함) 폭 480 이하에서는 숨김
+// [+ 비교] (CM-09): 맞춤 추천, 상품 찾기, 찜한 대출(MY) 화면에서만 보인다. (랭킹 등 다른 화면에서는 비교 안 함) 폭 480 이하에서는 숨김
 //   찜 칸 옆에 맞춤 칸(auto)을 하나 더 두고, 720 이하에서는 4열(1fr 1fr auto auto)의 1행 4번째 칸(찜 하트 오른쪽)으로 보낸다.
-//   담긴 상품: 줄에 연주황 바탕 + '비교 A에 담음' 딱지, 버튼은 'A 담음' / 비교함 첫 상품과 용도나 상환 방식이 안 겹치는 상품: 줄을 흐리게 + '비교 불가'
-// 상품 찾기 props (선택, CHORONG-64): keyword → 금융사, 상품명에서 검색어 강조 (Highlight, E1) / hits (충족한 키워드 이유 문구 목록), total (고른 키워드 수) → 간편 검색 줄: 태그 맨 앞에 'N/M 일치' 글 + 이유마다 초록 충족 태그 (체크 아이콘). 상세 검색, 맞춤 추천은 안 넘겨서 그대로
+//   한 칸을 고르는 중 남겨 둔 상품: 줄에 연주황 바탕 + '비교 A에 담음' 딱지, 버튼은 'A 담음'
+//     남겨 둔 상품이 B 칸이면 '비교 B에 담음' 딱지만 파랑 (줄 바탕, 버튼은 A, B 모두 주황)
+//   한 칸을 고르는 중 남겨 둔 상품과 용도나 상환 방식이 안 겹치는 상품: 줄을 흐리게 + '비교 불가'
+// 상품 찾기 props (선택): keyword → 금융사, 상품명에서 검색어 강조 (Highlight, E1) / hits (충족한 키워드 이유 문구 목록), total (고른 키워드 수) → 간편 검색 줄: 태그 맨 앞에 'N/M 일치' 글 + 이유마다 초록 충족 태그 (체크 아이콘). 상세 검색, 맞춤 추천은 안 넘겨서 그대로
 // 줄 전체는 마우스 클릭용이라 role, tabIndex가 없고, 키보드와 화면 낭독기는 '상품명 버튼'으로 연다. (줄을 버튼으로 두면 안의 하트, [+ 비교]가 '버튼 안의 버튼'이 됨)
 //   상품명 버튼은 따로 onClick이 없다: 누르거나 Enter, Space를 누르면 click이 줄까지 퍼져 handleOpen이 한 번 실행됨
-// 랭킹(RK-02, CHORONG-60)은 순위 숫자 칸, 1~3위 메달 카드, '최저 금리' 이름표가 달라 이 줄을 쓰지 않고 components/ranking/RankingItem.jsx로 따로 만듦
-// 비교함은 없어짐 (CHORONG-82): 위 [+ 비교] 설명의 '비교함'은 지금 비교 화면. 누르면 담고 /compare로 이동하며,
-//   '비교 불가'는 한 칸을 고르는 중 남겨 둔 상품과 용도나 상환 방식이 안 겹칠 때
-//   남겨 둔 상품이 B 칸이면 '비교 B에 담음' 딱지만 파랑 (줄 바탕, 버튼은 A, B 모두 주황)
+// 랭킹(RK-02)은 순위 숫자 칸, 1~3위 메달 카드, '최저 금리' 이름표가 달라 이 줄을 쓰지 않고 components/ranking/RankingItem.jsx로 따로 만듦
+// [+ 비교]를 누르면 비교 화면에 담고 /compare로 이동
 const Row = styled.article`
   display: grid;
   grid-template-columns: minmax(0, 1fr) 168px 128px auto${({ $hasCompare }) => ($hasCompare ? ' auto' : '')};
@@ -203,7 +203,7 @@ const Memo = styled.span`
   font-weight: 700;
 `
 
-// 간편 검색 'N/M 일치' 글 (시안 .hit)
+// 간편 검색 'N/M 일치' 글
 const Hit = styled.b`
   align-self: center;
   color: var(--good);
@@ -233,7 +233,7 @@ function ProductRow({ product, from = null, rank = null, matchRate = null, keywo
   })
   const startCompare = useCompareStore((state) => state.startCompare)
   const hasCompare = getComparePage(pathname) !== null && product.productStatus === 'ON'
-  // 비교 안 하는 화면(랭킹 등)에서는 담긴 표시도 안 함
+  // 비교 안 하는 화면(랭킹 등)에서는 한 칸을 고르는 중 남겨 둔 상품 표시도 안 함
   const pickLabel = hasCompare ? slotLabel : null
   const featureTags = getKnownFeatures(product.features).slice(0, 2)
   const sector = (product.tags ?? []).find((tag) => tag.tagType === 'SECTOR')?.tagValue

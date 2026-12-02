@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import { formatNumber } from '../../utils/format'
 
 // CH-01 누적 막대 그래프: 막대 하나에 값 2개를 쌓는다 (원금/이자, 넣은 돈/쌓인 이자). 차트 라이브러리 없이 SVG로 직접 그림
-// 모양은 시안과 같게: 실제 폭 그대로 그려 글자가 안 커지고, 눈금선 + 왼쪽 금액 글자, 위가 둥근 막대, 마우스 올린 칸 음영, 어두운 말풍선
+// 모양: 실제 폭 그대로 그려 글자가 안 커지고, 눈금선 + 왼쪽 금액 글자, 위가 둥근 막대, 마우스 올린 칸 음영, 어두운 말풍선
 // data: [{ label, first, second }] (first가 아래, second가 위) / title: 위 제목 / firstLabel, secondLabel: 범례 글
 // unit: 금액 단위 ('원' 기본, 만원 단위 값이면 '만원') / isCumulative: 값이 누적이면 true (묶을 때 합치지 않고 마지막 값을 씀)
 // 회차가 GROUP_OVER개를 넘으면 GROUP_SIZE개씩 묶어서 그린다 (값이 0이어도 NaN 없이 빈 그래프)

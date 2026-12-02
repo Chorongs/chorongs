@@ -16,7 +16,7 @@ const Label = styled.label`
   font-weight: 700;
 `
 
-// 화살표는 시안처럼 가장자리 두 변을 돌린 작은 꺾쇠
+// 화살표는 가장자리 두 변을 돌린 작은 꺾쇠
 const Box = styled.div`
   position: relative;
   min-width: 0;

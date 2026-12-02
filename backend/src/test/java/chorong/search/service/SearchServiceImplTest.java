@@ -777,7 +777,7 @@ class SearchServiceImplTest {
 		assertEquals(5, response.getItems().size());
 	}
 
-	// ---- 비교함 기준 cmp (요청서 A): 서버가 자금 용도 겹침 + 상환 방식 겹침으로 거름 ----
+	// ---- 비교 기준 상품 번호(cmp): 서버가 자금 용도 겹침 + 상환 방식 겹침으로 거름 ----
 
 	private ProductTag link(long productId, long tagId) {
 		ProductTag link = mock(ProductTag.class);
@@ -800,7 +800,7 @@ class SearchServiceImplTest {
 		when(productTagRepository.findByProductIdIn(any())).thenReturn(List.of(links));
 	}
 
-	// 검색 쿼리: 비교함 기준을 쓰면 건수 4, 안 쓰면 10 (숨긴 수 6)
+	// 검색 쿼리: 비교 기준(cmp)을 쓰면 건수 4, 안 쓰면 10 (숨긴 수 6)
 	private void givenCountsByCmp() {
 		when(loanProductRepository.searchProducts(any(), anyInt(), anyInt(), any(), any(), anyInt(), any(), anyLong(),
 				anyInt(), any(), any(), any(), any(), any(Pageable.class)))
@@ -855,7 +855,7 @@ class SearchServiceImplTest {
 
 	@Test
 	void 기준_상품이_없거나_게시가_아니면_거르지_않는다() {
-		// Given: 번호 99는 없는 상품, 번호 98은 판매 종료 상품 (요청서 A4, C2)
+		// Given: 번호 99는 없는 상품, 번호 98은 판매 종료 상품
 		givenCmpTags();
 		givenCountsByCmp();
 		givenBaseProduct(98, ProductStatus.CLOSED, link(98, 1), link(98, 3));
@@ -873,7 +873,7 @@ class SearchServiceImplTest {
 
 	@Test
 	void 기준_상품의_용도와_방식_칩으로_거르고_숨긴_수를_센다() {
-		// Given: 기준 상품 10은 생활비 + 원리금균등. 비교함에는 10, 11
+		// Given: 기준 상품 10은 생활비 + 원리금균등. cmp는 10, 11
 		givenCmpTags();
 		givenCountsByCmp();
 		givenBaseProduct(10, ProductStatus.ON, link(10, 1), link(10, 3));
@@ -881,7 +881,7 @@ class SearchServiceImplTest {
 		// When
 		ProductSearchResponseDTO response = service.searchProducts(cmpRequest("10,11"));
 
-		// Then: 비교함 번호, 기준 용도 칩(생활비), 세 방식 칩, 기준 방식 칩(원리금균등)을 쿼리에 보냄
+		// Then: 비교 기준 상품 번호(cmp), 기준 용도 칩(생활비), 세 방식 칩, 기준 방식 칩(원리금균등)을 쿼리에 보냄
 		ArgumentCaptor<Collection<Long>> cmpIds = ArgumentCaptor.forClass(Collection.class);
 		ArgumentCaptor<Collection<Long>> purposeIds = ArgumentCaptor.forClass(Collection.class);
 		ArgumentCaptor<Collection<Long>> allMethodIds = ArgumentCaptor.forClass(Collection.class);
@@ -938,7 +938,7 @@ class SearchServiceImplTest {
 	void 간편_검색은_용도와_방식이_겹치는_상품만_남기고_비교함_상품은_항상_보인다() {
 		// Given: 기준 10 = 생활비 + 원리금균등. 모두 비대면 (키워드 충족)
 		// A 생활비+원리금균등 (통과) / B 전월세 (용도 안 겹침) / C 생활비+만기일시 (방식 안 겹침)
-		// D 생활비, 방식 칩 없음 (세 방식 모두라 통과) / E 전월세지만 비교함 상품 (항상 보임)
+		// D 생활비, 방식 칩 없음 (세 방식 모두라 통과) / E 전월세지만 비교 기준 상품 번호(cmp)에 있음 (항상 보임)
 		givenKeywordData(online(1, "A"), online(2, "B"), online(3, "C"), online(4, "D"), online(5, "E"));
 		givenCmpTags();
 		givenBaseProduct(10, ProductStatus.ON, link(10, 1), link(10, 3));

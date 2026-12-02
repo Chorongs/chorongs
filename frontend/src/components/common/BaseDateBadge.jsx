@@ -2,7 +2,7 @@ import styled from 'styled-components'
 import { formatDate } from '../../utils/format'
 
 // CM-13 기준일 딱지: 주황 점 + '2026.10.18 기준' 회색 작은 글. 기준일은 API 응답의 baseDate
-// 날짜가 없거나 날짜 모양이 아니면 그리지 않는다. (시안의 '예시 데이터'는 실제 데이터 연결 후 뺌)
+// 날짜가 없거나 날짜 모양이 아니면 그리지 않는다.
 const Badge = styled.span`
   display: inline-flex;
   align-items: center;

@@ -4,7 +4,7 @@ import useCompareStore, { getCompareConditionText } from '../../store/useCompare
 import { Button, SlotBadge } from '../../styles/common'
 import Icon from '../ui/Icon'
 
-// CP-04 빈 비교 칸: 상품 없는 칸 (점선 카드, 시안과 같게)
+// CP-04 빈 비교 칸: 상품 없는 칸 (점선 카드)
 // [비교 상품 고르기] → 항상 상품 찾기의 상세 검색(/search)으로 보냄. 이 칸과 남은 상품을 기억(setPickSlot)해서 거기서 [+ 비교]를 누르면 이 칸에 들어감
 const SEARCH_PATH = '/search'
 

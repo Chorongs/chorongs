@@ -23,7 +23,7 @@ import chorong.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 
 /*
- * 내 집 대출한도 계산 기록 저장, 목록, 삭제 (CAL-08)
+ * 집 살 때 대출한도 계산 기록 저장, 목록, 삭제 (CAL-10)
  * 회원 번호는 세션에서만 받음 (B3) / 저장과 오래된 기록 정리는 한 트랜잭션 (B16)
  * 다른 대출은 home_other_loan에 건마다 1행 (DSR의 dsr_loan과 같은 방식). ON DELETE CASCADE를 쓰지 않으므로 지울 때는 항상 home_other_loan을 먼저 지움
  */

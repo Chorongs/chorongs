@@ -11,12 +11,12 @@ import LoadingText from '../ui/LoadingText'
 import SearchField from '../ui/SearchField'
 import FaqAskBox from './FaqAskBox'
 
-// HP-02 자주 묻는 질문 (SCR-11, /help/faq, 시안 #h-faq): 검색칸 / 많이 묻는 질문 TOP 3 / 분류 → 질문 → 답
+// HP-02 자주 묻는 질문 (SCR-11, /help/faq): 검색칸 / 많이 묻는 질문 TOP 3 / 분류 → 질문 → 답
 // 목록은 한 번 받아 두고 화면에서 거름 (API-11). 질문을 펼치면 연 횟수 +1 (실패해도 화면에는 안 보임)
-// 검색하면 분류 없이 결과만, 검색어 강조. 첫 결과(결과가 3개 이하면 모두)는 펼쳐 보여 줌 (시안, 이때는 횟수를 올리지 않음)
+// 검색하면 분류 없이 결과만, 검색어 강조. 첫 결과(결과가 3개 이하면 모두)는 펼쳐 보여 줌 (이때는 횟수를 올리지 않음)
 // 답은 서버 글을 글자로만 출력하고 줄바꿈은 그대로 (E1, white-space: pre-line)
 // 펼치기에 '열 때 횟수 올리기'가 필요해서 UI-14 Accordion 대신 이 파일에서 만듦
-// 답 옆에 평가 버튼 FeedbackButtons (CM-19, 자리와 모양은 시안, 좁으면 답 아래 오른쪽 끝)
+// 답 옆에 평가 버튼 FeedbackButtons (CM-19, 좁으면 답 아래 오른쪽 끝)
 // 목록 아래에 의견 남기기 칸 FaqAskBox (HP-03). 검색 결과가 없으면 아래에 의견을 남기라고 안내
 const CATEGORY_ORDER = ['사이트 이용', '대출 상식', '신용/금리']
 const TOP_COUNT = 3

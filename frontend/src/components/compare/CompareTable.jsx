@@ -5,7 +5,7 @@ import { formatMoney, formatPrepayFee, formatRate, formatTagValues } from '../..
 import { isNumber } from '../../utils/loanMath'
 import Icon from '../ui/Icon'
 
-// CP-05 비교표: 항목별 A/B 비교. 시안과 같게 가운데 항목 이름, 왼쪽 A(주황 막대), 오른쪽 B(파랑 막대)로 마주 봄
+// CP-05 비교표: 항목별 A/B 비교. 가운데 항목 이름, 왼쪽 A(주황 막대), 오른쪽 B(파랑 막대)로 마주 봄
 // 유리한 쪽에 '유리' 딱지 + 진한 가로 막대. 월 상환, 총이자는 금리 중간값 + 각 상품의 상환 방식(원리금균등, 원금균등, 만기일시)으로 계산한 값 (utils/loanMath.js, 부모가 계산해서 resultA, resultB로 줌)
 // 값 없음 → '정보 없음' (유리 판정에서 뺌) / 월 상환, 총이자를 못 구하면 '계산 불가' / 한도가 금액이 아닌 상품은 유형 글 (tags의 AMOUNT)
 const Legend = styled.div`

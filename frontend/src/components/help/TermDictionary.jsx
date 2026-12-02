@@ -9,7 +9,7 @@ import Highlight from '../ui/Highlight'
 import LoadingText from '../ui/LoadingText'
 import SearchField from '../ui/SearchField'
 
-// HP-04 대출 용어 사전 (SCR-12, /help/terms, 시안 #h-terms): 검색칸 / 분류 칩 / 용어 카드 (모두 펼친 같은 크기)
+// HP-04 대출 용어 사전 (SCR-12, /help/terms): 검색칸 / 분류 칩 / 용어 카드 (모두 펼친 같은 크기)
 // 목록은 한 번 받아 두고 화면에서 거름 (API-10). 검색어, 분류가 바뀌면 바로 거름. 검색은 이름, 설명, 관련 단어에서
 // 관련 단어 = 서버 keywords (적은 순서대로). 누르면 분류 '전체' + 검색창에 그 단어
 // 검색 결과가 없으면 [이 단어 추가 요청하기] (API-43, 30자까지, 보내는 중과 보낸 뒤에는 잠금)

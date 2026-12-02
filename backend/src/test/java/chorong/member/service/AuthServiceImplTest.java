@@ -325,7 +325,7 @@ class AuthServiceImplTest {
         verify(memberRepository, never()).save(any(Member.class));
     }
 
-    // ---------- 만 19세 미만 가입 불가 (명세서에 없는 규칙, 사용자 결정: 400 INVALID_INPUT, 막히면 가입 대기 삭제) ----------
+    // ---------- 만 19세 미만 가입 불가 (MEM-12 처리 순서 4: 400, 코드는 be_common.md 오류 처리의 INVALID_INPUT / 명세서에 없는 규칙: 막히면 가입 대기 삭제) ----------
 
     @Test
     @DisplayName("만 19세 생일 당일에는 가입할 수 있다")

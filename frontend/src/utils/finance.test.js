@@ -145,7 +145,7 @@ describe('getChangeResult (갈아타기 계산)', () => {
 
 describe('getChangeErrors (갈아타기 입력 검사)', () => {
   it('처음 값은 남은 대출금이 빈칸이라 입력 안내가 난다', () => {
-    // Given 숫자 칸은 빈칸으로 열림 (2026-11-26)
+    // Given 숫자 칸은 빈칸으로 열림
     const form = getInitialChange()
     // When
     const errors = getChangeErrors(form)
@@ -806,7 +806,7 @@ describe('getHomeResult (집 살 때 대출한도 계산)', () => {
 
 describe('getHomeErrors (내 집 입력 검사)', () => {
   it('처음 값은 집값이 빈칸이라 입력 안내가 난다', () => {
-    // Given 숫자 칸은 빈칸으로 열림 (2026-11-26)
+    // Given 숫자 칸은 빈칸으로 열림
     // When
     const errors = getHomeErrors(HOME_DEFAULTS)
     // Then
@@ -1404,7 +1404,7 @@ describe('getReverseResult (상환능력 기반 대출 계산)', () => {
   })
 
   it('만기일시는 상환 방식에서 빼서 계산하지 않고 null이다', () => {
-    // Given 만기일시, 연 12% (2026-11-26 사용자 결정으로 원리금균등, 원금균등만)
+    // Given 만기일시, 연 12% (고를 수 있는 방식은 원리금균등, 원금균등만)
     // When
     const result = getReverseResult(makeReverse({ method: 'BULLET', rate: 12 }))
     // Then
@@ -1487,7 +1487,7 @@ describe('getReverseResult (상환능력 기반 대출 계산)', () => {
 
 describe('getReverseErrors (상환능력 입력 검사)', () => {
   it('처음 값은 매달 갚을 돈이 빈칸이라 입력 안내가 난다', () => {
-    // Given 숫자 칸은 빈칸으로 열림 (2026-11-26)
+    // Given 숫자 칸은 빈칸으로 열림
     // When
     const errors = getReverseErrors(REVERSE_DEFAULTS)
     // Then
@@ -1905,7 +1905,7 @@ describe('getDsrResult (DSR 계산)', () => {
 
 describe('getDsrErrors (DSR 입력 검사)', () => {
   it('처음 값은 연소득이 빈칸이라 입력 안내가 난다', () => {
-    // Given 숫자 칸은 빈칸으로 열림 (2026-11-26)
+    // Given 숫자 칸은 빈칸으로 열림
     // When
     const errors = getDsrErrors(DSR_DEFAULTS)
     // Then

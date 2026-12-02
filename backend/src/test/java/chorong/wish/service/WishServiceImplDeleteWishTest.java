@@ -101,8 +101,8 @@ class WishServiceImplDeleteWishTest {
         verify(wishRepository).findByMemberIdAndProductId(MEMBER_ID, PRODUCT_ID);
     }
 
-    // ---------- 전체 삭제 (CHORONG-90, DELETE /api/me/likes) ----------
-    // 기대값 출처: 담당자 구현 요청 "찜 전체 삭제" + be_common.md B3 (내 것만). MEM-04 명세에는 아직 없음
+    // ---------- 전체 삭제 (DELETE /api/me/likes) ----------
+    // 기대값 출처: be_member.md MEM-04 (DELETE /api/me/likes 전체 삭제) + be_common.md B3 (내 것만)
 
     @Test
     @DisplayName("전체 삭제는 내 찜 전체를 삭제한다")
@@ -134,7 +134,7 @@ class WishServiceImplDeleteWishTest {
     @Test
     @DisplayName("찜이 하나도 없어도 전체 삭제는 오류 없이 끝난다")
     void deleteAllWishWithNoWishes() {
-        // Given (담당자 결정: 다른 전체 삭제와 같이 지울 것이 없어도 204)
+        // Given (지울 것이 없어도 204: 다른 기록의 전체 삭제와 같은 규칙)
         when(wishRepository.findByMemberIdOrderByWishIdDesc(MEMBER_ID)).thenReturn(List.of());
 
         // When, Then

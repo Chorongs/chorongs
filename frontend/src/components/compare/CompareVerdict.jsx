@@ -1,7 +1,7 @@
 import styled from 'styled-components'
 import { formatMoney } from '../../utils/format'
 
-// CP-02 판정 요약: 어느 쪽이 유리한지 'A 4 : 1 B' + 결론 한 줄 + 총이자 차이 문장 (모양은 시안과 같게)
+// CP-02 판정 요약: 어느 쪽이 유리한지 'A 4 : 1 B' + 결론 한 줄 + 총이자 차이 문장
 // winners: 비교표 항목별 유리한 쪽 (utils/loanMath.js getCompareWinners) / resultA, resultB: 월 상환, 총이자 계산 결과 (getLoanResult)
 // amountMan, months: 입력한 금액(만원), 기간(개월) / 유리 판정은 두 값이 다 있고 다를 때만 (winners가 이미 그렇게 줌)
 // 총이자를 못 구하면 이유 문장 (금리 기관 문의 / 한도, 기간 초과)

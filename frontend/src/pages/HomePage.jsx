@@ -10,7 +10,7 @@ const Page = styled.main`
   flex-direction: column;
 `
 
-// 구역 사이 간격은 구역 위 여백으로 (가안: 위 120, 모바일 72)
+// 구역 사이 간격은 구역 위 여백으로 (위 120, 모바일 72)
 const RevealBox = styled.div`
   padding-top: 120px;
   opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};

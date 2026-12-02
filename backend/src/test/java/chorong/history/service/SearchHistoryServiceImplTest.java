@@ -37,7 +37,7 @@ import static org.mockito.Mockito.when;
  *   POST: 같은 label이면 시각만 갱신 (unique member_id + search_label) → 없으면 추가, 10개 넘으면 오래된 것 삭제
  *   GET: 최근 10개 (searchId, searchType, searchLabel, searchCondition, searchedAt)
  *   DELETE: {searchId} 있으면 그 1건 (내 것만, 없거나 남의 것은 404), 없으면 내 기록 전체
- * 명세서에 없는 선택(사용자 결정): 저장 중 unique가 막으면 409 CONFLICT, 전체 삭제는 기록이 없어도 오류 없음
+ * 명세서에 없는 규칙: 저장 중 unique가 막으면 409 CONFLICT, 전체 삭제는 기록이 없어도 오류 없음
  * type(FILTER, SIMPLE)과 label 길이 검사는 DTO(@Valid)에서 하므로 SearchHistoryControllerTest에서 확인
  */
 @ExtendWith(MockitoExtension.class)

@@ -133,7 +133,7 @@ const DocList = styled.ul`
   gap: 12px;
 `
 
-// 공통 부품 Checkbox(UI-12)의 글자 크기가 시안의 서류 칸(이름 15, 안내 12)과 달라 이 칸 안에서만 맞춤
+// 공통 부품 Checkbox(UI-12)의 글자 크기가 서류 칸(이름 15, 안내 12)과 달라 이 칸 안에서만 맞춤
 const DocItem = styled.li`
   display: flex;
   flex-direction: column;

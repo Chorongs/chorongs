@@ -129,7 +129,7 @@ class CalcHistoryServiceImplTest {
 
 	@Test
 	void 직접_입력한_24개월도_저장한다() {
-		// Given 예전 기간 목록(12, 36, 60, 120, 180)에 없던 값
+		// Given 12, 36, 60, 120, 180 같은 정해진 값이 아닌 직접 입력 기간 (1-600개월 안이면 저장)
 		when(calcHistoryRepository.findByMemberIdOrderByCalcIdDesc(MEMBER_ID)).thenReturn(List.of());
 
 		// When

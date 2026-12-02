@@ -49,7 +49,7 @@ import static org.mockito.Mockito.when;
  *         → 없으면 저장 (작은 번호가 product_a_id) → 10개 넘으면 오래된 것 삭제
  *   GET: 최근 10개 (compareId, comparedAt, productA, productB = ProductSummaryDTO)
  *   DELETE: {compareId} 있으면 그 1건 (내 것만, 없거나 남의 것은 404), 없으면 내 기록 전체
- * 명세서에 없는 선택(사용자 결정): 상품은 판매 중(ON)만 허용, 동시 요청으로 unique가 막으면 409 CONFLICT,
+ * 명세서에 없는 규칙: 상품은 판매 중(ON)만 허용, 동시 요청으로 unique가 막으면 409 CONFLICT,
  *   전체 삭제는 기록이 없어도 오류 없음, 한쪽이라도 상품이 없는 기록은 목록에서 건너뜀
  */
 @ExtendWith(MockitoExtension.class)

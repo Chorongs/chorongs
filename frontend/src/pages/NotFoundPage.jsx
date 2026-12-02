@@ -7,9 +7,7 @@ import { Button } from '../styles/common'
 // LY-16 없는 주소 화면: 안내 문구 + [홈으로]
 // 아직 화면이 올라오지 않은 주소면 '찾을 수 없음' 대신 준비 중 안내
 //   그 화면 Route가 App.jsx(LY-01)에 생기면 목록에서 그 줄을 지움 (LY-16)
-const PREPARING_PATHS = [
-  '/diagnosis/habit', // 소비 습관 분석
-]
+const PREPARING_PATHS = []
 
 const isPreparingPath = (pathname) =>
   PREPARING_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))

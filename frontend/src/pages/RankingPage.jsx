@@ -17,7 +17,7 @@ import {
 } from '../constants/options'
 import { BusyList, Button, EmptyBox } from '../styles/common'
 
-// RK-01 대출 랭킹 화면 (SCR-05, 가안 #p-ranking): 기준 탭 (금리순, 한도순, 기간순, 인기순) / 필터: 금융권 + 순서 / 결과 머리 / 순위 목록 (최대 30)
+// RK-01 대출 랭킹 화면 (SCR-05): 기준 탭 (금리순, 한도순, 기간순, 인기순) / 필터: 금융권 + 순서 / 결과 머리 / 순위 목록 (최대 30)
 // 조건은 주소(?cat=&metric=&dir=)에 남김 (useSearchParams). 주소 값은 누구나 바꿀 수 있어서 정해진 값인지 검사하고, 이상하면 기본값 (readRankingParams)
 //   - 기본값: 금리순, 낮은 순, 금융권 전체 (주소에 값이 없으면 이 값으로 열림 = 상단 메뉴 하위 메뉴(LY-05)의 ?metric=만 있는 주소도 그 탭으로 열림)
 //   - 기준 탭을 바꾸면 금융권(cat)은 그대로, 순서(dir)는 그 기준 기본값 (금리순 낮은 순, 나머지 높은 순)
@@ -31,7 +31,7 @@ const CAT_SELECT_OPTIONS = RANKING_CAT_OPTIONS.map((name) => ({
 }))
 const ALL_CAT_TITLE = '금융권 전체'
 
-// 기준 탭: 가안 .tabs (밑줄 탭) 모양
+// 기준 탭: 밑줄 탭 모양
 const Tabs = styled.div.attrs({ role: 'tablist' })`
   display: flex;
   gap: 28px;
@@ -90,7 +90,7 @@ const CatBox = styled.div`
   min-width: 150px;
 `
 
-// 순서 버튼 묶음: 오른쪽 끝, 작은 버튼 2개 (가안 .rk-dir)
+// 순서 버튼 묶음: 오른쪽 끝, 작은 버튼 2개
 const DirGroup = styled.div.attrs({ role: 'group', 'aria-label': '순서' })`
   display: inline-flex;
   gap: 4px;
@@ -116,7 +116,7 @@ const DirButton = styled.button.attrs({ type: 'button' })`
   }
 `
 
-// 결과 머리 (가안 .rk-head): 왼쪽에 금융권 이름 + 개수 + 안내, 오른쪽 끝에 기준일
+// 결과 머리: 왼쪽에 금융권 이름 + 개수 + 안내, 오른쪽 끝에 기준일
 const Head = styled.div`
   display: flex;
   flex-wrap: wrap;

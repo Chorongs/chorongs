@@ -11,7 +11,7 @@ const Page = styled.main`
   gap: 20px;
 `
 
-// 제목줄 (가안 .ph): 아래 맞춤, 제목 아래 간격 28 (모바일 20)
+// 제목줄: 아래 맞춤, 제목 아래 간격 28 (모바일 20)
 const Head = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -46,7 +46,7 @@ const EmptyText = styled.p`
     - 제목 '추천 결과' + [다시 추천받기] (추천받은 뒤에만) / 추천 결과(RC-07)
     - 추천받기 전: 안내 + [나에게 맞는 상품 추천받기]. 두 버튼 모두 추천 창 열기 (RC-14)
     - 결과는 useRecommendStore 값 그대로. 추천 실패는 추천 창 안에서 처리 (RecommendDialog)
-    - 주소 연결(/recommend)은 App.jsx(LY-01)에 추가했음
+    - 주소 연결(/recommend)은 App.jsx(LY-01)에서 함
 */
 function RecommendPage() {
   const result = useRecommendStore((state) => state.result)

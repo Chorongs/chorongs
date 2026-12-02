@@ -12,7 +12,7 @@ useAuthStore.getState().fetchMe()
 useAdminStore.getState().check()
 
 // 뒤로 가기로 화면이 되살아나면(브라우저 뒤로 가기 캐시, event.persisted) 앱이 다시 시작되지 않아 예전 로그인 상태가 남음 → 다시 확인
-// (로그인한 뒤 뒤로 가기로 로그인 화면에 와서 다시 로그인하거나 다른 계정으로 가입하는 것을 막음. 2026-11-17 버그 수정)
+// (로그인한 뒤 뒤로 가기로 로그인 화면에 와서 다시 로그인하거나 다른 계정으로 가입하는 것을 막음)
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
     useAuthStore.getState().fetchMe()

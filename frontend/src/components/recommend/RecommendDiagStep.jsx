@@ -31,7 +31,7 @@ const Buttons = styled.div`
   gap: 12px;
 `
 
-// '잠깐' 창: 가운데 정렬 (가안). 동그란 아이콘 + 제목 + 안내 + 세로 버튼 두 개 + 작은 안내
+// '잠깐' 창: 가운데 정렬. 동그란 아이콘 + 제목 + 안내 + 세로 버튼 두 개 + 작은 안내
 const Gate = styled.div`
   display: flex;
   flex-direction: column;
@@ -78,7 +78,7 @@ const GateButtons = styled.div`
   margin-top: 12px;
 `
 
-// 가안(.rd-gate>p)은 이 안내도 본문과 같은 크기, 같은 색
+// 작은 안내지만 글자 크기, 색은 본문(GateText)과 같게
 const GateNote = styled.p`
   margin: 0;
   color: var(--ink-2);

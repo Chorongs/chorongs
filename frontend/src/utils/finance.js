@@ -2,7 +2,7 @@ import { MONTHS_OPTIONS_DEFAULT, MONTHS_OPTIONS_HOUSING } from '../constants/opt
 import { CALC_LIMITS, REPAY_METHODS, calcPayment, isNumber } from './loanMath'
 import { formatMoney } from './format'
 
-// 대출 갈아타기, DSR, 내 집 대출한도, 상환능력 기반 대출 계산 (화면 없는 계산, CHORONG-56)
+// 대출 갈아타기, DSR, 내 집 대출한도, 상환능력 기반 대출 계산 (화면 없는 계산)
 // 갈아타기(CA-08), 내 집 대출한도(CA-11), 상환능력 기반 대출(CA-10), DSR(CA-09) 계산이 계산기마다 한 구역씩 있다.
 
 const isEmptyValue = (value) => value === '' || value === null || value === undefined
@@ -16,10 +16,10 @@ const AMOUNT_MAX_WON = 9999990000
 // 대출 갈아타기 (CA-08)
 // ---------------------------------------------------------------------------
 
-// 갈아타기 입력 한도: 기간 1-600개월, 금리 0-20%, 수수료 0-5% (명세서). 금액은 대출 이자 계산기와 같은 1만원-10억원, 원 단위 (위쪽 한도는 명세서에 없어 정한 값)
+// 갈아타기 입력 한도 (CA-08 예외처리): 기간 1-600개월, 금리 0-20%, 수수료 0-5%, 남은 대출금 1만원-10억원 (원 단위, 대출 이자 계산기와 같음)
 export const CHANGE_LIMITS = { ...CALC_LIMITS, monthsMin: 1, monthsMax: 600 }
 
-// 바로 열었을 때 처음 값: 숫자 칸은 빈칸, 선택 사항인 수수료율과 기타 비용은 0, 상환 방식은 원리금균등 (2026-11-26 사용자 결정, [계산하기]를 눌러야 결과가 나옴)
+// 바로 열었을 때 처음 값: 숫자 칸은 빈칸, 선택 사항인 수수료율과 기타 비용은 0, 상환 방식은 원리금균등 ([계산하기]를 눌러야 결과가 나옴)
 export const CHANGE_DEFAULTS = {
   currentMethod: 'EQUAL_PI',
   balance: '',
@@ -171,27 +171,27 @@ export const HOME_REGIONS = [
   { code: 'OTHER', label: '그 외 지역', description: '수도권도 규제지역도 아닌 지방이면 이쪽을 골라요.' },
 ]
 
-// 지역별 LTV 비율(%): ltv는 일반 무주택, firstLtv는 생애 첫 집 (예시 값, 실제 값은 담당자가 개발 때 정함)
-// 2025년 10.15 대책 기준: 규제 지역 40%, 규제 지역 첫 집 70% (40%라는 해설도 있어 확인 필요), 그 외 지역 70%, 첫 집 80% (2026-11-25 사용자 결정)
-// 소득 기준은 지역과 관계없이 은행 DSR 기준 (DSR_BASELINES.bank, 2026-11-25 사용자 결정으로 DTI에서 바꿈)
+// 지역별 LTV 비율(%): ltv는 일반 무주택, firstLtv는 생애 첫 집
+// 2025년 10.15 대책 기준: 규제 지역 40%, 규제 지역 첫 집 70% (40%로 보는 해설도 있음), 그 외 지역 70%, 첫 집 80%
+// 소득 기준은 지역과 관계없이 은행 DSR 기준 (DSR_BASELINES.bank)
 export const HOME_RATIOS = {
   OTHER: { ltv: 70, firstLtv: 80 },
   REGULATED: { ltv: 40, firstLtv: 70 },
 }
 
-// 다른 대출의 1년 상환액(DSR에 넣을 값)은 DSR 계산기와 같은 방법(getDsrLoanYearly)으로 계산: 종류, 상환 방식, 잔액을 남은 기간으로 (2026-11-26 사용자 결정)
+// 다른 대출의 1년 상환액(DSR에 넣을 값)은 DSR 계산기와 같은 방법(getDsrLoanYearly)으로 계산: 종류, 상환 방식, 잔액을 남은 기간으로
 // 남은 기간을 비우면 5년(60개월)
 export const HOME_OTHER_MONTHS = 60
 
 // 다른 대출은 여러 건 넣을 수 있다 (최대 10건, DSR 계산기와 같음). 건마다 { kind 종류, method 상환 방식, balance 원, rate %, months 개월 }, 새 줄의 처음 값
-// 숫자 칸은 빈칸 (잔액을 비우면 0, 남은 기간을 비우면 5년으로 봄, 2026-11-26 사용자 결정)
+// 숫자 칸은 빈칸 (잔액을 비우면 0, 남은 기간을 비우면 5년으로 봄)
 export const HOME_MAX_OTHER_LOANS = 10
 export const HOME_OTHER_LOAN_DEFAULT = { kind: 'CREDIT', method: 'EQUAL_PI', balance: '', rate: '', months: '' }
 
-// 건별 값 없이 1년 이자만 있는 옛 기록을 한 건으로 맞출 때 쓰는 금리 (%): 잔액 = 이자 / 이 금리
+// 건별 값 없이 1년 이자만 담긴 기록을 한 건으로 맞출 때 쓰는 금리 (%): 잔액 = 이자 / 이 금리
 const HOME_OTHER_FALLBACK_RATE = 5
 
-// 수도권/규제 지역의 집값 구간별 대출 상한 (원, 예시 값, 실제 값은 담당자가 개발 때 정함): 집값 15억 이하 6억, 25억 이하 4억, 그 위 2억
+// 수도권/규제 지역의 집값 구간별 대출 상한 (원, 예시 값): 집값 15억 이하 6억, 25억 이하 4억, 그 위 2억
 // maxPrice 이하일 때 그 줄의 maxLoan이 상한 (위에서부터 처음 맞는 줄), 그 외 지역은 상한 없음
 export const HOME_PRICE_CAPS = [
   { maxPrice: 1500000000, maxLoan: 600000000 },
@@ -199,7 +199,7 @@ export const HOME_PRICE_CAPS = [
   { maxPrice: Infinity, maxLoan: 200000000 },
 ]
 
-// 금리 유형과 스트레스 금리 (예시 값, 실제 값은 담당자가 개발 때 정함): 소득 기준(DSR) 한도를 계산할 때 입력한 금리에 이 가산금리(%p)를 더함
+// 금리 유형과 스트레스 금리 (예시 값): 소득 기준(DSR) 한도를 계산할 때 입력한 금리에 이 가산금리(%p)를 더함
 // description: 고른 유형 아래에 보일 설명 (용어를 모르는 사람을 위해)
 // 변동형 1.5%p, 혼합형은 그 70% (1.05%p), 고정형은 가산 없음. 한도에만 쓰고 첫 달 납입액은 입력한 금리로 계산
 export const HOME_RATE_TYPES = [
@@ -223,7 +223,7 @@ export const HOME_RATE_TYPES = [
   },
 ]
 
-// 바로 열었을 때 처음 값: 숫자 칸은 빈칸, 고르는 칸(지역, 생애 첫 집, 금리 유형)은 그대로 (2026-11-26 사용자 결정, [계산하기]를 눌러야 결과가 나옴)
+// 바로 열었을 때 처음 값: 숫자 칸은 빈칸, 고르는 칸(지역, 생애 첫 집, 금리 유형)은 그대로 ([계산하기]를 눌러야 결과가 나옴)
 export const HOME_DEFAULTS = {
   housePrice: '',
   region: 'OTHER',
@@ -385,7 +385,7 @@ export function getHomeResult(form) {
   const ratios = HOME_RATIOS[form.region]
   const rateType = HOME_RATE_TYPES.find((type) => type.code === form.rateType)
   if (!ratios || !rateType) return null
-  // 숫자 칸이 비어 있으면 계산하지 않음 (빈칸 + 스트레스 금리가 글자 이어 붙이기가 되어 멈추던 것 방지, 처음 값이 빈칸이 된 2026-11-26부터)
+  // 숫자 칸이 비어 있으면 계산하지 않음 (빈칸에 스트레스 금리를 더하면 글자 이어 붙이기가 되므로)
   if (![form.housePrice, form.annualIncome, form.rate, form.years].every(isNumber)) return null
 
   const ltvRate = form.isFirstHome ? ratios.firstLtv : ratios.ltv
@@ -471,10 +471,10 @@ export const REVERSE_LIMITS = { amountMin: 10000, amountMax: AMOUNT_MAX_WON, rat
 // 기간별 표에 보일 기간 (개월): 12, 36, 60, 120, 180 (입력한 기간이 이 안에 없으면 표에 끼워 넣음)
 export const REVERSE_TERMS = [...new Set([...MONTHS_OPTIONS_DEFAULT, ...MONTHS_OPTIONS_HOUSING])].sort((a, b) => a - b)
 
-// 바로 열었을 때 처음 값: 숫자 칸은 빈칸, 상환 방식은 원리금균등 (2026-11-26 사용자 결정, [계산하기]를 눌러야 결과가 나옴)
+// 바로 열었을 때 처음 값: 숫자 칸은 빈칸, 상환 방식은 원리금균등 ([계산하기]를 눌러야 결과가 나옴)
 export const REVERSE_DEFAULTS = { method: 'EQUAL_PI', monthly: '', rate: '', months: '' }
 
-// 상환 방식은 원리금균등, 원금균등 2개 (2026-11-26 사용자 결정, 명세서 CA-10 '상환 방식 3개'와 다름)
+// 상환 방식은 원리금균등, 원금균등 2개
 // 만기일시는 매달 이자만 내서 '매달 갚을 돈'으로 원금이 정해지지 않고(기간과 관계없이 이자 / 월 금리) 금액이 지나치게 크게 나와 뺌
 export const REVERSE_METHODS = REPAY_METHODS.filter((method) => method.code !== 'BULLET')
 const REVERSE_METHOD_CODES = REVERSE_METHODS.map((method) => method.code)
@@ -482,7 +482,7 @@ const REVERSE_METHOD_CODES = REVERSE_METHODS.map((method) => method.code)
 // 다른 화면(MY 계산 기록 [불러오기])이 navigate state로 넘긴 값 → 상환능력 입력칸 처음 값 (CA-01)
 // state: { repayMethod, monthlyPayment 원, interestRate, loanMonths }
 // 칸마다 따로 검사해서 범위 밖이거나 이상한 값은 그 칸만 무시하고 기본값 (금액은 원 그대로, 기간은 1-600 정수)
-// 예전에 만기일시로 저장한 기록은 상환 방식만 원리금균등으로 연다
+// 만기일시로 저장된 기록은 상환 방식만 원리금균등으로 연다
 export function getInitialReverse(state) {
   const form = { ...REVERSE_DEFAULTS }
   const { amountMin, amountMax, rateMax, monthsMin, monthsMax } = REVERSE_LIMITS
@@ -565,7 +565,7 @@ export function toLoanCalcState(form, result) {
 // 입력 한도: 금리 0-20%, 기간 1-600개월 (명세서). 금액은 원 단위로 1만원 이상, 위쪽은 서버가 받는 한도(9,999,999,999원) 안의 99억 9,999만원
 export const DSR_LIMITS = { amountMin: 10000, amountMax: AMOUNT_MAX_WON, rateMax: 20, monthsMin: 1, monthsMax: 600 }
 
-// 대출은 1건부터 최대 10건 (사용자 결정, API-57 loans 1-10건)
+// 대출은 1건부터 최대 10건 (API-57 loans 1-10건)
 export const DSR_MAX_LOANS = 10
 
 // 대출 종류 (코드는 API-57 loanKind)
@@ -575,13 +575,13 @@ export const DSR_KINDS = [
   { code: 'OTHER', label: '기타' },
 ]
 
-// 기준선 비율(%): 은행 40%, 2금융권 50% (명세서 비고의 예시 값, 실제 값은 담당자가 개발 때 정함)
+// 기준선 비율(%): 은행 40%, 2금융권 50% (명세서 비고의 예시 값)
 export const DSR_BASELINES = { bank: 40, second: 50 }
 
 // 만기일시 신용대출은 원금을 5년(60개월)에 나눠 갚는다고 봄 (명세서)
 const DSR_CREDIT_BULLET_MONTHS = 60
 
-// 대출 한 줄의 처음 값 (처음 한 줄과 [+ 대출 추가]): 종류 신용대출, 원리금균등, 숫자 칸은 빈칸 (2026-11-26 사용자 결정)
+// 대출 한 줄의 처음 값 (처음 한 줄과 [+ 대출 추가]): 종류 신용대출, 원리금균등, 숫자 칸은 빈칸
 export const DSR_LOAN_DEFAULT = { kind: 'CREDIT', method: 'EQUAL_PI', amount: '', rate: '', months: '' }
 
 // 바로 열었을 때 처음 값: 연소득 빈칸, 빈 대출 1건 ([계산하기]를 눌러야 결과가 나옴)

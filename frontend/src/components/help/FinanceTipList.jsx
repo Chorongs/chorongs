@@ -10,7 +10,7 @@ import Icon from '../ui/Icon'
 import LoadingText from '../ui/LoadingText'
 import SearchField from '../ui/SearchField'
 
-// HP-08 금융 TIP (SCR-15, /help/tips?open=, 시안 #h-tips): 검색칸 / 분류 칩(+개수) / 'N개' / 제목 + 요약 + 태그 + 펼침 화살표 → 누르면 자세히
+// HP-08 금융 TIP (SCR-15, /help/tips?open=): 검색칸 / 분류 칩(+개수) / 'N개' / 제목 + 요약 + 태그 + 펼침 화살표 → 누르면 자세히
 // 목록은 한 번 받아 두고 화면에서 거름 (API-12). 칩은 용어 사전과 같은 분류(category) 필터 (검색창에 넣지 않음), 태그 = 서버 keywords
 // 검색은 제목, 요약, 자세히, 태그에서. 검색어가 자세히에만 있으면 펼쳐서 보여 줌
 // ?open={번호}: 엑셀 번호(helpNo, DB마다 같음)의 TIP을 펼치고 화면 가운데로. 없는 번호면 아무것도 안 함

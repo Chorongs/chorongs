@@ -25,7 +25,7 @@ import {
 } from './loanMath'
 
 
-// 테스트용 입력칸 묶음: 처음 값은 숫자 칸이 빈칸이라(2026-11-26) 계산할 수 있는 값(1,000만원, 36개월, 연 5%, 원리금균등)을 채운 모양 (체증식 증가율은 처음처럼 빈칸)
+// 테스트용 입력칸 묶음: 처음 값은 숫자 칸이 빈칸이라 계산할 수 있는 값(1,000만원, 36개월, 연 5%, 원리금균등)을 채운 모양 (체증식 증가율은 처음처럼 빈칸)
 const filledForm = () => ({ ...createCalcForm(getInitialCalc()), amount: 10000000, months: 36, rate: 5 })
 
 describe('isNumber', () => {
@@ -992,7 +992,7 @@ describe('getLoanResult 방식을 고른 경우', () => {
   })
 })
 
-// ---- 계산기 (CA-02~06, CHORONG-49) ----
+// ---- 계산기 (CA-02~06) ----
 
 // 1,000만원, 연 6%, 24개월 기준 입력
 const scheduleBase = { method: 'EQUAL_PI', principal: 10000000, rate: 6, months: 24 }

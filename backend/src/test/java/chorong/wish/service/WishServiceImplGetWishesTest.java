@@ -39,8 +39,9 @@ import static org.mockito.Mockito.when;
 /*
  * MEM-04 찜 목록 (GET /api/me/likes?page=&size=)
  * 기대값 출처: be_member.md MEM-04 (응답 PageInfo: list, total, page, size / 최신순 / 판매 종료, 숨김 상품도 목록에 남김)
- *            be_common.md 쪽 나눔 (page 1부터, size 기본 20, 최대 50)
- * 명세서에 없는 선택(사용자 결정): 범위를 벗어난 값은 400 INVALID_INPUT, size 최소 1, 상품이 없는 찜은 건너뜀
+ *            be_common.md 응답 형식 쪽 나눔 (page 1부터, 0 이하이거나 (page - 1) * size가 int 범위를 넘는 큰 번호면 400,
+ *            PageInfo.checkPage / size 기본 20, 최대 50) + B2 입력 검사 (범위를 벗어난 값 400 INVALID_INPUT)
+ * 명세서에 없는 규칙: size 최소 1, 상품이 없는 찜은 건너뜀
  */
 @ExtendWith(MockitoExtension.class)
 class WishServiceImplGetWishesTest {

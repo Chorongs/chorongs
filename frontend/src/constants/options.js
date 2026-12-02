@@ -154,7 +154,7 @@ export const HOUSING_PURPOSES = ['전월세', '주택 구입'] // 이 용도는 
 export const MONTHS_OPTIONS_HOUSING = [60, 120, 180]
 export const MONTHS_OPTIONS_DEFAULT = [12, 36, 60]
 export const MONTHS_UNKNOWN = 0
-// 처음 골라 두는 기간(개월, 가안 기준): 전월세, 주택 구입은 120, 그 밖은 36
+// 처음 골라 두는 기간(개월): 전월세, 주택 구입은 120, 그 밖은 36
 export const MONTHS_DEFAULT = 36
 export const MONTHS_DEFAULT_HOUSING = 120
 
@@ -194,7 +194,7 @@ export const PRIORITY_OPTIONS = [
 ]
 export const PRIORITY_MAX = 3
 
-// ===== 상품 찾기 (SR-02~09, CHORONG-64) =====
+// ===== 상품 찾기 (SR-02~09) =====
 
 // 상세 검색 필터 8줄 (SR-03 줄 순서). key = 주소 값 이름 = API-01 보내는 값 이름
 export const SEARCH_FILTERS = [
@@ -238,7 +238,7 @@ export const KEYWORD_GROUPS = [
 export const KEYWORD_ALL = KEYWORD_GROUPS.flatMap((group) => group.keywords)
 export const KEYWORD_MAX = 5
 
-// 키워드 값 → 화면 글 (시안 모양. 서버로는 값을 보냄). 없으면 값 그대로
+// 키워드 값 → 화면 글 (서버로는 값을 보냄). 없으면 값 그대로
 export const KEYWORD_LABEL = {
   대학생: '대학생/취준생',
   '신용점수 낮음': '신용점수가 낮아요',
@@ -258,7 +258,7 @@ export const KEYWORD_PRESETS = [
   { name: '청년 전월세', summary: '보증금 / 낮은 금리', keywords: ['사회초년생', '전월세', '낮은 금리'] },
 ]
 
-// ===== 대출 랭킹 (RK-01~02, CHORONG-60, 글자는 가안 기준) =====
+// ===== 대출 랭킹 (RK-01~02) =====
 
 // 금융권 4개: 고른 글자를 cat에 그대로 보냄 (전체는 빈 값)
 export const RANKING_CAT_OPTIONS = ['전체', '은행권', '비은행권', '정책금융']

@@ -2,9 +2,6 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 // ST-05 화면 열림 상태 (메모리에 둠, helperClosed만 persist + localStorage)
-// 지금은 UI-21 Toast(toast, showToast), LY-06, 14, 15(helperOpen, menuOpen), CM-07(sheetProductId, sheetFrom),
-// LY-03, 05(recommendOpen, recommendSkipGate, openRecommend, closeRecommend)가 쓰는 값만 있음.
-// loginDialogOpen, loginDialogText, openLoginDialog는 CM-17 작업에서 추가한다.
 
 let toastSeq = 0
 
@@ -57,7 +54,7 @@ const useUiStore = create(
       openAdminLogout: () => set({ adminLogoutOpen: true }),
       closeAdminLogout: () => set({ adminLogoutOpen: false }),
 
-      // 대출 비교를 벗어나기 전 확인 창: 가려던 주소 (null이면 닫힘), 그 화면에 넘길 값, 눌렀던 링크나 버튼. Layout이 그림 (CHORONG-82, 명세서 ST-05에 없는 값)
+      // 대출 비교를 벗어나기 전 확인 창: 가려던 주소 (null이면 닫힘), 그 화면에 넘길 값, 눌렀던 링크나 버튼. Layout이 그림
       compareLeaveTo: null,
       compareLeaveState: null,
       compareLeaveElement: null,

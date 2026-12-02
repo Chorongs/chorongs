@@ -124,7 +124,7 @@ public class ProductDetailResponseDTO {
 		dto.setCreditMax(product.getCreditMax());
 		dto.setBaseDate(product.getBaseDate());
 
-		// TODO: raw_json받은 후 추가 진행 / raw_json에서 신청 방법, 연락처, 사이트 (서민) 또는 가입 방법 (금감원)을 골라 담음 (raw_json 키 이름 확인 뒤)
+		// 명세 PROD-01 처리 순서 5와 다름: raw_json에서 신청 방법, 연락처, 사이트 (서민), 가입 방법 (금감원)을 꺼내지 않아 모두 null인 빈 ApplyInfo
 		dto.setApplyInfo(new ApplyInfo());
 
 		boolean bandTarget = product.getSource() == Source.FSS
