@@ -15,7 +15,7 @@ import useAuthStore from '../../store/useAuthStore'
 import useCompareStore, { getCompareBlock, getPinnedProduct, useCompareItems } from '../../store/useCompareStore'
 import { useRecommendStore } from '../../store/useRecommendStore'
 import useUiStore from '../../store/useUiStore'
-import { Button, EmptyBox, IconButton, Panel, Tag } from '../../styles/common'
+import { Button, EmptyBox, PagerRow, Panel, Tag } from '../../styles/common'
 import { formatMoney } from '../../utils/format'
 import { buildSavePayload, formatMatchRate, getSaveKey } from '../../utils/recommend'
 import requireLogin from '../../utils/requireLogin'
@@ -23,6 +23,7 @@ import Disclaimer from '../common/Disclaimer'
 import ProductList from '../common/ProductList'
 import PurposeFilterBanner from '../common/PurposeFilterBanner'
 import Icon from '../ui/Icon'
+import Pager from '../ui/Pager'
 import RecommendCard from './RecommendCard'
 
 const TOP_COUNT = 3 // 1~3위는 위에 따로
@@ -121,27 +122,6 @@ const CardList = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
-`
-
-const Pager = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding-top: 20px;
-`
-
-// 이전 쪽 버튼: 다음 쪽과 같은 화살표를 반대로 돌림
-const PrevButton = styled(IconButton)`
-  & [data-icon] {
-    transform: rotate(180deg);
-  }
-`
-
-const PageNumber = styled.span`
-  color: var(--cocoa);
-  font-size: var(--fs-sm);
-  font-weight: 800;
 `
 
 const Hint = styled.p`
@@ -418,25 +398,14 @@ function RecommendResult() {
             </>
           )}
           {restPageCount > 1 && (
-            <Pager>
-              <PrevButton
-                aria-label="다음 순위 이전"
-                disabled={currentRestPage === 0}
-                onClick={() => setRestPage(currentRestPage - 1)}
-              >
-                <Icon name="chevron_right" />
-              </PrevButton>
-              <PageNumber aria-label={`${restPageCount}쪽 중 ${currentRestPage + 1}쪽`}>
-                {currentRestPage + 1} / {restPageCount}
-              </PageNumber>
-              <IconButton
-                aria-label="다음 순위 다음"
-                disabled={currentRestPage === restPageCount - 1}
-                onClick={() => setRestPage(currentRestPage + 1)}
-              >
-                <Icon name="chevron_right" />
-              </IconButton>
-            </Pager>
+            <PagerRow>
+              <Pager
+                page={currentRestPage + 1}
+                pageCount={restPageCount}
+                onChange={(page) => setRestPage(page - 1)}
+                label="다음 순위 쪽"
+              />
+            </PagerRow>
           )}
         </>
       )}

@@ -57,6 +57,9 @@ class SearchServiceImplTest {
 	private ProductTagRepository productTagRepository;
 	private SearchServiceImpl service;
 
+	// 20건씩이면 앞 쪽들의 줄 수 (page - 1) * 20이 int 범위 안인 가장 큰 쪽
+	private static final int LAST_ALLOWED_PAGE = Integer.MAX_VALUE / 20 + 1;
+
 	@BeforeEach
 	void setUp() {
 		loanProductRepository = mock(LoanProductRepository.class);
@@ -166,6 +169,47 @@ class SearchServiceImplTest {
 			assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
 		}
 		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 앞_쪽들의_줄_수가_int를_넘는_큰_쪽_번호는_400이다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setPage(LAST_ALLOWED_PAGE + 1);
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 큰_쪽_번호면_상품을_조회하지_않는다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setPage(LAST_ALLOWED_PAGE + 1);
+
+		// When
+		assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 앞_쪽들의_줄_수가_int_안인_가장_큰_쪽은_검색한다() {
+		// Given
+		givenTags();
+		givenSearchPage(List.of(), 0);
+		ProductSearchRequestDTO request = request();
+		request.setPage(LAST_ALLOWED_PAGE);
+
+		// When
+		ProductSearchResponseDTO response = service.searchProducts(request);
+
+		// Then
+		assertEquals(LAST_ALLOWED_PAGE, response.getPage());
 	}
 
 	// ---- 필터 규칙 ----

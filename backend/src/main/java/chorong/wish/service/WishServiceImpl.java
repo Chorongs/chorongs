@@ -33,7 +33,8 @@ public class WishServiceImpl implements WishService {
     @Override
     @Transactional(readOnly = true)
     public PageInfo<WishResponseDTO> getWishes(Long memberId, int page, int size) {
-        if(page < 1 || size < 1 || size > 50) throw new BusinessException(ErrorCode.INVALID_INPUT);
+        if(size < 1 || size > 50) throw new BusinessException(ErrorCode.INVALID_INPUT);
+        PageInfo.checkPage(page, size);
         List<Wish> wishes = wishRepository.findByMemberIdOrderByWishIdDesc(memberId);
         int from = (page - 1) * size;
         int to = Math.min(from + size, wishes.size());
