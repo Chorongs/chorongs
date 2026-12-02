@@ -631,6 +631,33 @@ describe('getSavingTips', () => {
     expect(result[0].title).toBe('돌아보기')
   })
 
+  it('기타에는 기타 줄이기와 예산 정하기를 알려 준다', () => {
+    // Given
+    const item = { name: '기타', amount: 10 * MAN }
+    // When
+    const result = getSavingTips(item)
+    // Then
+    expect(result.map((tip) => tip.title)).toEqual(['기타 줄이기', '예산 정하기'])
+  })
+
+  it('기타를 3만원보다 적게 쓰면 기타 줄이기는 뺀다', () => {
+    // Given
+    const item = { name: '기타', amount: 2 * MAN }
+    // When
+    const result = getSavingTips(item)
+    // Then
+    expect(result.map((tip) => tip.title)).toEqual(['예산 정하기'])
+  })
+
+  it('기타가 든 이름이라도 다른 종류 낱말이 있으면 그 종류로 본다', () => {
+    // Given
+    const item = { name: '기타 식비', amount: 20 * MAN }
+    // When
+    const result = getSavingTips(item)
+    // Then
+    expect(result[0].title).toBe('배달 줄이기')
+  })
+
   it('반려동물에는 사료와 병원비 꿀팁을 알려 준다', () => {
     // Given
     const item = { name: '반려동물', amount: 20 * MAN }

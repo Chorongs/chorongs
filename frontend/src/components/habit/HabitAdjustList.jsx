@@ -37,17 +37,38 @@ const Chart = styled.div`
   box-shadow: var(--shadow-1);
 `
 
-// 줄과 눈금 줄이 같이 쓰는 칸 나눔: 이름 | 막대 | 금액. 칸 폭을 고정해 막대와 눈금의 위치를 맞춤
-const COLUMNS = `
+// 줄과 눈금 줄이 같이 쓰는 칸 나눔. 칸 폭을 고정해 막대와 눈금의 위치를 맞춤
+// 화면: 이름 | 막대 (금액은 마우스를 올릴 때 줄 위에 뜸) / 저장용 화면($isReport): 이름 | 막대 | 금액
+const COLUMNS = ({ $isReport }) => `
   display: grid;
-  grid-template-COLUMNS: 92px minmax(0, 1fr) 128px;
+  grid-template-columns: 92px minmax(0, 1fr)${$isReport ? ' 128px' : ''};
   column-gap: 18px;
   @media (max-width: 599px) {
-    grid-template-COLUMNS: 56px minmax(0, 1fr) 112px;
+    grid-template-columns: 56px minmax(0, 1fr)${$isReport ? ' 112px' : ''};
     column-gap: 8px;
     & > b {
       font-size: var(--fs-md);
     }
+  }
+`
+
+// 막대 칸 오른쪽 위에 뜨는 금액: 줄에 마우스를 올리거나 키보드로 옮겼을 때만 보임
+// 한 줄로 떠서 줄 높이가 늘지 않고, 안 보일 때도 글 읽기용으로는 남김
+const Amount = styled.b`
+  position: absolute;
+  right: 0;
+  bottom: calc(50% + 10px);
+  z-index: 1;
+  padding: 2px 10px;
+  border-radius: var(--r-xs);
+  background: var(--paper);
+  box-shadow: var(--shadow-pop);
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  @media (max-width: 599px) {
+    font-size: var(--fs-md);
   }
 `
 
@@ -76,7 +97,7 @@ const Row = styled.button`
     font-style: normal;
     font-weight: 700;
   }
-  /* '99억 9999만 9999원'처럼 긴 금액은 칸 안에서 두 줄로 */
+  /* 저장용 화면의 금액 칸. '99억 9999만 9999원'처럼 긴 금액은 칸 안에서 두 줄로 */
   & > b {
     min-width: 0;
     padding-right: 8px;
@@ -85,10 +106,15 @@ const Row = styled.button`
     text-align: right;
     word-break: keep-all;
   }
+  &:hover ${Amount},
+  &:focus-visible ${Amount} {
+    opacity: 1;
+  }
 `
 
 // 막대 칸: 눈금 칸 수($count)만큼 세로선을 긋고 그 위에 막대를 둠
 const Plot = styled.span`
+  position: relative;
   display: flex;
   align-self: stretch;
   align-items: center;
@@ -160,6 +186,7 @@ function HabitAdjustList({ items, selectedId, onSelect, isReport = false, childr
               {sorted.map((item) => (
                 <li key={item.id}>
                   <Row
+                    $isReport={isReport}
                     {...(isReport
                       ? { as: 'div' }
                       : {
@@ -170,16 +197,21 @@ function HabitAdjustList({ items, selectedId, onSelect, isReport = false, childr
                         })}
                   >
                     <em>{item.name}</em>
-                    {/* 금액은 옆에 글로 있으므로 막대와 눈금은 읽어 주지 않음 */}
-                    <Plot $count={axis.ticks.length - 1} aria-hidden="true">
-                      <Fill $percent={(toAmount(item.amount) / axis.max) * 100} $isOn={isReport || item.id === selectedId} />
+                    {/* 금액은 글로 따로 있으므로 막대와 눈금은 읽어 주지 않음 */}
+                    <Plot $count={axis.ticks.length - 1}>
+                      <Fill
+                        $percent={(toAmount(item.amount) / axis.max) * 100}
+                        $isOn={isReport || item.id === selectedId}
+                        aria-hidden="true"
+                      />
+                      {!isReport && <Amount>{formatAmount(toAmount(item.amount))}</Amount>}
                     </Plot>
-                    <b>{formatAmount(toAmount(item.amount))}</b>
+                    {isReport && <b>{formatAmount(toAmount(item.amount))}</b>}
                   </Row>
                 </li>
               ))}
             </ul>
-            <Axis aria-hidden="true">
+            <Axis $isReport={isReport} aria-hidden="true">
               <div>
                 {axis.ticks.map((tick) => (
                   <span key={tick}>{formatNumber(tick / unit.size)}</span>

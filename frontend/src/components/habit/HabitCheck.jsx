@@ -505,10 +505,10 @@ const HoverBox = styled.div`
   z-index: 2;
   ${({ $isRight }) => ($isRight ? 'left: 82%;' : 'right: 82%;')}
   ${({ $isBottom }) => ($isBottom ? 'bottom: 0;' : 'top: 0;')}
-  /* 이름과 금액이 잘리지 않게 내용만큼 넓어짐 */
+  /* 이름과 금액이 잘리지 않게 내용만큼 넓어짐 (긴 이름과 '10,000,000,000원'도 한 줄. 좁은 화면에서는 화면 안까지만) */
   width: max-content;
   min-width: 190px;
-  max-width: 280px;
+  max-width: min(400px, calc(100vw - 24px));
   padding: 12px 14px;
   border-radius: var(--r-sm);
   background: var(--paper);
@@ -519,8 +519,8 @@ const HoverBox = styled.div`
   @media (max-width: 899px) {
     ${BELOW_DONUT}
   }
-  /* 원 250 + 간격 20 + 범례 220보다 좁은 칸 */
-  @container (max-width: 489px) {
+  /* 옆에 두면 칸 밖으로 나가는 좁은 칸: 가장 긴 이름과 금액의 상자(약 360px)가 원 옆에 들어가려면 칸이 600px쯤 필요 */
+  @container (max-width: 599px) {
     ${BELOW_DONUT}
   }
   & > b {
@@ -556,6 +556,16 @@ const HoverBox = styled.div`
     padding-left: 8px;
     font-weight: 800;
     white-space: nowrap;
+  }
+  /* 휴대폰 폭: 안쪽 여백을 줄여 가장 긴 이름과 금액도 한 줄에 */
+  @media (max-width: 599px) {
+    padding: 12px 10px;
+    & li {
+      column-gap: 6px;
+    }
+    & li > b {
+      padding-left: 4px;
+    }
   }
 `
 
