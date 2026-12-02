@@ -6,6 +6,7 @@ import HomeLimitCalculator from './components/calculator/HomeLimitCalculator'
 import ReverseCalculator from './components/calculator/ReverseCalculator'
 import LoanCalculator from './components/calculator/LoanCalculator'
 import CreditCheck from './components/credit/CreditCheck'
+import HabitCheck from './components/habit/HabitCheck'
 import DocChecklist from './components/help/DocChecklist'
 import FaqList from './components/help/FaqList'
 import FinanceTipList from './components/help/FinanceTipList'
@@ -31,8 +32,6 @@ import AdminLoginPage from './pages/admin/AdminLoginPage'
 import AdminPage from './pages/admin/AdminPage'
 
 // LY-01 주소 규칙표: Routes > Route element={<Layout />} > 하위 Route (주소 목록은 '화면 목록')
-// TODO(LY-01, CHORONG-51 김진석, 59 조빌립): 아래 페이지들은 각 이슈에서 올라온 뒤 이 자리에 Route로 추가한다.
-//   /diagnosis/habit DiagnosisPage(CHORONG-59),
 //   (/login, /oauth/callback, /my, /my/:section 은 CHORONG-43에서 연결함)
 // 관리자: /admin/login, /admin/join은 그대로, /admin, /admin/:section은 RequireAdmin으로 감싸 AdminPage에 연결 (화면 숨김용, 권한 확인은 서버)
 function App() {
@@ -65,7 +64,7 @@ function App() {
         <Route path="/diagnosis" element={<DiagnosisPage />}>
           <Route index element={<Navigate to="/diagnosis/credit" replace />} />
           <Route path="credit" element={<CreditCheck />} />
-          {/* TODO(LY-01, CHORONG-59 조빌립): habit 하위 Route는 소비 습관 분석 화면이 올라온 뒤 추가한다. */}
+          <Route path="habit" element={<HabitCheck />} />
         </Route>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/oauth/callback" element={<OAuthCallbackPage />} />

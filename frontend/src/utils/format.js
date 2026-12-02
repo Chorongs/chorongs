@@ -130,3 +130,23 @@ export function formatBirthInput(text) {
   const digits = String(text ?? '').replace(/\D/g, '').slice(0, 8)
   return [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8)].filter(Boolean).join('-')
 }
+
+// PDF 쪽 나누기: 구역(blocks: [{ top, bottom }], 위에서부터)을 자르지 않고 pageHeight씩 묶어 쪽마다의 { top, bottom }을 돌려줌
+// 한 구역이 쪽보다 크면 그 구역만 한 쪽
+export const getPageRanges = (blocks, pageHeight) =>
+  blocks.reduce((pages, block) => {
+    const last = pages[pages.length - 1]
+    if (last && block.bottom - last.top <= pageHeight) {
+      return [...pages.slice(0, -1), { top: last.top, bottom: block.bottom }]
+    }
+    return [...pages, { top: block.top, bottom: block.bottom }]
+  }, [])
+
+// 웹 글꼴 CSS에서 그림에 담을 @font-face만 고름: 쓰는 굵기(weights: Set<'400' 같은 글>)이고,
+// 글자 범위(unicode-range)가 나뉜 글꼴은 영문, 숫자 묶음(U+0000-00FF)만
+export const pickFontFaces = (css, weights) =>
+  (css.match(/@font-face\s*\{[^}]*\}/g) ?? []).filter((face) => {
+    const weight = face.match(/font-weight:\s*(\d+)\s*[;}]/)?.[1]
+    if (weight && !weights.has(weight)) return false
+    return !face.includes('unicode-range') || face.includes('U+0000-00FF')
+  })
