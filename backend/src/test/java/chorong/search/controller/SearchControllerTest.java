@@ -91,6 +91,14 @@ class SearchControllerTest {
 	}
 
 	@Test
+	void 아주_큰_page는_400이고_입력값_안내를_보낸다() throws Exception {
+		// Given, When, Then
+		mockMvc.perform(get("/api/products").param("page", "200000000"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("입력값을 확인해 주세요."));
+	}
+
+	@Test
 	void 숫자_아닌_page는_400이다() throws Exception {
 		// Given, When, Then
 		mockMvc.perform(get("/api/products").param("page", "abc"))

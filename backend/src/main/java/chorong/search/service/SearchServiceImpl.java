@@ -146,7 +146,7 @@ public class SearchServiceImpl implements SearchService {
 		String sort = request.getSort() == null ? SORT_BASE : request.getSort();
 		int page = request.getPage() == null ? DEFAULT_PAGE : request.getPage();
 		int size = request.getSize() == null ? DEFAULT_SIZE : request.getSize();
-		if ((!RT_NUM.equals(rt) && !RT_MEMO.equals(rt)) || !isKnownSort(sort) || page < 1 || size < 1
+		if ((!RT_NUM.equals(rt) && !RT_MEMO.equals(rt)) || !isKnownSort(sort) || size < 1
 				|| size > MAX_SIZE) {
 			throw new BusinessException(ErrorCode.INVALID_INPUT);
 		}
