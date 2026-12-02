@@ -1,5 +1,8 @@
 import {
+  DEBT_MONTHLY_MAX_MAN,
   HOUSING_PURPOSES,
+  INCOME_MAX_MAN,
+  LOAN_AMOUNT_MAX_MAN,
   MONTHS_OPTIONS_DEFAULT,
   MONTHS_OPTIONS_HOUSING,
   MONTHS_UNKNOWN,
@@ -111,10 +114,10 @@ export const isSafeReturnPath = (path) =>
   typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')
 
 // 맞춤 추천 입력 (RC-03~05): 연소득 0~99,999만원
-export const isValidIncome = (income) => isNumberInRange(income, 0, 99999)
+export const isValidIncome = (income) => isNumberInRange(income, 0, INCOME_MAX_MAN)
 
 // 맞춤 추천 입력 (RC-03~05): 필요 금액 1만원~10억원 (만원 단위로 1~100,000)
-export const isValidNeed = (need) => isNumberInRange(need, 1, 100000)
+export const isValidNeed = (need) => isNumberInRange(need, 1, LOAN_AMOUNT_MAX_MAN)
 
 // 단계별 입력 검사: 첫 번째로 걸린 칸을 { field, message }로 돌려주고, 통과하면 null
 // field는 화면 칸 이름 (실패하면 그 칸에 커서를 옮기고 문구를 보여 줌)
@@ -127,7 +130,7 @@ export const getAboutMeError = (input) => {
     return { field: 'income', message: '연소득을 0~99,999만원 사이로 입력해 주세요' }
   }
   // 기존 대출: '잘 모르겠어요'(debtUnknown)이거나 월 상환액 입력 ('대출 없어요' = 0)
-  if (!input.debtUnknown && !isNumberInRange(input.debtMonthly, 0, 99999)) {
+  if (!input.debtUnknown && !isNumberInRange(input.debtMonthly, 0, DEBT_MONTHLY_MAX_MAN)) {
     return { field: 'debt', message: '매달 갚는 대출을 입력하거나 골라 주세요' }
   }
   return null

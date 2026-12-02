@@ -1,6 +1,7 @@
 import styled from 'styled-components'
 import {
   HOUSING_PURPOSES,
+  LOAN_AMOUNT_MAX_MAN,
   MONTHS_DEFAULT,
   MONTHS_DEFAULT_HOUSING,
   MONTHS_UNKNOWN,
@@ -17,7 +18,6 @@ import {
   InlineError,
   SegmentedFull,
 } from '../../styles/common'
-import { formatCapMessage, formatMoney } from '../../utils/format'
 import { getMonthsOptions, isValidMonths } from '../../utils/validate'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
@@ -115,12 +115,11 @@ function StepMoney({ error }) {
           unit="만원"
           placeholder="0"
           min={1}
-          max={100000}
-          capMessage={formatCapMessage(100000, '만원')}
+          max={LOAN_AMOUNT_MAX_MAN}
+          isCapped
           hasComma
+          // 만원 칸이라 칸 아래 글은 '1억 2,000만원' 모양 (NumberField가 unit으로 형식을 고름)
           showReadable
-          readableMin={1}
-          formatReadable={formatMoney}
           quickValues={QUICK_AMOUNT_OPTIONS}
           value={input.need ?? ''}
           onChange={(need) => setInput({ need: need === '' ? null : need })}

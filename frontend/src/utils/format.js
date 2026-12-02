@@ -14,15 +14,17 @@ export function formatNumber(value) {
   return number.toLocaleString('ko-KR')
 }
 
-// 원 단위 금액을 읽기 쉽게 억, 만, 원으로 끊어 씀 (입력칸 아래 표시용): 12345678 → '1,234만 5,678원', 120000000 → '1억 2,000만원', 5000 → '5,000원'
+// 원 단위 금액을 읽기 쉽게 조, 억, 만, 원으로 끊어 씀 (입력칸, 금액 아래 표시용): 12345678 → '1,234만 5,678원', 120000000 → '1억 2,000만원', 5000 → '5,000원'
 export function formatWonReadable(value) {
   const number = toNumber(value)
   if (number === null) return EMPTY
 
-  const eok = Math.floor(number / 100000000)
+  const jo = Math.floor(number / 1000000000000)
+  const eok = Math.floor((number % 1000000000000) / 100000000)
   const man = Math.floor((number % 100000000) / 10000)
   const rest = number % 10000
   const parts = []
+  if (jo > 0) parts.push(`${formatNumber(jo)}조`)
   if (eok > 0) parts.push(`${formatNumber(eok)}억`)
   if (man > 0) parts.push(`${formatNumber(man)}만`)
   if (rest > 0 || parts.length === 0) parts.push(formatNumber(rest))
@@ -49,7 +51,7 @@ export function formatMoney(value, unit = '만원') {
   return `${formatNumber(number)}만원`
 }
 
-// 금액칸 최대를 넘기려 할 때 경고 글 (UI-09 capMessage). unit은 칸 단위 '원' 또는 '만원'
+// 금액칸 최대를 넘기려 할 때 경고 글 (UI-09 isCapped). unit은 칸 단위 '원' 또는 '만원'
 // 9999990000, '원' → '99억 9,999만원까지만 입력할 수 있어요' / 100000, '만원' → '10억원(100,000만원)까지만 입력할 수 있어요'
 export function formatCapMessage(max, unit) {
   const amountText = unit === '만원' ? `${formatMoney(max)}(${formatNumber(max)}만원)` : formatMoney(max, '원')

@@ -5,7 +5,7 @@ import * as myApi from '../../api/myApi'
 import useAuthStore from '../../store/useAuthStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, CalcFormStack, CalcLayout, CalcPanel, EmptyBox, FormField, FormLabel, SegmentedFull } from '../../styles/common'
-import { formatCapMessage, formatMoney } from '../../utils/format'
+import { formatMoney } from '../../utils/format'
 import {
   REVERSE_LIMITS,
   REVERSE_METHODS,
@@ -289,7 +289,7 @@ function ReverseCalculator() {
             value={form.monthly}
             onChange={(monthly) => handleChange({ monthly })}
             max={REVERSE_LIMITS.amountMax}
-            capMessage={formatCapMessage(REVERSE_LIMITS.amountMax, '원')}
+            isCapped
             hasComma
             showReadable
             isRequired

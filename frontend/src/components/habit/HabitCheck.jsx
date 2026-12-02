@@ -7,10 +7,8 @@ import useUiStore from '../../store/useUiStore'
 import { Button, Chip, EmptyBox, FormField, FormLabel, Panel, SegmentedFull } from '../../styles/common'
 import { formatNumber } from '../../utils/format'
 import {
-  AMOUNT_CAP_MESSAGE,
   capInput,
   formatAmount,
-  formatReadableWon,
   formatSigned,
   formatSubWon,
   getBreakdown,
@@ -1354,11 +1352,10 @@ function HabitCheck() {
             unit="원"
             hasComma
             showReadable
-            formatReadable={formatReadableWon}
             placeholder="0"
             min={MIN_AMOUNT}
             max={MAX_AMOUNT}
-            capMessage={AMOUNT_CAP_MESSAGE}
+            isCapped
             value={input.income}
             error={getError('income')}
             onChange={(income) => handleChange({ income })}
@@ -1370,11 +1367,10 @@ function HabitCheck() {
             unit="원"
             hasComma
             showReadable
-            formatReadable={formatReadableWon}
             placeholder="0"
             min={MIN_AMOUNT}
             max={MAX_AMOUNT}
-            capMessage={AMOUNT_CAP_MESSAGE}
+            isCapped
             value={input.goal}
             error={getError('goal')}
             onChange={(goal) => handleChange({ goal })}

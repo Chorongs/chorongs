@@ -1,5 +1,4 @@
 import styled from 'styled-components'
-import { formatCapMessage } from '../../utils/format'
 import { CALC_LIMITS } from '../../utils/loanMath'
 import Checkbox from '../ui/Checkbox'
 import NumberField from '../ui/NumberField'
@@ -97,7 +96,7 @@ function LoanOptions({ form, errors, onChange }) {
               value={form.prepayAmount}
               onChange={(prepayAmount) => onChange({ prepayAmount })}
               max={CALC_LIMITS.amountMax}
-              capMessage={formatCapMessage(CALC_LIMITS.amountMax, '원')}
+              isCapped
               hasComma
               showReadable
               placeholder="예: 3,000,000"

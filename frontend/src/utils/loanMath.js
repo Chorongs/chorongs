@@ -1,4 +1,4 @@
-import { MONTHS_OPTIONS_DEFAULT, MONTHS_OPTIONS_HOUSING, REPAY_METHOD_CODE } from '../constants/options'
+import { LOAN_AMOUNT_MAX_MAN, MONTHS_OPTIONS_DEFAULT, MONTHS_OPTIONS_HOUSING, REPAY_METHOD_CODE } from '../constants/options'
 import { formatMoney } from './format'
 
 // 대출 계산 함수 (화면 없는 계산)
@@ -228,7 +228,7 @@ export function getCompareWinners(productA, productB, resultA, resultB, isSameMe
 // 계산기 입력 한도 (금액은 원 단위, 기간은 개월, 나머지는 %). 금액 위, 수수료율, 증가율 한도는 명세서에 없어 정한 값
 // 금액 입력은 원 단위 (2026-11-25 사용자 결정, 명세서 '화면은 만원으로 입력받고 보낼 때 원으로 바꿈'과 다름): 화면과 서버(API-24)가 같은 단위
 // 기간은 칩에 없는 값을 [직접 입력]으로 받을 때의 범위 (1-600개월, 사용자 결정으로 칩 유지 + 직접 입력 추가)
-export const CALC_LIMITS = { amountMin: 10000, amountMax: 1000000000, rateMax: 20, feeMax: 5, growthMax: 20, monthsMin: 1, monthsMax: 600 }
+export const CALC_LIMITS = { amountMin: 10000, amountMax: LOAN_AMOUNT_MAX_MAN * 10000, rateMax: 20, feeMax: 5, growthMax: 20, monthsMin: 1, monthsMax: 600 }
 
 // 계산기 상환 방식 4개 (코드는 API-24 repayMethod와 같게)
 export const CALC_METHODS = [

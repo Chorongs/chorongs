@@ -481,6 +481,33 @@ describe('formatWonReadable', () => {
     // Then
     expect(text).toBe('-')
   })
+
+  it('1억 미만도 만과 원으로 끊어 쓴다', () => {
+    // Given
+    const value = 455000
+    // When
+    const text = formatWonReadable(value)
+    // Then
+    expect(text).toBe('45만 5,000원')
+  })
+
+  it('만 자리가 천의 배수여도 줄이지 않고 쉼표로 쓴다', () => {
+    // Given
+    const value = 1030000000
+    // When
+    const text = formatWonReadable(value)
+    // Then
+    expect(text).toBe('10억 3,000만원')
+  })
+
+  it('조, 억, 만을 띄어 쓴다', () => {
+    // Given
+    const value = 9004049990000
+    // When
+    const text = formatWonReadable(value)
+    // Then
+    expect(text).toBe('9조 40억 4,999만원')
+  })
 })
 
 describe('parseDateTime', () => {

@@ -389,7 +389,7 @@ export const SegmentedFull = styled.div`
   }
 `
 
-// 여러 줄 입력칸 (상품 신고 기타 내용, 신고 처리 메모, 숨기는 이유): $minHeight 처음 높이 (기본 96px)
+// 여러 줄 입력칸 (상품 신고 기타 내용, 신고 처리 메모, 숨기는 이유, 도움말 의견 남기기): $minHeight 처음 높이 (기본 96px)
 export const Textarea = styled.textarea`
   width: 100%;
   min-height: ${({ $minHeight = 96 }) => `${$minHeight}px`};

@@ -6,7 +6,7 @@ import * as myApi from '../../api/myApi'
 import useAuthStore from '../../store/useAuthStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, CalcFormStack, CalcLayout, CalcPanel, EmptyBox, FormField, FormLabel, SegmentedFull } from '../../styles/common'
-import { formatCapMessage, formatMoney } from '../../utils/format'
+import { formatMoney } from '../../utils/format'
 import {
   CALC_LIMITS,
   CALC_METHODS,
@@ -290,7 +290,7 @@ function LoanCalculator() {
               value={form.amount}
               onChange={(amount) => handleChange({ amount })}
               max={CALC_LIMITS.amountMax}
-              capMessage={formatCapMessage(CALC_LIMITS.amountMax, '원')}
+              isCapped
               hasComma
               showReadable
               isRequired

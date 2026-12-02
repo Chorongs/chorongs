@@ -1,6 +1,5 @@
 import styled from 'styled-components'
 import { InlineError } from '../../styles/common'
-import { formatCapMessage, formatMoney } from '../../utils/format'
 import ChipGroup from '../ui/ChipGroup'
 import NumberField from '../ui/NumberField'
 
@@ -67,11 +66,10 @@ function CompareInput({
           onChange={onAmountChange}
           min={1}
           max={maxAmount}
-          capMessage={formatCapMessage(maxAmount, '만원')}
+          isCapped
           hasComma
+          // 만원 칸이라 칸 아래 글은 '1억 2,000만원' 모양 (NumberField가 unit으로 형식을 고름)
           showReadable
-          readableMin={1}
-          formatReadable={formatMoney}
           isRequired
           placeholder="예: 2,000"
           error={amountError}

@@ -5,7 +5,7 @@ import * as myApi from '../../api/myApi'
 import useAuthStore from '../../store/useAuthStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, CalcFormStack, CalcKv, CalcLayout, CalcPanel, EmptyBox, FormField, SegmentedFull } from '../../styles/common'
-import { formatCapMessage, formatMoney } from '../../utils/format'
+import { formatMoney } from '../../utils/format'
 import { CHANGE_LIMITS, getChangeErrors, getChangeResult, getInitialChange, toChangeRecord } from '../../utils/finance'
 import { REPAY_METHODS } from '../../utils/loanMath'
 import requireLogin from '../../utils/requireLogin'
@@ -258,7 +258,7 @@ function ChangeCalculator() {
             value={form.balance}
             onChange={(balance) => handleChange({ balance })}
             max={CHANGE_LIMITS.amountMax}
-            capMessage={formatCapMessage(CHANGE_LIMITS.amountMax, '원')}
+            isCapped
             hasComma
             showReadable
             isRequired
@@ -343,7 +343,7 @@ function ChangeCalculator() {
               value={form.etcCost}
               onChange={(etcCost) => handleChange({ etcCost })}
               max={CHANGE_LIMITS.amountMax}
-              capMessage={formatCapMessage(CHANGE_LIMITS.amountMax, '원')}
+              isCapped
               hasComma
               showReadable
               placeholder="예: 500,000"

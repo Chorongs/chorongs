@@ -1,18 +1,18 @@
 import { useId, useState } from 'react'
 import styled from 'styled-components'
 import { Chip, InlineError } from '../../styles/common'
-import { formatWonReadable } from '../../utils/format'
+import { formatCapMessage, formatMoney, formatWonReadable } from '../../utils/format'
 
 // UI-09 숫자 입력칸: 라벨 + 숫자 + 단위. 값은 부모가 관리
 // value: 숫자 또는 '' (빈 값) / onChange(숫자 또는 '')
 // quickValues: 빠른 금액 칩 [{ label: '300만', value: 3000000 }]
-// showReadable: 원 단위 금액 칸에서 입력칸 바로 아래 오른쪽 끝에 읽기 쉬운 금액 글을 보임 (12345678 → '1,234만 5,678원', 1만원 이상일 때만)
+// showReadable: 금액칸 바로 아래 오른쪽 끝에 읽기 쉬운 금액 글을 보임. 형식은 unit으로 정해짐
+//   - unit '원': 1만원 이상일 때 12345678 → '1,234만 5,678원' (formatWonReadable)
+//   - unit '만원', '만원/월': 1 이상일 때 12000 → '1억 2,000만원' (formatMoney)
 // isLabelInside: 이름을 입력칸 위가 아니라 칸 안 왼쪽 회색 칸에 보임 (계산기 모양, 가안 .inp .lab) / isCompact: 칸 높이 48 (상자 안 입력칸)
 // error: 서버가 400으로 돌려준 문구
-// capMessage: 주면 max를 넘는 값은 아예 입력되지 않고, 넘기려 하면 이 경고를 보여 줌 (금액칸, 글은 utils/format.js formatCapMessage)
+// isCapped: 켜면 max를 넘는 값은 아예 입력되지 않고, 넘기려 하면 칸 아래에 경고를 보임 (금액칸. 글은 max와 unit으로 만듦, formatCapMessage)
 // trailing: 칸 끝(단위 뒤)에 붙일 내용 (소비 습관 항목 지우기 버튼)
-// formatReadable: showReadable 글의 형식을 바꿀 때 (안 주면 formatWonReadable. 소비 습관은 조 단위가 있는 형식)
-// readableMin: showReadable 글을 보이기 시작하는 값 (안 주면 원 단위 1만원 = 10000. 만원 단위 칸은 1)
 const Wrap = styled.div`
   display: flex;
   flex-direction: column;
@@ -140,7 +140,7 @@ function NumberField({
   unit,
   min = 0,
   max,
-  capMessage,
+  isCapped = false,
   decimals = 0,
   hasComma = false,
   quickValues = [],
@@ -151,8 +151,6 @@ function NumberField({
   placeholder,
   error,
   trailing,
-  formatReadable = formatWonReadable,
-  readableMin = 10000,
 }) {
   const inputId = useId()
   const errorId = useId()
@@ -160,6 +158,7 @@ function NumberField({
   const [prevValue, setPrevValue] = useState(value)
   const [isTouched, setIsTouched] = useState(false)
   const [isOverCap, setIsOverCap] = useState(false) // 방금 max를 넘기려 했는지
+  const isManUnit = Boolean(unit?.startsWith('만원')) // 만원 단위 금액칸 ('만원', '만원/월')
 
   // 부모가 값을 바꾸면 (예: 초기화) 입력 글자도 맞춤
   if (value !== prevValue) {
@@ -174,7 +173,7 @@ function NumberField({
 
   const handleChange = (event) => {
     const nextText = cleanText(event.target.value, decimals, min < 0)
-    const isOver = Boolean(capMessage) && max !== undefined && toNumber(nextText) > max
+    const isOver = isCapped && max !== undefined && toNumber(nextText) > max
     setIsOverCap(isOver)
     if (!isOver) applyText(nextText)
   }
@@ -194,8 +193,9 @@ function NumberField({
   } else if (max !== undefined && number > max) {
     localError = `${max.toLocaleString('ko-KR')}${unit ?? ''} 이하로 입력해 주세요`
   }
-  const message = error || (isOverCap ? capMessage : '') || (isTouched ? localError : '')
-  const isReadableShown = showReadable && number !== '' && number >= readableMin
+  const capMessage = isOverCap ? formatCapMessage(max, isManUnit ? '만원' : '원') : ''
+  const message = error || capMessage || (isTouched ? localError : '')
+  const isReadableShown = showReadable && number !== '' && number >= (isManUnit ? 1 : 10000)
 
   return (
     <Wrap>
@@ -220,7 +220,7 @@ function NumberField({
         {unit && <Unit>{unit}</Unit>}
         {trailing}
       </Box>
-      {isReadableShown && <Readable>{formatReadable(number)}</Readable>}
+      {isReadableShown && <Readable>{isManUnit ? formatMoney(number) : formatWonReadable(number)}</Readable>}
       {quickValues.length > 0 && (
         <Quick>
           {quickValues.map((quick) => (
