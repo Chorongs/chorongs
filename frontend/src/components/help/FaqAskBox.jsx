@@ -44,7 +44,7 @@ const Field = styled.textarea`
   background: var(--paper);
   color: var(--ink);
   font-size: var(--fs-base);
-  resize: vertical;
+  resize: none;
 `
 
 const Count = styled.small`
