@@ -1,10 +1,11 @@
 <p align="center">
-  <img src="frontend/src/assets/images/linky.png" alt="캐링 캐릭터 링키" width="140">
-  <br>
   <img src="frontend/src/assets/images/logo_slogan.png" alt="캐링 로고: 대출, 더 쉽게 연결되다" width="320">
+  <img src="frontend/src/assets/images/linky.png" alt="캐링 캐릭터 링키" width="140">
 </p>
 
 # 캐링 (CashLink)
+
+**대출, 더 쉽게 연결되다**
 
 > 간결, 간편, 쉬운 정보! 대출, 더 이상 어렵지 않다!
 
