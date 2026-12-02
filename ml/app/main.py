@@ -20,6 +20,7 @@ import logging
 from typing import Any
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.credit import load_score_table, score_answers
@@ -55,6 +56,12 @@ def not_publishable(request: Request, exc: NotPublishable):
 @app.exception_handler(NotFound)
 def not_found(request: Request, exc: NotFound):
     return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(RequestValidationError)
+def invalid_request(request: Request, exc: RequestValidationError):
+    """요청 본문 검사 실패: FastAPI 기본 응답은 보낸 값(input)을 그대로 담아 진단 답이 응답에 남음 → 값 없이 422 (B8)"""
+    return JSONResponse(status_code=422, content={"detail": "요청 형식이 맞지 않음"})
 
 
 @app.get("/health")

@@ -5,7 +5,7 @@ import chorong.calculator.dto.HomeLimitCalcHistoryResponseDTO;
 
 public interface HomeLimitCalcHistoryService {
 
-	// 내 집 대출한도 계산 기록 저장 (CAL-08). 값 확인 후 저장, 회원당 10개 넘으면 가장 오래된 기록 삭제
+	// 집 살 때 대출한도 계산 기록 저장 (CAL-10). 값 확인 후 저장, 회원당 10개 넘으면 가장 오래된 기록 삭제
 	void saveHomeCalc(Long memberId, HomeLimitCalcHistoryRequestDTO request);
 
 	// 같은 기록을 이미 저장했는지 (POST /check, 읽기만). 계산기 화면이 [결과 저장] 버튼을 미리 잠글 때 씀

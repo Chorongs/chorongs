@@ -25,10 +25,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /*
- * 내 집 대출한도 계산 기록 저장 요청 (API-58 POST, CAL-08)
+ * 집 살 때 대출한도 계산 기록 저장 요청 (API-59 POST, CAL-10)
  * 회원 번호 칸은 두지 않음 (세션에서만, B3) / 모르는 코드는 본문 형식 오류로 400
  * repayMethod는 EQUAL_PI, EQUAL_P만 (BULLET, GRADUATED는 코드 값으로는 받아지므로 Service에서 막음)
- * rateType 금리 유형, otherLoans 다른 대출 건별 (0건부터 10건, 입력 순서대로, 빼거나 null이면 0건) (2026-11-26 사용자 결정)
+ * rateType 금리 유형, otherLoans 다른 대출 건별 (0건부터 10건, 입력 순서대로, 빼거나 null이면 0건)
  */
 @Data
 @NoArgsConstructor

@@ -237,6 +237,7 @@ class CreditServiceImplTest {
 
 	@Test
 	void 문항_10에_보기_6을_보내면_400() {
+		// When, Then
 		assertInvalidInput(request(1, 1, 1, 2, List.of(1), 2, 2, 1, 1, 6));
 	}
 
@@ -312,11 +313,13 @@ class CreditServiceImplTest {
 
 	@Test
 	void 문항_5에_같은_번호를_두_번_보내면_400() {
+		// When, Then
 		assertInvalidInput(request(1, 1, 1, 2, List.of(1, 1), 2, 2, 1, 1, 4));
 	}
 
 	@Test
 	void 문항_5에_모르는_보기_번호가_있으면_400() {
+		// When, Then
 		assertInvalidInput(request(1, 1, 1, 2, List.of(5), 2, 2, 1, 1, 4));
 	}
 
@@ -362,20 +365,27 @@ class CreditServiceImplTest {
 
 	@Test
 	void 잘_모르겠어요를_받지_않는_문항에_0을_보내면_400() {
-		// 문항 1 = 0 (연체 문항은 모르겠어요 없음)
-		assertInvalidInput(request(0, 1, 1, 2, List.of(1), 2, 2, 1, 1, 4));
+		// Given: 문항 1 = 0 (연체 문항은 모르겠어요 없음)
+		CreditCheckRequestDTO request = request(0, 1, 1, 2, List.of(1), 2, 2, 1, 1, 4);
+
+		// When, Then
+		assertInvalidInput(request);
 	}
 
 	// ---- 값 확인 (B2) ----
 
 	@Test
 	void 문항의_보기_번호_범위를_넘으면_400() {
-		// 문항 3은 보기가 2개 (없음, 있음)
-		assertInvalidInput(request(1, 1, 3, 2, List.of(1), 2, 2, 1, 1, 4));
+		// Given: 문항 3은 보기가 2개 (없음, 있음)
+		CreditCheckRequestDTO request = request(1, 1, 3, 2, List.of(1), 2, 2, 1, 1, 4);
+
+		// When, Then
+		assertInvalidInput(request);
 	}
 
 	@Test
 	void 음수_보기_번호는_400() {
+		// When, Then
 		assertInvalidInput(request(1, 1, 1, 2, List.of(1), 2, -1, 1, 1, 4));
 	}
 
@@ -421,6 +431,7 @@ class CreditServiceImplTest {
 
 	@Test
 	void 답이_없으면_400() {
+		// When, Then
 		assertInvalidInput(new CreditCheckRequestDTO(null));
 	}
 

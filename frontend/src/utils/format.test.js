@@ -15,6 +15,7 @@ import {
   formatRate,
   formatRateRange,
   formatTagValues,
+  hasTagValues,
   formatTime,
   formatWonReadable,
   labelOf,
@@ -261,6 +262,35 @@ describe('formatRateRange', () => {
     const result = formatRateRange(rateMin, null)
     // Then
     expect(result).toBe('금리는 기관 문의')
+  })
+})
+
+describe('hasTagValues', () => {
+  it('그 종류 태그가 하나라도 있으면 true이다', () => {
+    // Given
+    const product = { tags: [{ tagType: 'TARGET', tagValue: '청년' }, { tagType: 'REPAY', tagValue: '만기일시' }] }
+    // When
+    const result = hasTagValues(product, 'REPAY')
+    // Then
+    expect(result).toBe(true)
+  })
+
+  it('그 종류 태그가 없으면 false이다', () => {
+    // Given
+    const product = { tags: [{ tagType: 'TARGET', tagValue: '청년' }] }
+    // When
+    const result = hasTagValues(product, 'REPAY')
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('tags가 없어도 false이다', () => {
+    // Given
+    const product = {}
+    // When
+    const result = hasTagValues(product, 'REPAY')
+    // Then
+    expect(result).toBe(false)
   })
 })
 

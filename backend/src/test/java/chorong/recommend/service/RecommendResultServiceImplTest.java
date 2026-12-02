@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.only;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -274,6 +275,18 @@ class RecommendResultServiceImplTest {
 	}
 
 	@Test
+	void hasSavedResult는_내_회원_번호로만_조회() {
+		// Given
+		givenSavedResult();
+
+		// When
+		recommendResultService.hasSavedResult(MEMBER_ID, request(List.of(11L, 12L)));
+
+		// Then: 저장소에 부른 것은 내 번호 조회 하나뿐
+		verify(recommendResultRepository, only()).findByMemberIdOrderBySaveIdDescRankNoAsc(MEMBER_ID);
+	}
+
+	@Test
 	void 회원_행이_없으면_401() {
 		// Given
 		List<Long> productIds = List.of(11L);
@@ -406,5 +419,14 @@ class RecommendResultServiceImplTest {
 
 		// Then
 		verify(recommendResultRepository).deleteBySaveIdAndMemberId(5L, MEMBER_ID);
+	}
+
+	@Test
+	void 전체_삭제는_내_회원_번호로만_지움() {
+		// Given, When
+		recommendResultService.deleteRecommendResults(MEMBER_ID);
+
+		// Then: 저장소에 부른 것은 내 번호 삭제 하나뿐
+		verify(recommendResultRepository, only()).deleteByMemberId(MEMBER_ID);
 	}
 }

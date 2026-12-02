@@ -4,14 +4,14 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { getSupportedMethods, REPAY_METHODS } from '../utils/loanMath'
 import useUiStore from './useUiStore'
 
-// ST-04 비교 화면 상품 (하단 비교함은 없앰, CHORONG-82)
+// ST-04 비교 화면 상품
 // pair: 비교 화면 두 상품 번호 [A, B] (빈 칸은 null)
 // pickSlot, pickBase: 비교 화면의 한 칸을 고르러 상품 찾기, 맞춤 추천, 찜한 대출로 나온 중인 칸과 그때 남은 상품
-//   { productId, companyName, productName, purposes, methods } (명세서 ST-04에 없는 값)
+//   { productId, companyName, productName, purposes, methods }
 // pickProduct: 남은 상품 상세 (검색 결과 맨 위 고정용)
-// userAmount: 비교 화면에서 직접 바꾼 빌릴 금액(만원, 안 바꿨으면 null). 비교를 비우면 같이 비움 (명세서 ST-04에 없는 값)
+// userAmount: 비교 화면에서 직접 바꾼 빌릴 금액(만원, 안 바꿨으면 null). 비교를 비우면 같이 비움
 // 비교 화면을 벗어나면 담긴 상품은 사라짐 (고르러 나간 중은 남김, 지우는 곳은 Layout)
-// savedKey: 방금 저장한 조합 'A번호-B번호' ([결과 저장] 버튼을 '저장했어요'로 잠금). 비교를 비우면 같이 비움 (명세서 ST-04에 없는 값)
+// savedKey: 방금 저장한 조합 'A번호-B번호' ([결과 저장] 버튼을 '저장했어요'로 잠금). 비교를 비우면 같이 비움
 // 저장: pair, pickSlot, pickBase, userAmount, savedKey만 sessionStorage (탭 닫으면 삭제)
 // 로그아웃, 탈퇴 때 useAuthStore, MemberInfo가 setPair(null, null)과 setPickSlot(null)로 비움. 401에는 그대로 둔다
 

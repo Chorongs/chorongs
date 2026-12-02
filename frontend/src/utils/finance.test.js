@@ -145,7 +145,7 @@ describe('getChangeResult (갈아타기 계산)', () => {
 
 describe('getChangeErrors (갈아타기 입력 검사)', () => {
   it('처음 값은 남은 대출금이 빈칸이라 입력 안내가 난다', () => {
-    // Given 숫자 칸은 빈칸으로 열림 (2026-11-26)
+    // Given 숫자 칸은 빈칸으로 열림
     const form = getInitialChange()
     // When
     const errors = getChangeErrors(form)
@@ -806,7 +806,7 @@ describe('getHomeResult (집 살 때 대출한도 계산)', () => {
 
 describe('getHomeErrors (내 집 입력 검사)', () => {
   it('처음 값은 집값이 빈칸이라 입력 안내가 난다', () => {
-    // Given 숫자 칸은 빈칸으로 열림 (2026-11-26)
+    // Given 숫자 칸은 빈칸으로 열림
     // When
     const errors = getHomeErrors(HOME_DEFAULTS)
     // Then
@@ -1404,7 +1404,7 @@ describe('getReverseResult (상환능력 기반 대출 계산)', () => {
   })
 
   it('만기일시는 상환 방식에서 빼서 계산하지 않고 null이다', () => {
-    // Given 만기일시, 연 12% (2026-11-26 사용자 결정으로 원리금균등, 원금균등만)
+    // Given 만기일시, 연 12% (고를 수 있는 방식은 원리금균등, 원금균등만)
     // When
     const result = getReverseResult(makeReverse({ method: 'BULLET', rate: 12 }))
     // Then
@@ -1487,7 +1487,7 @@ describe('getReverseResult (상환능력 기반 대출 계산)', () => {
 
 describe('getReverseErrors (상환능력 입력 검사)', () => {
   it('처음 값은 매달 갚을 돈이 빈칸이라 입력 안내가 난다', () => {
-    // Given 숫자 칸은 빈칸으로 열림 (2026-11-26)
+    // Given 숫자 칸은 빈칸으로 열림
     // When
     const errors = getReverseErrors(REVERSE_DEFAULTS)
     // Then
@@ -1905,7 +1905,7 @@ describe('getDsrResult (DSR 계산)', () => {
 
 describe('getDsrErrors (DSR 입력 검사)', () => {
   it('처음 값은 연소득이 빈칸이라 입력 안내가 난다', () => {
-    // Given 숫자 칸은 빈칸으로 열림 (2026-11-26)
+    // Given 숫자 칸은 빈칸으로 열림
     // When
     const errors = getDsrErrors(DSR_DEFAULTS)
     // Then
@@ -2256,35 +2256,45 @@ describe('금액 입력은 원 단위 (갈아타기, 내 집, 상환능력, DSR)
 
   it('내 집: 집값이 9,999원이면 범위 안내를 보인다', () => {
     // Given
-    const errors = getHomeErrors(makeHome({ housePrice: 9999 }))
+    const form = makeHome({ housePrice: 9999 })
+    // When
+    const errors = getHomeErrors(form)
     // Then
     expect(errors.housePrice).toBe('집값은 1만원 이상 99억 9,999만원 이하로 입력해 주세요')
   })
 
   it('내 집: 다른 대출 잔액 0원은 오류가 아니다', () => {
     // Given
-    const errors = getHomeErrors(makeHome({ otherLoans: [makeOther({ balance: 0 })] }))
+    const form = makeHome({ otherLoans: [makeOther({ balance: 0 })] })
+    // When
+    const errors = getHomeErrors(form)
     // Then
     expect(errors.otherLoans?.[0]?.balance).toBeUndefined()
   })
 
   it('내 집: 집값의 70%는 원 단위로 반올림해 계산한다', () => {
     // Given 집값 123,456,789원 x 70% = 86,419,752.3원
-    const result = getHomeResult(makeHome({ housePrice: 123456789 }))
+    const form = makeHome({ housePrice: 123456789 })
+    // When
+    const result = getHomeResult(form)
     // Then
     expect(result.ltvLimit).toBe(86419752)
   })
 
   it('상환능력: 넘어온 매달 갚을 돈은 원 그대로 받는다', () => {
     // Given 1,234,567원
-    const form = getInitialReverse({ monthlyPayment: 1234567 })
+    const state = { monthlyPayment: 1234567 }
+    // When
+    const form = getInitialReverse(state)
     // Then
     expect(form.monthly).toBe(1234567)
   })
 
   it('상환능력: 매달 갚을 돈이 9,999원이면 범위 안내를 보인다', () => {
     // Given
-    const errors = getReverseErrors(makeReverse({ monthly: 9999 }))
+    const form = makeReverse({ monthly: 9999 })
+    // When
+    const errors = getReverseErrors(form)
     // Then
     expect(errors.monthly).toBe('매달 갚을 돈은 1만원 이상 99억 9,999만원 이하로 입력해 주세요')
   })
@@ -2298,19 +2308,35 @@ describe('금액 입력은 원 단위 (갈아타기, 내 집, 상환능력, DSR)
     expect(record.monthlyPayment).toBe(1234567)
   })
 
-  it('DSR: 넘어온 연소득과 대출금은 원 그대로 받는다', () => {
-    // Given 연소득 45,678,901원, 대출금 123,456,789원
-    const form = getInitialDsr({
+  it('DSR: 넘어온 연소득은 원 그대로 받는다', () => {
+    // Given 연소득 45,678,901원
+    const state = {
       annualIncome: 45678901,
       loans: [{ loanKind: 'CREDIT', repayMethod: 'EQUAL_PI', loanAmount: 123456789, interestRate: 3, loanMonths: 24 }],
-    })
+    }
+    // When
+    const form = getInitialDsr(state)
     // Then
-    expect([form.annualIncome, form.loans[0].amount]).toEqual([45678901, 123456789])
+    expect(form.annualIncome).toBe(45678901)
+  })
+
+  it('DSR: 넘어온 대출금은 원 그대로 받는다', () => {
+    // Given 대출금 123,456,789원
+    const state = {
+      annualIncome: 45678901,
+      loans: [{ loanKind: 'CREDIT', repayMethod: 'EQUAL_PI', loanAmount: 123456789, interestRate: 3, loanMonths: 24 }],
+    }
+    // When
+    const form = getInitialDsr(state)
+    // Then
+    expect(form.loans[0].amount).toBe(123456789)
   })
 
   it('DSR: 연소득이 9,999원이면 범위 안내를 보인다', () => {
     // Given
-    const errors = getDsrErrors(makeDsr({ annualIncome: 9999 }))
+    const form = makeDsr({ annualIncome: 9999 })
+    // When
+    const errors = getDsrErrors(form)
     // Then
     expect(errors.annualIncome).toBe('연소득은 1만원 이상 99억 9,999만원 이하로 입력해 주세요')
   })

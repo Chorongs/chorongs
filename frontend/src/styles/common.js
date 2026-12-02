@@ -244,7 +244,7 @@ export const Tag = styled.span`
   ${({ $variant }) => tagVariant[$variant] || tagVariant.default}
 `
 
-// 입력 단계 화면(맞춤 추천 1~3단계, CHORONG-45)이 같이 쓰는 칸 모양 (명세서 UI 번호는 변경 요청 중)
+// 입력 단계 화면(맞춤 추천 1~3단계)이 같이 쓰는 칸 모양
 // FormStack: 칸들을 세로로 쌓음 / FormField: 칸 하나 (이름 + 입력 + 오류) / FormLabel: 칸 이름
 // FormLabelNote: 칸 이름 옆 작은 안내 (예: '청년 상품 확인에만 써요')
 export const FormStack = styled.div`
@@ -273,10 +273,10 @@ export const FormLabelNote = styled.small`
   font-weight: 500;
 `
 
-// 계산기 5종(CA-02, 08–11)이 같이 쓰는 모양 (가안 .calc-grid, .calc-form)
+// 계산기 5종(CA-02, 08–11)이 같이 쓰는 모양
 // CalcLayout: 왼쪽 입력 판 + 오른쪽 결과 (좁으면 세로) / CalcPanel: 입력 판 / CalcFormStack: 입력칸을 세로로 (간격 16)
 // 크기는 화면 폭이 아니라 계산기 칸(CalculatorPage의 container 'calcarea') 폭으로 정함: 오른쪽에 계산 기록 칸(300 + 간격 48)이 생기면
-// 그만큼 좁아진 폭에 맞춰 바뀌어 결과(회차별 표)에 가로 스크롤이 생기지 않게 함 (2026-11-26 사용자 요청)
+// 그만큼 좁아진 폭에 맞춰 바뀌어 결과(회차별 표)에 가로 스크롤이 생기지 않게 함
 // 칸 폭 1037 이상: 왼쪽 392, 간격 28 / 900-1036: 왼쪽 356, 간격 20 (결과 열 524 이상) / 900 미만: 세로 한 줄
 export const CalcLayout = styled.div`
   display: grid;
@@ -305,7 +305,7 @@ export const CalcFormStack = styled(FormStack)`
   gap: 16px;
 `
 
-// CalcLinkButton: 글자만 있는 주황 링크 모양 버튼 (가안 .link): 대출 줄의 [삭제]
+// CalcLinkButton: 글자만 있는 주황 링크 모양 버튼: 대출 줄의 [삭제]
 export const CalcLinkButton = styled.button.attrs((props) => ({
   type: props.type || 'button',
 }))`
@@ -323,7 +323,7 @@ export const CalcLinkButton = styled.button.attrs((props) => ({
   }
 `
 
-// CalcKv: 결과 상세 목록 (가안 .kv): <CalcKv><dt>제목</dt><dd>값</dd> ... </CalcKv>, 줄마다 아래 선
+// CalcKv: 결과 상세 목록: <CalcKv><dt>제목</dt><dd>값</dd> ... </CalcKv>, 줄마다 아래 선
 export const CalcKv = styled.dl`
   display: grid;
   grid-template-columns: 130px minmax(0, 1fr);
@@ -363,7 +363,7 @@ export const ChipGrid = styled.div`
     text-overflow: ellipsis;
   }
 
-  /* 고른 칩도 바탕은 흰색, 주황은 테두리와 글자만 (가안 .st-pane .chip) */
+  /* 고른 칩도 바탕은 흰색, 주황은 테두리와 글자만 */
   & button[aria-pressed='true'] {
     background: var(--paper);
   }
@@ -436,7 +436,7 @@ export const EmptyBox = styled.div`
   text-align: center;
 `
 
-// 비교 A/B 칸 딱지 (비교함, 비교 화면, 사이드바 공통): $slot 'A'(주황) / 'B'(파랑), $size 크기 px (기본 30, 작으면 모서리 8)
+// 비교 A/B 칸 딱지 (비교 화면의 카드, 빈 칸, 비교표, 사이드바 공통): $slot 'A'(주황) / 'B'(파랑), $size 크기 px (기본 30, 작으면 모서리 8)
 const slotFontSize = (size) => (size >= 30 ? 'var(--fs-base)' : size >= 22 ? 'var(--fs-xs)' : 'var(--fs-2xs)')
 
 export const SlotBadge = styled.span`

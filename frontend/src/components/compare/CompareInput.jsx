@@ -3,7 +3,7 @@ import { InlineError } from '../../styles/common'
 import ChipGroup from '../ui/ChipGroup'
 import NumberField from '../ui/NumberField'
 
-// CP-06 금액, 기간, 상환 방식 입력: 비교 기준 (빌릴 금액 만원 + 상환 기간 칩 + 상환 방식 칩). 모양은 시안과 같게 회색 판 없이 한 줄
+// CP-06 금액, 기간, 상환 방식 입력: 비교 기준 (빌릴 금액 만원 + 상환 기간 칩 + 상환 방식 칩). 모양은 회색 판 없이 한 줄
 // 값은 부모(ComparePage)가 들고 있고, 바꾸면 바로 부모가 다시 계산한다.
 // 오류 문구(amountError, monthsError)도 부모가 검사해서 내려준다 (E2): 금액은 0보다 큰 숫자, 기간은 선택지 값만
 // maxAmount(만원)를 넘는 금액은 입력 자체가 안 되고, 넘기려 하면 칸 아래에 경고

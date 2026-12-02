@@ -47,7 +47,7 @@ const Track = styled.div`
   }
 `
 
-// 시안처럼 브라우저 기본 막대에 주황 색만 입힘 (높이 30)
+// 브라우저 기본 막대에 주황 색만 입힘 (높이 30)
 const Slider = styled.input`
   position: relative;
   width: 100%;

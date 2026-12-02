@@ -47,7 +47,7 @@ const Head = styled.div`
   gap: 12px;
 `
 
-// 가안은 이 제목에 글자 크기 규칙이 없어 브라우저 기본(h3, 부모의 1.17배, 굵게)으로 보임
+// 이 제목은 브라우저 기본 h3과 같은 모양 (부모의 1.17배, 굵게)
 const StepTitle = styled.h3`
   margin: 0;
   color: var(--ink);
@@ -55,7 +55,7 @@ const StepTitle = styled.h3`
   font-weight: 700;
 `
 
-// 세 단계를 같은 칸에 겹쳐 두고 안 보이는 것은 숨겨서, 단계가 바뀌어도 창 높이가 그대로 (가안 fitStepper). 899px 이하는 보이는 단계 높이만큼
+// 세 단계를 같은 칸에 겹쳐 두고 안 보이는 것은 숨겨서, 단계가 바뀌어도 창 높이가 그대로. 899px 이하는 보이는 단계 높이만큼
 const Panes = styled.div`
   display: grid;
 `

@@ -49,7 +49,7 @@ import static org.mockito.Mockito.when;
  *         → 없으면 저장 (작은 번호가 product_a_id) → 10개 넘으면 오래된 것 삭제
  *   GET: 최근 10개 (compareId, comparedAt, productA, productB = ProductSummaryDTO)
  *   DELETE: {compareId} 있으면 그 1건 (내 것만, 없거나 남의 것은 404), 없으면 내 기록 전체
- * 명세서에 없는 선택(사용자 결정): 상품은 판매 중(ON)만 허용, 동시 요청으로 unique가 막으면 409 CONFLICT,
+ * 명세서에 없는 규칙: 상품은 판매 중(ON)만 허용, 동시 요청으로 unique가 막으면 409 CONFLICT,
  *   전체 삭제는 기록이 없어도 오류 없음, 한쪽이라도 상품이 없는 기록은 목록에서 건너뜀
  */
 @ExtendWith(MockitoExtension.class)
@@ -580,34 +580,8 @@ class CompareHistoryServiceImplTest {
     }
 
     @Test
-    @DisplayName("없는 기록이면 404")
-    void deleteOneNotFound() {
-        // Given
-        when(compareHistoryRepository.findByMemberIdAndCompareId(MEMBER_ID, COMPARE_ID)).thenReturn(Optional.empty());
-
-        // When, Then
-        assertThatThrownBy(() -> compareHistoryService.deleteCompareHistory(MEMBER_ID, COMPARE_ID))
-                .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
-    }
-
-    @Test
-    @DisplayName("없는 기록이면 아무것도 삭제하지 않는다")
-    void deleteOneNotFoundDeletesNothing() {
-        // Given
-        when(compareHistoryRepository.findByMemberIdAndCompareId(MEMBER_ID, COMPARE_ID)).thenReturn(Optional.empty());
-
-        // When
-        assertThatThrownBy(() -> compareHistoryService.deleteCompareHistory(MEMBER_ID, COMPARE_ID))
-                .isInstanceOf(BusinessException.class);
-
-        // Then
-        verify(compareHistoryRepository, never()).delete(any(CompareHistory.class));
-    }
-
-    @Test
-    @DisplayName("남의 기록 번호로 지우면 같은 404이고 남의 기록은 삭제되지 않는다 (B3)")
-    void deleteOthersRecordNotDeleted() {
+    @DisplayName("남의 기록 번호로 지우면 없는 기록과 같은 404 (B3)")
+    void deleteOthersRecordNotFound() {
         // Given: 남의 compareId는 내 회원 번호로 찾으면 나오지 않는다
         when(compareHistoryRepository.findByMemberIdAndCompareId(MEMBER_ID, 999L)).thenReturn(Optional.empty());
 
@@ -615,6 +589,19 @@ class CompareHistoryServiceImplTest {
         assertThatThrownBy(() -> compareHistoryService.deleteCompareHistory(MEMBER_ID, 999L))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("남의 기록 번호로 지우면 남의 기록은 삭제되지 않는다 (B3)")
+    void deleteOthersRecordNotDeleted() {
+        // Given: 남의 compareId는 내 회원 번호로 찾으면 나오지 않는다
+        when(compareHistoryRepository.findByMemberIdAndCompareId(MEMBER_ID, 999L)).thenReturn(Optional.empty());
+
+        // When
+        assertThatThrownBy(() -> compareHistoryService.deleteCompareHistory(MEMBER_ID, 999L))
+                .isInstanceOf(BusinessException.class);
+
+        // Then
         verify(compareHistoryRepository, never()).delete(any(CompareHistory.class));
     }
 

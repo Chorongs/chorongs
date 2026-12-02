@@ -64,12 +64,14 @@ class RecentViewControllerTest {
     @Test
     @DisplayName("비회원이 최근 본 목록을 보면 401")
     void getWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("비회원이 기록하면 401")
     void postWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content("{\"productId\": 10}"))
                 .andExpect(status().isUnauthorized());
     }
@@ -77,12 +79,14 @@ class RecentViewControllerTest {
     @Test
     @DisplayName("비회원이 한 건 삭제하면 401")
     void deleteOneWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/10")).andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("비회원이 전체 삭제하면 401")
     void deleteAllWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL)).andExpect(status().isUnauthorized());
     }
 
@@ -101,6 +105,7 @@ class RecentViewControllerTest {
     @Test
     @DisplayName("회원이 최근 본 목록을 보면 200")
     void getOk() throws Exception {
+        // When, Then
         mockMvc.perform(get(URL).session(memberSession())).andExpect(status().isOk());
     }
 
@@ -142,6 +147,7 @@ class RecentViewControllerTest {
     @Test
     @DisplayName("회원이 본문 {productId}로 기록하면 204")
     void postNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"productId\": 10}"))
                 .andExpect(status().isNoContent());
@@ -172,22 +178,16 @@ class RecentViewControllerTest {
     @Test
     @DisplayName("본문에 productId가 없으면 400")
     void postWithoutProductId() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    @DisplayName("productId가 null이면 400")
-    void postNullProductId() throws Exception {
-        mockMvc.perform(post(URL).session(memberSession())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"productId\": null}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
     @DisplayName("productId가 숫자가 아니면 400")
     void postNonNumericProductId() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"productId\": \"abc\"}"))
                 .andExpect(status().isBadRequest());
@@ -196,6 +196,7 @@ class RecentViewControllerTest {
     @Test
     @DisplayName("본문이 없으면 400")
     void postWithoutBody() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())).andExpect(status().isBadRequest());
     }
 
@@ -240,6 +241,7 @@ class RecentViewControllerTest {
     @Test
     @DisplayName("회원이 한 건 삭제하면 204")
     void deleteOneNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/10").session(memberSession())).andExpect(status().isNoContent());
     }
 
@@ -276,6 +278,7 @@ class RecentViewControllerTest {
     @Test
     @DisplayName("상품 번호가 숫자가 아니면 400")
     void deleteOneInvalidProductId() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/abc").session(memberSession())).andExpect(status().isBadRequest());
     }
 
@@ -284,6 +287,7 @@ class RecentViewControllerTest {
     @Test
     @DisplayName("회원이 전체 삭제하면 204")
     void deleteAllNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL).session(memberSession())).andExpect(status().isNoContent());
     }
 

@@ -3,7 +3,7 @@ import PageHeader from '../components/common/PageHeader'
 import RouteTabs from '../components/common/RouteTabs'
 
 // CR-01 금융 진단 화면: 제목 + 탭 2개(신용 셀프 진단, 소비 습관 분석) + 탭 내용(Outlet)
-// 탭 내용은 App.jsx의 하위 Route가 정한다. (소비 습관 분석 화면은 CHORONG-59에서 연결)
+// 탭 내용은 App.jsx의 하위 Route가 정한다.
 const TABS = [
   { label: '신용 셀프 진단', to: '/diagnosis/credit' },
   { label: '소비 습관 추천', to: '/diagnosis/habit' },

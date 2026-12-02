@@ -7,7 +7,7 @@
 // 추천받은 뒤 '캐링 추천' 메뉴 이름 (상단 메뉴, 모바일 전체 메뉴)
 export const RESULT_MENU_LABEL = '추천 결과'
 
-// 도움말 메뉴 (시안 순서)
+// 도움말 메뉴
 export const HELP_MENU = [
   { label: '자주 묻는 질문', to: '/help/faq', icon: 'help' },
   { label: '필요 서류 체크리스트', to: '/help/docs', icon: 'doc' },

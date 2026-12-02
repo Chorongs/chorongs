@@ -3,15 +3,15 @@ import { FIN_GROUP_NOTE, SEARCH_FILTER_MAX } from '../../constants/options'
 import useUiStore from '../../store/useUiStore'
 import Icon from '../ui/Icon'
 
-// SR-03 필터 한 줄: 라벨 + 칩 (시안 .frow). 칩 값과 순서, 상품 수는 서버(API-52) 응답 그대로
+// SR-03 필터 한 줄: 라벨 + 칩. 칩 값과 순서, 상품 수는 서버(API-52) 응답 그대로
 // 여러 개 고르기, [전체] → 그 필터 해제 / 칩 글자 옆에 상품 수 (전체 게시 상품 기준)
 // 금융권(groups가 있을 때): 위 줄은 대분류 칩 (은행권, 비은행권, 정책금융 + 작은 글씨 1금융권, 2금융권),
 //   대분류를 고르거나 그 소속 세분류를 고르면 아래에 세분류 줄이 열림.
 //   서버에는 대분류가 없으므로 대분류를 고르면 그 소속 세분류 값 전부를 selected에 넣어 보냄 (주소 fin도 같음)
-//   소속 세분류가 전부 selected에 있을 때 대분류 칩이 선택된 것으로 그림, 일부만 있으면 글자만 주황 (시안 .part)
+//   소속 세분류가 전부 selected에 있을 때 대분류 칩이 선택된 것으로 그림, 일부만 있으면 글자만 주황
 // props: label 줄 이름 / chips [{ value, label, count }] / groups [{ value, label, count, members }] / selected 고른 값 목록
 //   hint 줄 아래 작은 안내 (신용점수 'NICE 기준') / onChange(다음 값 목록)
-//   isLocked: true면 칩을 못 누름 + 켜진 칩의 체크 표시 대신 자물쇠(칩 글자색) + '비교할 상품 기준으로 고정돼 있어요' (비교할 상품을 고르는 중의 자금 용도, 상환 방법 줄, CHORONG-82)
+//   isLocked: true면 칩을 못 누름 + 켜진 칩의 체크 표시 대신 자물쇠(칩 글자색) + '비교할 상품 기준으로 고정돼 있어요' (비교할 상품을 고르는 중의 자금 용도, 상환 방법 줄)
 const Row = styled.div`
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);

@@ -10,7 +10,7 @@ const Wrap = styled.label`
   ${({ $isDisabled }) => $isDisabled && 'opacity: 0.4; cursor: not-allowed;'}
 `
 
-// 시안처럼 브라우저 기본 체크칸 19px에 주황 색만 입힘 (키보드, 화면 읽기도 그대로)
+// 브라우저 기본 체크칸 19px에 주황 색만 입힘 (키보드, 화면 읽기도 그대로)
 const Native = styled.input`
   flex: none;
   width: 19px;

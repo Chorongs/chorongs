@@ -56,14 +56,14 @@ import chorong.member.repository.MemberRepository;
  *   + 집계 행이 없는 FAQ는 한 번도 열지 않은 것이므로 연 횟수 0 (help_stat open_count 기본값 0)
  *   + help_stat.targetKey는 helpId (helpNo 아님)
  * 열기(openFaq) 기대값 출처: be_help.md HELP-01 (help_stat open_count + 1, 없으면 행 추가)
- *   + 담당자 결정: 없는 helpId, FAQ가 아닌 helpId는 404
+ *   + be_help.md HELP-01 예외처리: 없는 helpId, FAQ가 아닌 helpId는 404
  * 용어 추가 요청(addTermRequest) 기대값 출처: be_help.md HELP-07 (같은 단어면 request_count + 1, last_requested_at 갱신 / 없으면 추가)
  *   + be_common.md B15 (앞뒤 공백 제거, 글자 그대로 저장)
  * 질문 남기기(addQuestion) 기대값 출처: be_help.md HELP-05 (공백 제거 후 4~300자 아니면 400, 회원이면 member_yn Y,
  *   상태 PENDING, 글 그대로 저장)
  * 도움말 평가(addFeedback) 기대값 출처: be_help.md HELP-06 (UP은 helpful_count, DOWN은 unhelpful_count + 1,
- *   cancel이면 - 1, 0 밑으로 안 내림, 없으면 행 추가) + 담당자 결정: 대상이 없거나 종류가 다르면 404
- *   + 열기 주소의 {id}가 helpId이므로 FAQ 목록에 helpId를 담음 (담당자 확인, 명세서 응답 값에는 아직 없음)
+ *   cancel이면 - 1, 0 밑으로 안 내림, 없으면 행 추가) + HELP-06 예외처리: 대상이 없거나 종류가 다르면 404
+ *   + 열기 주소의 {id}가 helpId이므로 FAQ 목록에 helpId를 담음
  * TIP 기대값 출처: be_help.md HELP-03 (제목, 요약, 자세히, 키워드) + be_common.md B10, MemoryCache 설명
  *   (TIP은 메모리 캐시, 상품 반영 때 비우는 칸은 추천, 랭킹, 필터 칩, 용어이고 TIP은 아님)
  * 용어 기대값 출처: be_help.md HELP-02 (help_content TERM을 help_no 순으로, 응답 = 이름, 분류, 설명, 관련 단어)
@@ -1477,7 +1477,7 @@ class HelpServiceImplTest {
 
 	@Test
 	void 첫_평가_저장이_겹치면_409이다() {
-		// Given (담당자 결정: 동시에 처음 저장해 unique 제약에 걸리면 CONFLICT)
+		// Given (동시에 처음 저장해 unique 제약에 걸리면 CONFLICT)
 		givenFeedbackTarget();
 		when(helpStatRepository.save(any(HelpStat.class))).thenThrow(new DataIntegrityViolationException("uq_help_stat"));
 
@@ -1500,10 +1500,11 @@ class HelpServiceImplTest {
 		assertEquals(5L, stat.getOpenCount());
 	}
 
-	// ========== CHORONG-94 회원별 평가 기록 (help_vote) ==========
-	// 기대값 출처: 담당자 결정 (회원만 평가, 회원 + 글마다 기록 1개, cancel 유지 + 중복 방지)
+	// ========== 회원별 평가 기록 (help_vote) ==========
+	// 기대값 출처: be_help.md HELP-06 (처리 순서 1, 3: 회원만 평가, help_vote는 회원마다 글 하나에 1개)
+	// 같은 버튼을 다시 누르면 취소(cancel), 회원 + 글마다 기록 1개라 중복 평가 없음
 	// 누름: 기록 없음 추가 +1 / 같은 값 그대로 / 다른 값 이전 -1, 새 값 +1
-	// 취소: 같은 값만 삭제 -1 / 없거나 다른 값이면 그대로. HELP-06 명세에는 회원 기록이 아직 없음
+	// 취소: 같은 값만 삭제 -1 / 없거나 다른 값이면 그대로
 
 	private HelpVote givenMyVote(Vote vote) {
 		HelpVote mine = HelpVote.builder().memberId(MEMBER_ID).voteType(vote)
@@ -1608,7 +1609,7 @@ class HelpServiceImplTest {
 	}
 
 	// ========== 내 평가 목록 (getMyFeedback) ==========
-	// 기대값 출처: 담당자 요청 "GET /api/me/help-feedback" (내가 누른 것 전체, type, targetKey, vote). 명세에는 아직 없음
+	// 기대값 출처: be_help.md GET /api/me/help-feedback (내가 누른 것 전체, type, targetKey, vote)
 
 	@Test
 	void 내_평가를_종류와_번호와_값으로_돌려준다() {

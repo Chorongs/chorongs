@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.only;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -193,7 +194,7 @@ class ReverseCalcHistoryServiceImplTest {
 	}
 
 	@Test
-	void 남의_기록을_지우면_404이고_지우지_않는다() {
+	void 남의_기록을_지우면_없는_기록과_같은_404() {
 		// Given: 5번 기록은 회원 2의 것이라 회원 1 조건으로는 찾아지지 않음
 		when(reverseCalcHistoryRepository.findByReverseIdAndMemberId(5L, MEMBER_ID)).thenReturn(Optional.empty());
 		when(reverseCalcHistoryRepository.findByReverseIdAndMemberId(5L, OTHER_MEMBER_ID))
@@ -205,20 +206,20 @@ class ReverseCalcHistoryServiceImplTest {
 
 		// Then
 		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
-		verify(reverseCalcHistoryRepository, never()).delete(any());
 	}
 
 	@Test
-	void 없는_기록을_지워도_같은_404() {
-		// Given
-		when(reverseCalcHistoryRepository.findByReverseIdAndMemberId(99L, MEMBER_ID)).thenReturn(Optional.empty());
+	void 남의_기록을_지우면_지우지_않는다() {
+		// Given: 5번 기록은 회원 2의 것이라 회원 1 조건으로는 찾아지지 않음
+		when(reverseCalcHistoryRepository.findByReverseIdAndMemberId(5L, MEMBER_ID)).thenReturn(Optional.empty());
+		when(reverseCalcHistoryRepository.findByReverseIdAndMemberId(5L, OTHER_MEMBER_ID))
+				.thenReturn(Optional.of(calc(5, OTHER_MEMBER_ID)));
 
 		// When
-		BusinessException e = assertThrows(BusinessException.class,
-				() -> reverseCalcHistoryService.deleteReverseCalc(MEMBER_ID, 99L));
+		assertThrows(BusinessException.class, () -> reverseCalcHistoryService.deleteReverseCalc(MEMBER_ID, 5L));
 
 		// Then
-		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+		verify(reverseCalcHistoryRepository, never()).delete(any());
 	}
 
 	@Test
@@ -309,5 +310,14 @@ class ReverseCalcHistoryServiceImplTest {
 
 		// Then
 		assertTrue(saved);
+	}
+
+	@Test
+	void 저장_여부_확인은_내_회원_번호로만_조회한다() {
+		// Given, When
+		reverseCalcHistoryService.hasSavedReverseCalc(MEMBER_ID, request(RepayMethod.EQUAL_PI));
+
+		// Then: 기록 저장소에 부른 것은 내 번호 조회 하나뿐
+		verify(reverseCalcHistoryRepository, only()).findByMemberIdOrderByReverseIdDesc(MEMBER_ID);
 	}
 }

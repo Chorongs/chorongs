@@ -43,7 +43,9 @@ import chorong.help.service.HelpService;
 /*
  * HELP-01 GET /api/help/faqs, HELP-02 GET /api/help/terms, HELP-03 GET /api/help/tips 주소 테스트
  * 기대값 출처: be_help.md HELP-02 (API-10, 권한: 모두, 응답 = 용어 목록: 이름, 분류, 설명, 관련 단어)
- * 응답 칸 이름(helpNo, category, title, content, keywords)은 명세서에 없어 DTO에서 정한 값 (프론트와 맞출 것)
+ * 응답 칸 이름 중 helpId, helpNo는 be_help.md HELP-01 응답 값에 있음
+ * category, title, content, summary, keywords, openCount는 명세서 응답 값에 영어 이름이 없어 DTO에서 정한 값
+ *   (help_content, help_stat 칸 이름을 따르고 keywords는 keyword1~5를 묶은 목록, 프론트 help 화면도 같은 이름을 씀)
  * Service는 Mockito 가짜
  */
 class HelpControllerTest {
@@ -436,7 +438,7 @@ class HelpControllerTest {
 				.andExpect(status().isTooManyRequests());
 	}
 
-	// ========== HELP-06 POST /api/help/feedback (204, 권한: 회원 (CHORONG-94 담당자 결정), 반복 429) ==========
+	// ========== HELP-06 POST /api/help/feedback (204, 권한: 회원, 반복 429) ==========
 	// 입력 검사 기대값: be_common.md B2, 코드 값 타입 (빠진 값, 모르는 코드는 400)
 
 	private static final Long MEMBER_ID = 7L;

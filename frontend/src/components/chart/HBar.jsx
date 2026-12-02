@@ -1,7 +1,7 @@
 import styled from 'styled-components'
 
 // CH-02 가로 막대: 라벨 + 막대 + 값 한 줄 (상환 방식별 총이자, 신용 항목, 비교표)
-// 막대 바탕 없이 오른쪽 끝만 둥글게 (시안과 같게). 현재 선택된 줄은 isActive로 주황 막대 + 굵은 글자
+// 막대 바탕 없이 오른쪽 끝만 둥글게. 현재 선택된 줄은 isActive로 주황 막대 + 굵은 글자
 // value / max: 막대 길이 = value ÷ max (max가 0이면 막대 0, 너무 짧아도 2%는 보임) / valueText: 오른쪽에 쓸 글
 const Row = styled.div`
   display: grid;

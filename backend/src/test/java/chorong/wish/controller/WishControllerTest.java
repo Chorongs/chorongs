@@ -67,18 +67,21 @@ class WishControllerTest {
     @Test
     @DisplayName("비회원이 찜하면 401")
     void postWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL + "/10")).andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("비회원이 찜을 취소하면 401")
     void deleteWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/10")).andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("비회원이 찜 목록을 보면 401")
     void getWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
     }
 
@@ -97,6 +100,7 @@ class WishControllerTest {
     @Test
     @DisplayName("회원이 찜하면 201")
     void postCreated() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL + "/10").session(memberSession())).andExpect(status().isCreated());
     }
 
@@ -157,6 +161,7 @@ class WishControllerTest {
     @Test
     @DisplayName("상품 번호가 숫자가 아니면 400")
     void postInvalidProductId() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL + "/abc").session(memberSession())).andExpect(status().isBadRequest());
     }
 
@@ -165,6 +170,7 @@ class WishControllerTest {
     @Test
     @DisplayName("회원이 찜을 취소하면 204")
     void deleteNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/10").session(memberSession())).andExpect(status().isNoContent());
     }
 
@@ -254,6 +260,7 @@ class WishControllerTest {
     @Test
     @DisplayName("page가 숫자가 아니면 400")
     void getInvalidPage() throws Exception {
+        // When, Then
         mockMvc.perform(get(URL).param("page", "abc").session(memberSession())).andExpect(status().isBadRequest());
     }
 
@@ -267,11 +274,12 @@ class WishControllerTest {
         mockMvc.perform(get(URL).param("page", "0").session(memberSession())).andExpect(status().isBadRequest());
     }
 
-    // ---------- 전체 삭제 DELETE /api/me/likes (CHORONG-90, MEM-04 명세에는 아직 없음) ----------
+    // ---------- 전체 삭제 DELETE /api/me/likes (MEM-04) ----------
 
     @Test
     @DisplayName("비회원이 전체 삭제하면 401")
     void deleteAllWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL)).andExpect(status().isUnauthorized());
     }
 
@@ -288,6 +296,7 @@ class WishControllerTest {
     @Test
     @DisplayName("회원이 전체 삭제하면 204")
     void deleteAllNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL).session(memberSession())).andExpect(status().isNoContent());
     }
 

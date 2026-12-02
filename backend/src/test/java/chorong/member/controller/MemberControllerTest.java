@@ -42,9 +42,7 @@ import chorong.member.service.MemberService;
  *   MY 요약: GET /api/me/summary, 응답 data에 개수, 비회원 401
  *   탈퇴: DELETE /api/me, 응답 204, 서비스가 성공한 뒤 세션에서 회원 로그인 정보 삭제
  *   회원 정보 수정 (MEM-11): PATCH /api/me, 본문 nickname, birthYear, birthDay (바꿀 것만), 응답 MemberResponseDTO,
- *         형식 오류 400 (B2), 세션 회원 번호로만 (B3), 성공 뒤 세션의 로그인 정보를 새 값으로 갱신 (사용자 결정)
- * 명세서와 다른 곳(사용자 결정, 계산 기록 기능을 없앨 예정이라는 이야기가 있어 명세서 수정 전):
- *   MY 요약 응답에 calcCount가 없음 (개수 3개)
+ *         형식 오류 400 (B2), 세션 회원 번호로만 (B3), 성공 뒤 세션의 로그인 정보를 새 값으로 갱신
  */
 class MemberControllerTest {
 
@@ -80,6 +78,7 @@ class MemberControllerTest {
     @Test
     @DisplayName("비회원이 MY 요약을 보면 401")
     void getWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
     }
 
@@ -154,6 +153,7 @@ class MemberControllerTest {
     @Test
     @DisplayName("비회원이 탈퇴하면 401")
     void withdrawWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(delete(WITHDRAW_URL)).andExpect(status().isUnauthorized());
     }
 
@@ -170,6 +170,7 @@ class MemberControllerTest {
     @Test
     @DisplayName("회원이 탈퇴하면 204")
     void withdrawNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(delete(WITHDRAW_URL).session(memberSession())).andExpect(status().isNoContent());
     }
 
@@ -226,6 +227,7 @@ class MemberControllerTest {
     @Test
     @DisplayName("비회원이 수정하면 401")
     void patchWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(patch(WITHDRAW_URL).contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"새닉네임\"}"))
                 .andExpect(status().isUnauthorized());
     }
@@ -241,7 +243,7 @@ class MemberControllerTest {
     }
 
     @Test
-    @DisplayName("회원이 수정하면 200과 ApiResponse의 data에 수정된 내 정보를 담는다")
+    @DisplayName("회원이 닉네임만 보내 수정하면 200과 ApiResponse의 data에 수정된 내 정보를 담는다")
     void patchOk() throws Exception {
         // Given
         when(memberService.updateMember(eq(MEMBER_ID), any(MemberUpdateRequestDTO.class))).thenReturn(updated());
@@ -273,18 +275,6 @@ class MemberControllerTest {
         assertThat(captor.getValue().getMemberNickname()).isEqualTo("새닉네임");
         assertThat(captor.getValue().getBirthYear()).isEqualTo("2000");
         assertThat(captor.getValue().getBirthDay()).isEqualTo("05-15");
-    }
-
-    @Test
-    @DisplayName("바꿀 것만 보내도(닉네임만) 200")
-    void patchOnlyNickname() throws Exception {
-        // Given
-        when(memberService.updateMember(eq(MEMBER_ID), any(MemberUpdateRequestDTO.class))).thenReturn(updated());
-
-        // When, Then
-        mockMvc.perform(patch(WITHDRAW_URL).session(memberSession())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"새닉네임\"}"))
-                .andExpect(status().isOk());
     }
 
     @Test
@@ -375,6 +365,7 @@ class MemberControllerTest {
     @Test
     @DisplayName("출생연도 형식이 틀리면 400")
     void patchInvalidBirthYearFormat() throws Exception {
+        // When, Then
         mockMvc.perform(patch(WITHDRAW_URL).session(memberSession()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"birthYear\":\"98\",\"birthDay\":\"05-15\"}"))
                 .andExpect(status().isBadRequest());
@@ -383,6 +374,7 @@ class MemberControllerTest {
     @Test
     @DisplayName("생일 형식이 틀리면 400")
     void patchInvalidBirthDayFormat() throws Exception {
+        // When, Then
         mockMvc.perform(patch(WITHDRAW_URL).session(memberSession()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"birthYear\":\"1998\",\"birthDay\":\"13-40\"}"))
                 .andExpect(status().isBadRequest());
@@ -407,6 +399,7 @@ class MemberControllerTest {
     @Test
     @DisplayName("본문이 없으면 400")
     void patchWithoutBody() throws Exception {
+        // When, Then
         mockMvc.perform(patch(WITHDRAW_URL).session(memberSession())).andExpect(status().isBadRequest());
     }
 

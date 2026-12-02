@@ -14,7 +14,7 @@ import { lockScroll, unlockScroll } from '../../utils/scrollLock'
 import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 
-// LY-15 모바일 전체 메뉴: Modal 부품 사용 (Esc → 닫힘). 시안처럼 화면 가득, 위에 로고 + 닫기
+// LY-15 모바일 전체 메뉴: Modal 부품 사용 (Esc → 닫힘). 화면 가득, 위에 로고 + 닫기
 // 링크를 누르면 닫히고, 열려 있는 동안 뒤 화면 스크롤을 잠금
 // 캐링 추천은 LY-05와 같음 (추천받기 전이면 추천 창 열고 메뉴 닫기, 받은 뒤면 /recommend 이동)
 // hasResult: useRecommendStore의 result 유무 (받은 뒤에는 메뉴 이름이 '추천 결과')

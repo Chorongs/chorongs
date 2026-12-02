@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from app.credit import OPTIONS, SOURCE_COLUMNS, middle_points, score_answers, to_answers, to_finance
 
@@ -189,6 +190,17 @@ def test_score_answers_경계표_끝을_넘으면_1000():
     assert score == 1000
 
 
+def test_score_answers_경계표_아래_끝을_넘으면_1():
+    # Given
+    table = _table()
+    table["base_points"] = -2000
+    table["edges"]["score"][0] = -50        # 경계표 첫 점수가 1보다 낮아도 1로 맞춤
+    # When
+    score, _ = score_answers(table, _answers())
+    # Then
+    assert score == 1
+
+
 def test_score_answers_잘_모르겠어요는_unknown_점수():
     # Given
     answers = _answers(Q2=[0])      # 700 + 50 + 10
@@ -207,6 +219,26 @@ def test_score_answers_연체_1회를_고르면_최대_800점():
     score, _ = score_answers(table, answers)
     # Then
     assert score == 800
+
+
+def test_score_answers_연체_2회_이상을_고르면_최대_700점():
+    # Given
+    table = _table()
+    table["base_points"] = 1000     # 1000 - 100 + 40 = 940 → 경계표 980 → 상한 700
+    answers = _answers(Q1=[3])
+    # When
+    score, _ = score_answers(table, answers)
+    # Then
+    assert score == 700
+
+
+def test_score_answers_상한보다_낮은_점수는_그대로():
+    # Given
+    answers = _answers(Q1=[2])      # 700 + 0 + 40 = 740 → 경계표 740, 상한 800보다 낮음
+    # When
+    score, _ = score_answers(_table(), answers)
+    # Then
+    assert score == 740
 
 
 def test_score_answers_잘_모르겠어요는_상한에_안_걸린다():
@@ -231,6 +263,17 @@ def test_score_answers_정해진_보기_번호가_아니면_오류():
         raised = True
     # Then
     assert raised
+
+
+@pytest.mark.parametrize("choices", [[], [1, 2], [-1]])
+def test_score_answers_보기가_하나가_아니거나_음수면_문항_번호를_알리는_오류(choices):
+    # Given
+    answers = _answers(Q1=choices)
+    # When
+    with pytest.raises(ValueError) as error:
+        score_answers(_table(), answers)
+    # Then
+    assert "문항 1" in str(error.value)
 
 
 def test_score_answers_문항_5는_0점():

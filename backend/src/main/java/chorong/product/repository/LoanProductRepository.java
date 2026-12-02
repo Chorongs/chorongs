@@ -28,7 +28,7 @@ public interface LoanProductRepository extends JpaRepository<LoanProduct, Long> 
 	 * - 검색어: useQ가 1이면 q(소문자)가 상품명, 취급기관명에 들어 있거나, 상품에 붙은 칩 중 qTagIds에 있는 것 (locate는 글자 그대로 찾기라 %, _ 걱정 없음)
 	 * - 필터: 고른 필터마다 칩 번호(tagIds)를 모아 보내고, 상품이 가진 그 칩들의 '태그 종류 수'가 고른 필터 수(groupCount)와 같으면 통과
 	 *   (같은 필터 안 여러 값은 하나라도, 다른 필터끼리는 모두 맞아야 함. 필터마다 태그 종류가 달라서 가능)
-	 * - 비교함 기준: useCmp가 1이면 cmpIds(비교함 상품)는 항상 통과, 그 밖의 상품은 '자금 용도 칩이 cmpPurposeIds(기준 상품의 용도 칩)와 하나라도 겹침'
+	 * - 비교 기준: useCmp가 1이면 cmpIds(비교 기준 상품 번호, cmp)는 항상 통과, 그 밖의 상품은 '자금 용도 칩이 cmpPurposeIds(기준 상품의 용도 칩)와 하나라도 겹침'
 	 *   그리고 '상환 방식 칩이 없거나(세 방식 모두 가능, allMethodIds = 원리금균등, 원금균등, 만기일시 칩에 하나도 안 붙음) cmpMethodIds(기준 상품의 방식 칩)와 하나라도 겹침'
 	 * - 비어 있는 목록은 -1 하나를 넣어 보냄 (빈 IN 목록 방지), 정렬은 Pageable의 Sort (정해진 값 -> 컬럼)
 	 * - 모든 값은 :이름 바인딩 (B1)

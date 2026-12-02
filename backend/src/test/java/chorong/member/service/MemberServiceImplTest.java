@@ -49,19 +49,18 @@ import static org.mockito.Mockito.when;
 /*
  * MEM-13 MY 요약 (API-51), MEM-07 회원 탈퇴 (API-28), 권한 B3
  * 기대값 출처: be_member.md MEM-13, MEM-07
- *   MY 요약: 응답 wishCount, recentViewCount, compareCount, calcCount (명세서) / 세션 회원 번호로 개수 세기 (B3)
+ *   MY 요약: 응답 8개 필드 wishCount, recentViewCount, compareCount, calcCount(대출 이자), changeCount(갈아타기),
+ *            dsrCount(DSR), homeLimitCount(집 살 때 대출한도), reversCalcCount(상환능력 기반) / 세션 회원 번호로 개수 세기 (B3)
+ *            계산 기록 개수는 테이블마다 따로 셈 (dsr_loan은 세지 않음)
  *            찜 개수는 판매 종료, 숨김 상품 포함 (상품 상태와 상관없이 회원의 찜 전체)
- *   탈퇴: 1. 찜, 최근 본, 최근 검색, 비교 내역, 계산 기록, 진단 리포트, 추천 결과 삭제
+ *   탈퇴: 1. 찜, 최근 본, 최근 검색, 비교 내역, 계산 기록 (calc_history, dsr_loan, dsr_calc_history, change_calc_history,
+ *            home_other_loan, home_limit_calc_history, reverse_calc_history), 진단 리포트, 추천 결과, 도움말 평가(help_vote) 삭제
+ *            dsr_loan은 dsr_calc_history보다, home_other_loan은 home_limit_calc_history보다 먼저 지움 (자식 행이 부모 기록을 참조)
  *         2. member 닉네임 '탈퇴한 회원', 출생연도, 생일, login_type, social_id null, member_status 0 (행은 남김)
  *         한 번에 처리 @Transactional (B16), 중간 실패 시 전부 되돌림
- *   회원 정보 수정 (MEM-11): 닉네임 앞뒤 공백 제거 후 2~12자, 생년월일 형식, 미래 날짜, 1900년 이전 확인 → 저장,
+ *   회원 정보 수정 (MEM-11): 닉네임 앞뒤 공백 제거 후 2~12자, 생년월일 형식, 미래 날짜, 1900년 이전, 만 19세 미만 확인 (400) → 저장,
  *         바꿀 것만 (값이 없으면 안 바꿈), 길이, 형식 오류 400 (B2), 세션 회원 번호로만 수정 (B3), 닉네임 중복 허용
- * 명세서와 다른 곳(계산기 종류가 5개로 나뉜 develop 반영, 명세서 수정 전):
- *   MY 요약: calcCount 하나 대신 calcCount(대출 이자), dsrCount, changeCount(갈아타기), homeLimitCount(내집마련), reversCalcCount(상환능력 역산) 8개 필드
- *   탈퇴: 계산 기록 5종류와 DSR 대출 행(dsr_loan)을 지움. dsr_loan은 dsr_calc_history보다 먼저 지워야 함
- *         (schema.sql: fk_dsr_loan_calc, dsr_loan이 dsr_calc_history를 참조)
- * 명세서에 없는 선택(사용자 결정): 생년월일은 출생연도와 생일을 함께 보내야 함 (하나만 보내면 400), 닉네임 글 중간의 공백은 허용,
- *   만 19세 미만 생년월일로는 수정할 수 없음 (400, 가입과 같은 계산, 사용자 결정으로 명세서 수정 전)
+ * 명세서에 없는 규칙: 생년월일은 출생연도와 생일을 함께 보내야 함 (하나만 보내면 400), 닉네임 글 중간의 공백은 허용
  */
 @ExtendWith(MockitoExtension.class)
 class MemberServiceImplTest {
@@ -409,19 +408,6 @@ class MemberServiceImplTest {
     }
 
     @Test
-    @DisplayName("탈퇴하면 DSR 계산 기록을 삭제한다")
-    void withdrawDeletesDsrCalcHistories() {
-        // Given
-        givenMember(activeMember());
-
-        // When
-        memberService.withdraw(MEMBER_ID);
-
-        // Then
-        verify(dsrCalcHistoryRepository).deleteByMemberId(MEMBER_ID);
-    }
-
-    @Test
     @DisplayName("탈퇴하면 갈아타기 계산 기록을 삭제한다")
     void withdrawDeletesChangeCalcHistories() {
         // Given
@@ -432,19 +418,6 @@ class MemberServiceImplTest {
 
         // Then
         verify(changeCalcHistoryRepository).deleteByMemberId(MEMBER_ID);
-    }
-
-    @Test
-    @DisplayName("탈퇴하면 내집마련 한도 계산 기록을 삭제한다")
-    void withdrawDeletesHomeLimitCalcHistories() {
-        // Given
-        givenMember(activeMember());
-
-        // When
-        memberService.withdraw(MEMBER_ID);
-
-        // Then
-        verify(homeLimitCalcHistoryRepository).deleteByMemberId(MEMBER_ID);
     }
 
     @Test
@@ -461,7 +434,7 @@ class MemberServiceImplTest {
     }
 
     @Test
-    @DisplayName("탈퇴하면 내 도움말 평가 기록을 삭제한다 (CHORONG-94 담당자 결정, MEM-07 명세에는 아직 없음)")
+    @DisplayName("탈퇴하면 내 도움말 평가 기록을 삭제한다 (MEM-07)")
     void withdrawDeletesHelpVotes() {
         // Given
         givenMember(activeMember());
@@ -471,19 +444,6 @@ class MemberServiceImplTest {
 
         // Then
         verify(helpVoteRepository).deleteByMemberId(MEMBER_ID);
-    }
-
-    @Test
-    @DisplayName("탈퇴하면 DSR 대출 행을 삭제한다")
-    void withdrawDeletesDsrLoans() {
-        // Given
-        givenMember(activeMember());
-
-        // When
-        memberService.withdraw(MEMBER_ID);
-
-        // Then
-        verify(dsrLoanRepository).deleteByMemberId(MEMBER_ID);
     }
 
     @Test

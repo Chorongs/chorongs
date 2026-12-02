@@ -71,7 +71,7 @@ public class RankingServiceImpl implements RankingService {
 		Comparator<LoanProduct> comparator = rankingComparator(request.getMetric(), request.getDir());
 
 		// 같은 cat, metric, dir 조합은 캐시에서 바로 응답 (값 확인이 끝난 값만 키로 씀, B10)
-		// 인기순(views)은 조회수가 계속 올라가는데 캐시는 상품이 바뀔 때만 비워지므로 캐시하지 않음 (명세서에 없는 선택)
+		// 인기순(views)은 조회수가 계속 올라가는데 캐시는 상품이 바뀔 때만 비워지므로 캐시하지 않음
 		boolean useCache = !"views".equals(request.getMetric());
 		String cacheKey = cat + "|" + request.getMetric() + "|" + request.getDir();
 		if (useCache && memoryCache.get(MemoryCache.RANKING, cacheKey) instanceof RankingResponseDTO cached) {

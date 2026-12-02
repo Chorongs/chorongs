@@ -1,6 +1,8 @@
 package chorong.admin.service;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -129,6 +131,30 @@ class AdminAuthServiceImplTest {
 		assertEquals(AdminUtil.sha256(mailed.getValue()), saved.getValue().getTokenHash());
 	}
 
+	@Test
+	void 새_토큰을_요청하면_안_쓴_토큰_모두_무효() {
+		// Given
+		givenAdmin(admin(AdminStatus.ACTIVE, 0, null));
+
+		// When
+		service.requestToken(new AdminTokenRequestDTO(EMAIL));
+
+		// Then
+		verify(adminTokenRepository).expireUnusedTokens(ADMIN_ID);
+	}
+
+	@Test
+	void 잠금_30분이_지나면_토큰을_다시_요청할_수_있음() {
+		// Given
+		givenAdmin(admin(AdminStatus.ACTIVE, 5, LocalDateTime.now().minusMinutes(1)));
+
+		// When
+		service.requestToken(new AdminTokenRequestDTO(EMAIL));
+
+		// Then
+		verify(adminMailService).sendLoginToken(eq(EMAIL), anyString());
+	}
+
 	// ---- 토큰 로그인 (ADMIN-03) ----
 
 	@Test
@@ -202,6 +228,139 @@ class AdminAuthServiceImplTest {
 		verify(authService).logout(session);
 	}
 
+	@Test
+	void 로그인에_성공하면_토큰을_사용함으로_표시() {
+		// Given
+		givenAdmin(admin(AdminStatus.ACTIVE, 0, null));
+		AdminToken token = givenToken(LocalDateTime.now());
+
+		// When
+		service.login(new MockHttpSession(), new AdminLoginRequestDTO(EMAIL, TOKEN));
+
+		// Then
+		assertEquals("Y", token.getUsedYn());
+	}
+
+	@Test
+	void 이미_쓴_토큰으로_다시_로그인하면_토큰을_다시_받기() {
+		// Given: DB처럼 안 쓴('N') 토큰만 찾아 줌
+		givenAdmin(admin(AdminStatus.ACTIVE, 0, null));
+		AdminToken token = token(LocalDateTime.now());
+		when(adminTokenRepository.findTopByAdminIdAndUsedYnOrderByTokenIdDesc(eq(ADMIN_ID), any()))
+				.thenAnswer(inv -> Optional.of(token).filter(t -> t.getUsedYn().equals(inv.getArgument(1))));
+		service.login(new MockHttpSession(), new AdminLoginRequestDTO(EMAIL, TOKEN));
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class,
+				() -> service.login(new MockHttpSession(), new AdminLoginRequestDTO(EMAIL, TOKEN)));
+
+		// Then
+		assertEquals(AdminAuthServiceImpl.MSG_TOKEN_EXPIRED, e.getMessage());
+	}
+
+	@Test
+	void 잠긴_관리자가_로그인하면_423() {
+		// Given
+		givenAdmin(admin(AdminStatus.ACTIVE, 5, LocalDateTime.now().plusMinutes(10)));
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class,
+				() -> service.login(new MockHttpSession(), new AdminLoginRequestDTO(EMAIL, TOKEN)));
+
+		// Then
+		assertEquals(ErrorCode.ADMIN_LOCKED, e.getErrorCode());
+	}
+
+	@Test
+	void 승인_대기_관리자가_로그인하면_403() {
+		// Given
+		givenAdmin(admin(AdminStatus.PENDING, 0, null));
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class,
+				() -> service.login(new MockHttpSession(), new AdminLoginRequestDTO(EMAIL, TOKEN)));
+
+		// Then
+		assertEquals(ErrorCode.FORBIDDEN, e.getErrorCode());
+	}
+
+	@Test
+	void 등록되지_않은_이메일로_로그인하면_404() {
+		// Given
+		when(adminRepository.findByAdminEmail(EMAIL)).thenReturn(Optional.empty());
+
+		// When
+		BusinessException e = assertThrows(BusinessException.class,
+				() -> service.login(new MockHttpSession(), new AdminLoginRequestDTO(EMAIL, TOKEN)));
+
+		// Then
+		assertEquals(ErrorCode.NOT_FOUND, e.getErrorCode());
+	}
+
+	@Test
+	void 잠금_30분이_지나면_실패_횟수가_0부터_다시_셈() {
+		// Given
+		Admin admin = admin(AdminStatus.ACTIVE, 5, LocalDateTime.now().minusMinutes(1));
+		givenAdmin(admin);
+		givenToken(LocalDateTime.now());
+
+		// When
+		assertThrows(BusinessException.class,
+				() -> service.login(new MockHttpSession(), new AdminLoginRequestDTO(EMAIL, "000000")));
+
+		// Then
+		assertEquals(1, admin.getFailCount());
+	}
+
+	@Test
+	void 발급하고_2시간_지난_토큰으로_시도하면_실패_횟수를_세지_않음() {
+		// Given
+		Admin admin = admin(AdminStatus.ACTIVE, 0, null);
+		givenAdmin(admin);
+		givenToken(LocalDateTime.now().minusHours(2).minusMinutes(1));
+
+		// When
+		assertThrows(BusinessException.class,
+				() -> service.login(new MockHttpSession(), new AdminLoginRequestDTO(EMAIL, "000000")));
+
+		// Then
+		assertEquals(0, admin.getFailCount());
+	}
+
+	@Test
+	void 다섯번째로_틀리면_지금부터_30분_잠금() {
+		// Given
+		Admin admin = admin(AdminStatus.ACTIVE, 4, null);
+		givenAdmin(admin);
+		givenToken(LocalDateTime.now());
+		LocalDateTime before = LocalDateTime.now();
+
+		// When
+		assertThrows(BusinessException.class,
+				() -> service.login(new MockHttpSession(), new AdminLoginRequestDTO(EMAIL, "000000")));
+
+		// Then: 서비스 안의 지금 시각은 호출 전후 사이
+		LocalDateTime after = LocalDateTime.now();
+		LocalDateTime lockedUntil = admin.getLockedUntil();
+		assertAll(
+				() -> assertFalse(lockedUntil.isBefore(before.plusMinutes(30)), "잠금 끝 시각이 호출 전 시각 + 30분보다 이르다"),
+				() -> assertFalse(lockedUntil.isAfter(after.plusMinutes(30)), "잠금 끝 시각이 호출 뒤 시각 + 30분보다 늦다"));
+	}
+
+	// ---- 로그아웃 (ADMIN-03 DELETE) ----
+
+	@Test
+	void 로그아웃하면_세션_무효화() {
+		// Given
+		MockHttpSession session = adminSession(LocalDateTime.now());
+
+		// When
+		service.logout(session);
+
+		// Then
+		assertTrue(session.isInvalid());
+	}
+
 	// ---- 세션 확인 (ADMIN-03 GET) ----
 
 	@Test
@@ -251,11 +410,17 @@ class AdminAuthServiceImplTest {
 		when(adminRepository.findByAdminEmail(EMAIL)).thenReturn(Optional.of(admin));
 	}
 
-	private void givenToken(LocalDateTime issuedAt) {
-		AdminToken token = AdminToken.builder().tokenId(10L).adminId(ADMIN_ID)
+	// TOKEN 원문의 해시를 담은 안 쓴('N') 토큰
+	private AdminToken token(LocalDateTime issuedAt) {
+		return AdminToken.builder().tokenId(10L).adminId(ADMIN_ID)
 				.tokenHash(AdminUtil.sha256(TOKEN)).usedYn("N").tokenHistory(issuedAt).build();
+	}
+
+	private AdminToken givenToken(LocalDateTime issuedAt) {
+		AdminToken token = token(issuedAt);
 		when(adminTokenRepository.findTopByAdminIdAndUsedYnOrderByTokenIdDesc(eq(ADMIN_ID), any()))
 				.thenReturn(Optional.of(token));
+		return token;
 	}
 
 	private MockHttpSession adminSession(LocalDateTime loginAt) {

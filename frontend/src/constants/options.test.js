@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getKnownFeatures, getRankingHint, getTermOptions, readRankingParams } from './options'
+import { getKeywordLabel, getKnownFeatures, getRankingHint, getTermOptions, readRankingParams } from './options'
 
 describe('getKnownFeatures', () => {
   it('이름 표에 없는 특징 코드는 뺀다', () => {
@@ -153,5 +153,34 @@ describe('getRankingHint', () => {
     const result = getRankingHint(metric, dir)
     // Then
     expect(result).toContain('최대 한도가 낮은 순서예요')
+  })
+})
+
+describe('getKeywordLabel', () => {
+  it('화면 글이 따로 있는 키워드는 그 글로 바꾼다', () => {
+    // Given
+    const keyword = '생활비 급함'
+    // When
+    const result = getKeywordLabel(keyword)
+    // Then
+    expect(result).toBe('생활비가 급해요')
+  })
+
+  it('화면 글이 따로 없는 키워드는 값 그대로다', () => {
+    // Given
+    const keyword = '낮은 금리'
+    // When
+    const result = getKeywordLabel(keyword)
+    // Then
+    expect(result).toBe('낮은 금리')
+  })
+
+  it('목록에 없는 값도 그대로 돌려준다', () => {
+    // Given
+    const keyword = '없는 키워드'
+    // When
+    const result = getKeywordLabel(keyword)
+    // Then
+    expect(result).toBe('없는 키워드')
   })
 })

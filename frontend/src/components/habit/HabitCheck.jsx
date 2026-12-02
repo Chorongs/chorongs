@@ -108,7 +108,7 @@ const Layout = styled.div`
   }
 `
 
-// 입력 판 (팀 UI 시안): 입력칸 높이 48, 흐린 안내 글자
+// 입력 판: 입력칸 높이 48, 흐린 안내 글자
 const Form = styled(Panel)`
   display: flex;
   flex-direction: column;

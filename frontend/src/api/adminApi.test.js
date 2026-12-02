@@ -1,8 +1,46 @@
 import { describe, expect, it } from 'vitest'
-import { adminErrorText, productValueFailText } from './adminApi'
+import { adminErrorText, isServiceDown, productValueFailText } from './adminApi'
 
 // 서버 오류 응답 모양 (axios error.response)
 const errorOf = (status, message) => ({ response: { status, data: message ? { message } : {} } })
+
+describe('isServiceDown', () => {
+  it('503이면 true이다', () => {
+    // Given
+    const error = errorOf(503)
+    // When
+    const result = isServiceDown(error)
+    // Then
+    expect(result).toBe(true)
+  })
+
+  it('503이 아니면 false이다', () => {
+    // Given
+    const error = errorOf(500)
+    // When
+    const result = isServiceDown(error)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('응답 없이 끊기면 false이다', () => {
+    // Given
+    const error = {}
+    // When
+    const result = isServiceDown(error)
+    // Then
+    expect(result).toBe(false)
+  })
+
+  it('오류 값이 없으면 false이다', () => {
+    // Given
+    const error = undefined
+    // When
+    const result = isServiceDown(error)
+    // Then
+    expect(result).toBe(false)
+  })
+})
 
 describe('adminErrorText', () => {
   it('503이면 관계자 안내 문구다', () => {

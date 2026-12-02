@@ -1,5 +1,6 @@
 package chorong.search.service;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -149,6 +150,84 @@ class SearchServiceImplTest {
 		// Then
 		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
 		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 모르는_지원_대상_값이면_400이다() {
+		// Given: 고정 목록은 '청년/학생'
+		ProductSearchRequestDTO request = request();
+		request.setTarget("학생");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_자금_용도_값이면_400이다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setPurpose("생활비,여행");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_필요_금액_값이면_400이다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setAmount("2천만원 이상");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_상환_방법_값이면_400이다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setRepay("거치식");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_취급기관_값이면_400이다() {
+		// Given: 고정 목록은 '신협/새마을금고'
+		ProductSearchRequestDTO request = request();
+		request.setInst("새마을금고");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+	}
+
+	@Test
+	void 모르는_신용점수_구간_값이면_400이다() {
+		// Given
+		ProductSearchRequestDTO request = request();
+		request.setCredit("800~900");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchProducts(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
 	}
 
 	@Test
@@ -327,6 +406,24 @@ class SearchServiceImplTest {
 		verify(loanProductRepository, times(2)).searchProducts(any(), anyInt(), anyInt(), any(), qTagIds.capture(),
 				anyInt(), any(), anyLong(), anyInt(), any(), any(), any(), any(), any(Pageable.class));
 		assertEquals(List.of(-1L), List.copyOf(qTagIds.getAllValues().get(0)));
+	}
+
+	@Test
+	void 태그_전체_캐시는_조회한_태그_목록을_나중에_바꿔도_그대로다() {
+		// Given: 칩 Repository가 돌려준 목록을 첫 검색 뒤에 비움
+		List<Tag> tags = new ArrayList<>(List.of(tag(4, TagType.REGION, "서울")));
+		when(tagRepository.findAll()).thenReturn(tags);
+		givenSearchPage(List.of(), 3);
+		ProductSearchRequestDTO request = request();
+		request.setRegion("서울");
+		ProductSearchResponseDTO first = service.searchProducts(request);
+		tags.clear();
+
+		// When
+		ProductSearchResponseDTO second = service.searchProducts(request);
+
+		// Then
+		assertEquals(first, second);
 	}
 
 	// ---- 정렬, 금리 탭, 건수 ----
@@ -533,20 +630,65 @@ class SearchServiceImplTest {
 	}
 
 	@Test
-	void 모르는_키워드와_6개_이상은_400이고_상품을_조회하지_않는다() {
-		// Given, When, Then
-		BusinessException unknown = assertThrows(BusinessException.class,
-				() -> service.searchKeywords(keywords("사회초년생", "없는키워드")));
-		BusinessException six = assertThrows(BusinessException.class,
-				() -> service.searchKeywords(keywords("사회초년생", "대학생", "프리랜서", "자영업자", "신용점수 낮음", "낮은 금리")));
-		BusinessException empty = assertThrows(BusinessException.class, () -> service.searchKeywords(keywords()));
-		BusinessException withNull = assertThrows(BusinessException.class,
-				() -> service.searchKeywords(keywords("사회초년생", null)));
-		assertEquals(ErrorCode.INVALID_INPUT, unknown.getErrorCode());
-		assertEquals(ErrorCode.INVALID_INPUT, six.getErrorCode());
-		assertEquals(ErrorCode.INVALID_INPUT, empty.getErrorCode());
-		assertEquals(ErrorCode.INVALID_INPUT, withNull.getErrorCode());
+	void 모르는_키워드는_400이고_상품을_조회하지_않는다() {
+		// Given
+		KeywordSearchRequestDTO request = keywords("사회초년생", "없는키워드");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchKeywords(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
 		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 키워드가_6개면_400이고_상품을_조회하지_않는다() {
+		// Given
+		KeywordSearchRequestDTO request = keywords("사회초년생", "대학생", "프리랜서", "자영업자", "신용점수 낮음", "낮은 금리");
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchKeywords(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 키워드가_없으면_400이고_상품을_조회하지_않는다() {
+		// Given
+		KeywordSearchRequestDTO request = keywords();
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchKeywords(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 키워드에_null이_있으면_400이고_상품을_조회하지_않는다() {
+		// Given
+		KeywordSearchRequestDTO request = keywords("사회초년생", null);
+
+		// When
+		BusinessException error = assertThrows(BusinessException.class, () -> service.searchKeywords(request));
+
+		// Then
+		assertEquals(ErrorCode.INVALID_INPUT, error.getErrorCode());
+		verifyNoInteractions(loanProductRepository);
+	}
+
+	@Test
+	void 키워드가_정확히_5개면_통과한다() {
+		// Given
+		givenKeywordData();
+		KeywordSearchRequestDTO request = keywords("사회초년생", "대학생", "프리랜서", "자영업자", "신용점수 낮음");
+
+		// When, Then
+		assertDoesNotThrow(() -> service.searchKeywords(request));
 	}
 
 	@Test
@@ -635,7 +777,7 @@ class SearchServiceImplTest {
 		assertEquals(5, response.getItems().size());
 	}
 
-	// ---- 비교함 기준 cmp (요청서 A): 서버가 자금 용도 겹침 + 상환 방식 겹침으로 거름 ----
+	// ---- 비교 기준 상품 번호(cmp): 서버가 자금 용도 겹침 + 상환 방식 겹침으로 거름 ----
 
 	private ProductTag link(long productId, long tagId) {
 		ProductTag link = mock(ProductTag.class);
@@ -658,7 +800,7 @@ class SearchServiceImplTest {
 		when(productTagRepository.findByProductIdIn(any())).thenReturn(List.of(links));
 	}
 
-	// 검색 쿼리: 비교함 기준을 쓰면 건수 4, 안 쓰면 10 (숨긴 수 6)
+	// 검색 쿼리: 비교 기준(cmp)을 쓰면 건수 4, 안 쓰면 10 (숨긴 수 6)
 	private void givenCountsByCmp() {
 		when(loanProductRepository.searchProducts(any(), anyInt(), anyInt(), any(), any(), anyInt(), any(), anyLong(),
 				anyInt(), any(), any(), any(), any(), any(Pageable.class)))
@@ -713,7 +855,7 @@ class SearchServiceImplTest {
 
 	@Test
 	void 기준_상품이_없거나_게시가_아니면_거르지_않는다() {
-		// Given: 번호 99는 없는 상품, 번호 98은 판매 종료 상품 (요청서 A4, C2)
+		// Given: 번호 99는 없는 상품, 번호 98은 판매 종료 상품
 		givenCmpTags();
 		givenCountsByCmp();
 		givenBaseProduct(98, ProductStatus.CLOSED, link(98, 1), link(98, 3));
@@ -731,7 +873,7 @@ class SearchServiceImplTest {
 
 	@Test
 	void 기준_상품의_용도와_방식_칩으로_거르고_숨긴_수를_센다() {
-		// Given: 기준 상품 10은 생활비 + 원리금균등. 비교함에는 10, 11
+		// Given: 기준 상품 10은 생활비 + 원리금균등. cmp는 10, 11
 		givenCmpTags();
 		givenCountsByCmp();
 		givenBaseProduct(10, ProductStatus.ON, link(10, 1), link(10, 3));
@@ -739,7 +881,7 @@ class SearchServiceImplTest {
 		// When
 		ProductSearchResponseDTO response = service.searchProducts(cmpRequest("10,11"));
 
-		// Then: 비교함 번호, 기준 용도 칩(생활비), 세 방식 칩, 기준 방식 칩(원리금균등)을 쿼리에 보냄
+		// Then: 비교 기준 상품 번호(cmp), 기준 용도 칩(생활비), 세 방식 칩, 기준 방식 칩(원리금균등)을 쿼리에 보냄
 		ArgumentCaptor<Collection<Long>> cmpIds = ArgumentCaptor.forClass(Collection.class);
 		ArgumentCaptor<Collection<Long>> purposeIds = ArgumentCaptor.forClass(Collection.class);
 		ArgumentCaptor<Collection<Long>> allMethodIds = ArgumentCaptor.forClass(Collection.class);
@@ -796,7 +938,7 @@ class SearchServiceImplTest {
 	void 간편_검색은_용도와_방식이_겹치는_상품만_남기고_비교함_상품은_항상_보인다() {
 		// Given: 기준 10 = 생활비 + 원리금균등. 모두 비대면 (키워드 충족)
 		// A 생활비+원리금균등 (통과) / B 전월세 (용도 안 겹침) / C 생활비+만기일시 (방식 안 겹침)
-		// D 생활비, 방식 칩 없음 (세 방식 모두라 통과) / E 전월세지만 비교함 상품 (항상 보임)
+		// D 생활비, 방식 칩 없음 (세 방식 모두라 통과) / E 전월세지만 비교 기준 상품 번호(cmp)에 있음 (항상 보임)
 		givenKeywordData(online(1, "A"), online(2, "B"), online(3, "C"), online(4, "D"), online(5, "E"));
 		givenCmpTags();
 		givenBaseProduct(10, ProductStatus.ON, link(10, 1), link(10, 3));
@@ -809,6 +951,51 @@ class SearchServiceImplTest {
 
 		// Then
 		assertEquals(List.of("A", "D", "E"), response.getItems().stream().map(item -> item.getProduct().getProductName()).toList());
+	}
+
+	@Test
+	void 간편_검색은_비교_기준_때문에_빠진_상품_수를_hiddenCount로_센다() {
+		// Given: 기준 10 = 생활비 + 원리금균등. 모두 비대면 (키워드 충족)
+		// A 통과 / B 전월세 (용도 안 겹침) / C 생활비+만기일시 (방식 안 겹침) → B, C가 빠짐
+		givenKeywordData(online(1, "A"), online(2, "B"), online(3, "C"));
+		givenCmpTags();
+		givenBaseProduct(10, ProductStatus.ON, link(10, 1), link(10, 3));
+		List<ProductTag> links = List.of(link(1, 1), link(1, 3), link(2, 2), link(3, 1), link(3, 5));
+		when(productTagRepository.findAll()).thenReturn(links);
+
+		// When
+		KeywordSearchResponseDTO response = service.searchKeywords(new KeywordSearchRequestDTO(List.of("비대면"), "10"));
+
+		// Then
+		assertEquals(2, response.getHiddenCount());
+	}
+
+	@Test
+	void 간편_검색에서_키워드를_하나도_충족하지_않는_상품은_hiddenCount에_세지_않는다() {
+		// Given: 기준 10 = 생활비 + 원리금균등. A는 비대면이라 통과, B는 전월세(용도 안 겹침)지만 비대면이 아님
+		givenKeywordData(online(1, "A"), product(2, "은행2", "B", "3.0"));
+		givenCmpTags();
+		givenBaseProduct(10, ProductStatus.ON, link(10, 1), link(10, 3));
+		List<ProductTag> links = List.of(link(1, 1), link(1, 3), link(2, 2));
+		when(productTagRepository.findAll()).thenReturn(links);
+
+		// When
+		KeywordSearchResponseDTO response = service.searchKeywords(new KeywordSearchRequestDTO(List.of("비대면"), "10"));
+
+		// Then
+		assertEquals(0, response.getHiddenCount());
+	}
+
+	@Test
+	void 간편_검색에_cmp가_없으면_hiddenCount는_0이다() {
+		// Given: 상품 둘 다 비대면
+		givenKeywordData(online(1, "A"), online(2, "B"));
+
+		// When
+		KeywordSearchResponseDTO response = service.searchKeywords(keywords("비대면"));
+
+		// Then
+		assertEquals(0, response.getHiddenCount());
 	}
 
 	@Test

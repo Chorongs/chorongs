@@ -20,7 +20,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /*
- * CAL-08 내 집 대출한도 계산 기록 (회원만, /api/me/**는 LoginInterceptor가 비로그인 401)
+ * CAL-10 집 살 때 대출한도 계산 기록 (API-59, 회원만, /api/me/**는 LoginInterceptor가 비로그인 401)
  * 회원 번호는 세션에서만 꺼냄 (B3)
  */
 @RestController

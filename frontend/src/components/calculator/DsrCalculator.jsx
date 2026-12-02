@@ -36,7 +36,7 @@ import SelectField from '../ui/SelectField'
 //   [계산하기]가 입력 오류로 막히면 오류가 있는 줄은 펼쳐서 오류 문구를 보여 줌
 // [결과 저장] → 회원: 입력과 결과를 저장 (API-57, 요청 중 버튼 잠금 E5) / 비회원: 로그인 안내 창 (CM-17 '계산 기록 저장은 회원 전용이에요.')
 //   201(저장 성공), 409(같은 입력의 기록이 이미 있음) → 버튼을 '저장했어요'로 잠금, 409는 오류 알림 대신 '이미 저장한 계산 기록이에요'
-//   잠금은 그 계산 값(applied)에만: 입력을 바꿔 [계산하기]를 다시 누르면 풀림 (대출 이자 계산기 API-24와 같음, 2026-11-26 사용자 결정)
+//   잠금은 그 계산 값(applied)에만: 입력을 바꿔 [계산하기]를 다시 누르면 풀림 (대출 이자 계산기 API-24와 같음)
 //   회원이면 결과가 나올 때마다 이미 저장한 계산인지 서버에 물어봄 (API-57 check): true면 처음부터 '저장했어요' (다른 탭, 다른 단말기, 새로고침 전에 저장한 것도)
 // 대출 한 줄 상자
 const LoanBox = styled.div`
@@ -92,7 +92,7 @@ const LoanArrow = styled.span`
   transform: rotate(${({ $isOpen }) => ($isOpen ? '180deg' : '0deg')});
 `
 
-// 종류, 상환 방식 드롭다운 두 칸 (가안 .ds-g)
+// 종류, 상환 방식 드롭다운 두 칸
 const Pair = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -155,7 +155,7 @@ const StaleNotice = styled.p.attrs({ role: 'status' })`
   font-weight: 600;
 `
 
-// DSR 막대 (가안 .ds-track): 내 DSR만큼 채우고 은행, 2금융권 기준선 두 줄, 아래에 눈금 글자
+// DSR 막대: 내 DSR만큼 채우고 은행, 2금융권 기준선 두 줄, 아래에 눈금 글자
 const Track = styled.div`
   position: relative;
   height: 12px;
@@ -236,7 +236,7 @@ function DsrCalculator() {
   const [form, setForm] = useState(() => withIds(getInitialDsr(location.state)))
   const [applied, setApplied] = useState(() => withIds(getInitialDsr(location.state)))
   // [계산하기]를 눌러 결과를 낸 적이 있는지. 처음 값이 계산할 수 있는 값이면(기록 불러오기, 다른 화면이 넘긴 값) 처음부터 결과를 보임,
-  // 빈칸으로 열면 [계산하기]를 누를 때까지 결과 자리에 안내만 (2026-11-26 사용자 결정)
+  // 빈칸으로 열면 [계산하기]를 누를 때까지 결과 자리에 안내만
   const [isCalculated, setIsCalculated] = useState(() => Object.keys(getDsrErrors(form)).length === 0)
   const [hasTried, setHasTried] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -337,7 +337,7 @@ function DsrCalculator() {
     }
     setApplied(form)
     setIsCalculated(true)
-    // 입력과 결과가 세로 한 줄(CalcLayout 열이 1개)일 때만 결과 자리로 내려감. 배치가 화면 폭이 아니라 계산기 칸 폭으로 바뀌어서 열 수로 봄 (2026-11-26 사용자 요청)
+    // 입력과 결과가 세로 한 줄(CalcLayout 열이 1개)일 때만 결과 자리로 내려감. 배치가 화면 폭이 아니라 계산기 칸 폭으로 바뀌어서 열 수로 봄
     const resultEl = resultRef.current
     if (resultEl && getComputedStyle(resultEl.parentElement).gridTemplateColumns.split(' ').length === 1) {
       resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' })

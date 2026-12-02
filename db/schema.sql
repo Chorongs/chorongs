@@ -240,14 +240,14 @@ unique(tag_type, tag_value): 같은 값은 한 번만 만들고 여러 상품이
 [TARGET 확정, CHECK로 강제] 제한 없음 / 저신용/서민 / 직장인 / 사업자 / 청년/학생 / 특별 지원 대상 / 기타 (구분은 슬래시 /, 가운뎃점 사용 안 함).
 간편 검색 매핑: 사회초년생=직장인+청년/학생, 자영업자=사업자.
 [PURPOSE] 생활비 / 전월세 / 학자금 / 주택 구입 / 대환 / 창업 / 사업 운영 / 기타. 의료비는 상품 0개라 뺌. 전월세와 주택 구입, 창업과 사업 운영은 비교 화면에서 나눠 보여야 해서 분리.
-[AMOUNT] 1천만원 미만 / 1천만원 이상 / 3천만원 이상 / 5천만원 이상 / 1억원 이상 / 담보/보증 비율 / 한도 제한 없음 / 매출/실비 기준 / 심사 후 결정. 한도가 그 금액 이상인 누적 칩(1천만원 이상 안에 3천만원 이상 상품도 포함). 숫자 기준은 loan_product.limit_amount(만원). 한도 숫자가 없는 상품(584개)도 필터에서 빠지지 않도록 뒤의 4개 칩(담보/보증 비율·한도 제한 없음·매출/실비 기준·심사 후 결정)에 연결.
+[AMOUNT] 1천만원 미만 / 1천만원 이상 / 3천만원 이상 / 5천만원 이상 / 1억원 이상 / 담보/보증 비율 / 한도 제한 없음 / 매출/실비 기준 / 심사 후 결정. 한도가 그 금액 이상인 누적 칩(1천만원 이상 안에 3천만원 이상 상품도 포함). 숫자 기준은 loan_product.limit_amount(만원). 한도 숫자가 없는 상품도 필터에서 빠지지 않도록 뒤의 4개 칩(담보/보증 비율·한도 제한 없음·매출/실비 기준·심사 후 결정)에 연결.
 [REPAY] 원리금균등 / 원금균등 / 만기일시 / 분할상환(방식 미표기) / 기타. 마이너스한도는 상환 방법이 아니라 상품 유형이라 뺌. 금융감독원 전세, 주택담보대출의 분할상환 코드는 ''분할상환(방식 미표기)''로 연결.
 [SECTOR] 시중은행 / 지방은행 / 특수은행 / 인터넷은행 / 저축은행 / 캐피탈 / 생명보험 / 신협 / 카드사 / 손해보험 / 신용보증재단 / 서민금융기관 / 공공기관 / 지자체 / 협약 금융회사 / 복지기관 / 기타. 세분류만 저장하고 한 상품에 여러 개 연결 가능.
 화면에서는 은행권 / 비은행권 / 정책금융 3묶음 아래에 세부 칩으로 보여줌. 대분류는 저장하지 않고 서버 상수로 보유.
 loan_product.company_type을 삭제했으므로 금융권 필터(랭킹 포함)는 이 SECTOR 태그로 판별. 취급기관으로 정해지며 불러올 때마다 다시 계산해 덮어씀.
 [COMPANY] 신청처 묶음: 은행 / 공공기관 / 서민금융센터/미소금융 / 저축은행 / 신협/새마을금고 / 카드사 / 캐피탈 / 보험사 / 신용보증재단 / 지자체 / 기타. 원문 그대로 칩으로 만들면 수백 개라 묶음으로 저장. 제공기관 원문은 loan_product.company_name에 따로 있음.
 [REGION] 전국 또는 시·도 약칭(서울, 부산, 대구, 인천, 광주, 대전, 울산, 세종, 경기, 강원, 충북, 충남, 전북, 전남, 경북, 경남, 제주).
-[CREDIT] 신용 무관 / 900 초과 / 801~900 / 701~800 / 601~700 / 600 이하 / 심사 후 결정. 구간 값 5개는 diagnosis_report.credit_band BAND1~5와 같은 구간. 신용 구간 공시가 없는 담보·보증 상품(936개)은 ''심사 후 결정''에 연결.';
+[CREDIT] 신용 무관 / 900 초과 / 801~900 / 701~800 / 601~700 / 600 이하 / 심사 후 결정. 구간 값 5개는 diagnosis_report.credit_band BAND1~5와 같은 구간. 신용 구간 공시가 없는 담보·보증 상품은 ''심사 후 결정''에 연결.';
 
 CREATE TABLE product_tag (
                              pt_id       NUMBER GENERATED ALWAYS AS IDENTITY,
@@ -609,8 +609,8 @@ COMMENT ON COLUMN home_limit_calc_history.loan_years     IS '대출기간. 년';
 COMMENT ON COLUMN home_limit_calc_history.repay_method   IS 'EQUAL_PI 원리금균등 / EQUAL_P 원금균등';
 COMMENT ON COLUMN home_limit_calc_history.max_loan       IS '최대 대출 한도. 원. 화면이 계산한 값을 그대로 저장';
 COMMENT ON COLUMN home_limit_calc_history.ltv_limit      IS 'LTV 기준 한도. 원';
-COMMENT ON COLUMN home_limit_calc_history.dti_limit      IS '소득 기준 한도 (DSR 40%와 스트레스 금리로 계산). 원. 칸 이름은 예전 DTI 기준 그대로. LTV, DSR 비율과 스트레스 금리는 화면이 정한 예시 값이라 저장하지 않음';
-COMMENT ON COLUMN home_limit_calc_history.rate_type      IS 'VARIABLE 변동형 / MIXED 혼합형 / FIXED 고정형 (화면 글자는 프론트가 바꿈). 2026-11-26 전에 저장한 기록은 NULL';
+COMMENT ON COLUMN home_limit_calc_history.dti_limit      IS '소득 기준 한도 (DSR 40%와 스트레스 금리로 계산). 원. 칸 이름은 dti_limit이지만 값은 DSR 기준. LTV, DSR 비율과 스트레스 금리는 화면이 정한 예시 값이라 저장하지 않음';
+COMMENT ON COLUMN home_limit_calc_history.rate_type      IS 'VARIABLE 변동형 / MIXED 혼합형 / FIXED 고정형 (화면 글자는 프론트가 바꿈). 금리 유형 칸이 생기기 전에 저장한 기록은 NULL';
 COMMENT ON COLUMN home_limit_calc_history.calc_at        IS '계산일시 (SYSDATE)';
 
 CREATE TABLE home_other_loan (

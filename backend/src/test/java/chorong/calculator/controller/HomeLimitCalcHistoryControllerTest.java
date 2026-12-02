@@ -27,7 +27,7 @@ import chorong.common.interceptor.LoginInterceptor;
 import chorong.common.util.SessionConst;
 
 /*
- * HomeLimitCalcHistoryController 테스트 (CAL-08 권한 B3, 입력 검사 B2)
+ * HomeLimitCalcHistoryController 테스트 (CAL-10 권한 B3, 입력 검사 B2)
  * 실제 설정(WebConfig)처럼 /api/me/**에 LoginInterceptor를 붙여 요청을 보냄
  */
 class HomeLimitCalcHistoryControllerTest {
@@ -99,6 +99,13 @@ class HomeLimitCalcHistoryControllerTest {
 		mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(body()))
 				.andExpect(status().isUnauthorized());
 		verify(homeLimitCalcHistoryService, never()).saveHomeCalc(any(), any());
+	}
+
+	@Test
+	void 비회원이_저장_여부를_물으면_401() throws Exception {
+		// Given, When, Then
+		mockMvc.perform(post(URL + "/check").contentType(MediaType.APPLICATION_JSON).content(body()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
@@ -253,7 +260,7 @@ class HomeLimitCalcHistoryControllerTest {
 		assertPostStatus("{not json", 400);
 	}
 
-	// ---- 금리 유형, 다른 대출 (2026-11-26, B2) ----
+	// ---- 금리 유형, 다른 대출 (B2) ----
 
 	@Test
 	void 금리_유형이_없으면_400() throws Exception {

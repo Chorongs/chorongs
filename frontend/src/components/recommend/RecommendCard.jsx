@@ -16,8 +16,7 @@ const TOP_RANK = 3
 const CALC_PATH = '/calc'
 
 // 서버가 주는 판단 태그 중 '주의' 쪽 글 (나머지는 좋은 점). 명세서 be_recommend '추천 규칙' 판단 태그 줄의 주의 7개 (서버 RecommendRule.judgeTags가 만드는 글)
-// TODO(RC-08): 서버가 judgeTags를 [{ text, level }]로 바꾸면 이 목록을 지우고 level로 색을 정함.
-//   서버보다 먼저 바꾸지 말 것 (지금 서버는 글자 배열이라 객체로 그리면 화면이 깨짐). 서버와 같은 때에 바꿈
+// 서버 judgeTags는 수준(level) 없는 글자 배열이라, 이 목록에 있는 글만 주의로 구분함 (RC-08)
 const WARN_TAGS = [
   '용도 확인 필요',
   '신용 구간 주의',
@@ -195,7 +194,7 @@ const Note = styled.p`
     - 계산기로 넘기는 값은 utils/recommend.js getCalcState
     - 판단 태그는 서버가 보낸 글 그대로, 순서도 그대로 (서버가 주의 먼저 정렬). 서버 글은 글자로만 출력 (E1)
     - 하트: LikeButton (CM-06. 비회원은 requireLogin, 클릭이 카드까지 안 퍼지게 LikeButton이 stopPropagation)
-    - [+ 비교] (ST-04, CHORONG-47, CHORONG-82): 누르면 상세 창이 아니라 이 상품을 비교 화면에 넣고 바로 /compare로 이동 (useCompareStore.startCompare, 클릭이 카드까지 안 퍼지게 stopPropagation). (명세서와 달라 문서반영요청)
+    - [+ 비교] (ST-04): 누르면 상세 창이 아니라 이 상품을 비교 화면에 넣고 바로 /compare로 이동 (useCompareStore.startCompare, 클릭이 카드까지 안 퍼지게 stopPropagation)
       비교 화면의 한 칸을 고르는 중이면 남겨 둔 상품은 'A 담음', 안 겹치는 상품은 '비교 불가'
     - 모양: 상품명 위 / 금융사와 소분류(SECTOR 태그) 아래, 지표는 왼쪽부터 간격, 판단 태그는 체크(좋음), 느낌표(주의) 아이콘, 버튼 줄은 [이자 계산] [+ 비교] 1:1
     - 금리가 없으면 [이자 계산] 숨김, 월 상환이 없으면 '계산 불가', 만기일시만 있는 상품은 '월 이자' (서버 월 상환이 매달 이자만이므로)

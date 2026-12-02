@@ -265,7 +265,6 @@ const Pill = styled(Link)`
     RC-10 도구 바로가기 (SCR-01)
     - 큰 제목 + 한 줄 + 예시 그림 칸(추천 카드 1장, 고정 글) + 알약 버튼 8개 → 누르면 이동 (서버 호출 없음)
     - 예시 카드와 안내 문구는 고정 글 (실제 추천 결과 아님)
-    - TODO(LY-01): 이동 주소 중 /ranking, /calc/reverse, /diagnosis/habit은 아직 라우트가 없어 '찾을 수 없음' 화면이 나옴 (App.jsx에 Route가 생기면 지움)
 */
 function ToolShortcuts() {
   return (

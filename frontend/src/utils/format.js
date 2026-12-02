@@ -103,6 +103,11 @@ export function formatTagValues(product, tagType) {
   return values.length > 0 ? values.join(', ') : '정보 없음'
 }
 
+// 그 종류(tagType) 태그가 하나라도 있는지: 값이 없으면 줄째 숨기는 칸 (랭킹 1~3위 칸, 비교 카드)
+export function hasTagValues(product, tagType) {
+  return (product.tags ?? []).some((tag) => tag.tagType === tagType)
+}
+
 // 시각: '2026-11-19T14:32:10' → '14:32' (관리자 끝나는 시각 '14:32까지', AD-03)
 export function formatTime(value) {
   const matched = typeof value === 'string' ? value.match(/^\d{4}-\d{2}-\d{2}[T ](\d{2}):(\d{2})/) : null

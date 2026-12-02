@@ -21,7 +21,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /*
- * home_limit_calc_history 테이블 (내 집 대출한도 계산 기록, 회원당 최근 10개)
+ * home_limit_calc_history 테이블 (집 살 때 대출한도 계산 기록, 회원당 최근 10개)
  * 입력값과 계산한 한도 3개만 저장 (LTV, DTI 비율은 화면의 예시 값이라 저장 안 함) / 금액 칸은 원 단위
  */
 @Entity
@@ -69,7 +69,7 @@ public class HomeLimitCalcHistory {
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "rate_type")
-	private HomeRateType rateType;		// 금리 유형 (예전 기록은 null)
+	private HomeRateType rateType;		// 금리 유형 (금리 유형이 없던 때 저장한 기록은 null)
 
 	@Column(name = "max_loan")
 	private Long maxLoan;				// 최대 대출 한도 (원)

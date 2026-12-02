@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -75,6 +76,20 @@ class AdminJoinServiceImplTest {
 
 		// Then
 		assertEquals(AdminJoinServiceImpl.MSG_ALREADY_PENDING, e.getMessage());
+	}
+
+	@Test
+	void 가입_인증_토큰은_세션에_원문이_아니라_이메일과_묶은_해시만_저장() {
+		// Given
+		MockHttpSession session = new MockHttpSession();
+
+		// When
+		service.requestJoinToken(session, new AdminJoinTokenRequestDTO(EMAIL, "새관리자"));
+
+		// Then: 메일로 보낸 원문을 이메일과 묶은 해시가 세션 값
+		ArgumentCaptor<String> mailed = ArgumentCaptor.forClass(String.class);
+		verify(adminMailService).sendJoinToken(eq(EMAIL), mailed.capture());
+		assertEquals(AdminUtil.sha256(EMAIL + ":" + mailed.getValue()), session.getAttribute(SessionConst.ADMIN_JOIN_HASH));
 	}
 
 	@Test

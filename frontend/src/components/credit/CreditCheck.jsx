@@ -99,7 +99,7 @@ function getForcedAnswer(question, answers) {
 // 앞 답과 안 맞게 된 뒤 문항 답을 비우고, 보기가 하나만 남은 문항은 그 답으로 채움
 // 비운 문항 번호 목록도 같이 돌려줌 (문항 5는 값 목록이라 하나라도 안 맞으면 비움)
 // previous: 바뀌기 전 답. 그때 자동으로 골라져 있던 답은 알림 없이 비움
-// 빈 목록(문항 5를 다 해제한 경우, 예전 저장 답)은 답 안 한 것으로 보고 알림 없이 지움
+// 빈 목록(문항 5를 다 해제한 경우, 저장된 답이 빈 목록인 경우)은 답 안 한 것으로 보고 알림 없이 지움
 function removeConflicts(answers, previous = {}) {
   const next = { ...answers }
   const cleared = []
@@ -168,7 +168,7 @@ function CreditCheck({ submitLabel = '결과 보기', onContinue }) {
   const questionRefs = useRef({})
 
   // 답은 이 탭에만 임시 저장
-  // 로그아웃, 탈퇴 때는 useAuthStore.logout(), MemberInfo가 이 탭의 sessionStorage를 통째로 비워 함께 지워짐 (ST-01, CHORONG-43)
+  // 로그아웃, 탈퇴 때는 useAuthStore.logout(), MemberInfo가 이 탭의 sessionStorage를 통째로 비워 함께 지워짐 (ST-01)
   useEffect(() => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(answers))
   }, [answers])

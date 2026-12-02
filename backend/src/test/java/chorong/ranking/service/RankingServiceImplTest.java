@@ -49,11 +49,10 @@ import chorong.ranking.dto.RankingResponseDTO;
  *   - 게시(ON) 상품만, 금리, 한도, 기간 값이 없는 상품은 asc, desc 모두 맨 뒤, 같으면 조회수 → 이름, 상위 30개
  *   - cat은 SECTOR 태그 값으로 거름 (대분류를 고르면 그 세분류 전체: 은행권, 비은행권, 정책금융은 서버 상수)
  *   - 결과는 MemoryCache.RANKING에 (cat, metric, dir) 조합으로 저장
- * 명세서에 없는 선택 (사용자 결정, PR 본문에 적을 것):
+ * 명세서에 없는 규칙:
  *   - metric=rate는 rateMin 기준 / 같을 때 조회수는 높은 순, 이름은 가나다순 / total은 돌려준 개수
  *   - baseDate는 ON 상품 중 가장 최근 baseDate (없으면 null) / metric, dir이 null이어도 400
- * 명세서와 다른 곳: cat에 세분류(저축은행 등)를 주면 명세서는 허용(API-04)이지만 이 구현은 400
- *   → 명세서 수정 제안 전달 대기 중이라 지금 구현 기준으로 확인함
+ * cat에 세분류(저축은행 등)를 주면 400 (RANK-01)
  * DB 대신 Mockito 가짜 Repository를 쓰고, MemoryCache는 진짜를 씀
  */
 class RankingServiceImplTest {
@@ -149,14 +148,14 @@ class RankingServiceImplTest {
 		assertEquals(1, response.getItems().size());
 	}
 
-	@ParameterizedTest
-	@ValueSource(strings = { "asc", "desc" })
-	void 정해진_dir_두_가지는_통과한다(String dir) {
+	@Test
+	void dir_desc도_통과한다() {
+		// asc는 정해진_metric_네_가지는_통과한다에서 확인
 		// Given
 		givenOnProducts(rateProduct(1, "3.0"));
 
 		// When
-		RankingResponseDTO response = rankingService.getRanking(request(null, "rate", dir));
+		RankingResponseDTO response = rankingService.getRanking(request(null, "rate", "desc"));
 
 		// Then
 		assertEquals(1, response.getItems().size());

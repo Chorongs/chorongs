@@ -69,7 +69,6 @@ const Note = styled.p`
     - props: error ({ field, message } 또는 null, 부른 쪽에서 [다음] 검사에 걸린 칸)
     - 각 칸의 data-field는 걸렸을 때 그 칸에 커서를 옮기는 데 쓰임 (RecommendStepper)
     - 나이, 지역은 상품 조건 확인에만 쓰고 서버, DB에 저장하지 않음 (탭 안 sessionStorage에만: ST-03)
-    - 칸 이름과 안내 글은 가안(cashlink_21.html) 기준
 */
 function StepAboutMe({ error }) {
   const input = useRecommendStore((state) => state.input)

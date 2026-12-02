@@ -6,7 +6,7 @@ import { LockMark } from './FilterRow'
 
 // SR-04 적용 조건 칩: 지금 걸린 조건을 칩으로 (검색어 칩 + 조건 칩 X) / [초기화] / 조건이 없으면 안내 글
 // X → 그 조건만 해제 (금융권 대분류의 소속 세분류가 전부 걸려 있으면 대분류 칩 하나로 묶어 보여 주고, X로 그 세분류를 모두 뺌)
-// 고정된 조건(비교할 상품을 고르는 중의 자금 용도, 상환 방법)은 자물쇠 칩: X 없음, 누를 수 없음 (CHORONG-82)
+// 고정된 조건(비교할 상품을 고르는 중의 자금 용도, 상환 방법)은 자물쇠 칩: X 없음, 누를 수 없음
 // props: q 검색어 / selected { 필터 key: 고른 값 목록 } / locked { 필터 key: 고정된 값 목록 } / groups 금융권 대분류 [{ label, members }]
 //   onRemove({ key, values }): key 'q'는 검색어 / onReset: [초기화]
 const Wrap = styled.div`

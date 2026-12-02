@@ -28,7 +28,7 @@ public class CalcHistoryServiceImpl implements CalcHistoryService {
 
 	private static final int MAX_CALCS = 10;	// 회원당 기록 수
 	private static final String MSG_ALREADY_SAVED = "이미 저장한 계산 기록이에요";	// 같은 기록 다시 저장 409 (B9)
-	private static final int MIN_MONTHS = 1;	// 대출 기간 (개월): 화면이 칩 대신 직접 입력 1-600 (2026-11-26 사용자 결정)
+	private static final int MIN_MONTHS = 1;	// 대출 기간 (개월): 화면이 칩 대신 직접 입력 1-600
 	private static final int MAX_MONTHS = 600;
 
 	private final CalcHistoryRepository calcHistoryRepository;

@@ -52,13 +52,6 @@ class ProductControllerRecordViewTest {
 	}
 
 	@Test
-	void 조회_기록은_204이다() throws Exception {
-		// Given, When, Then
-		mockMvc.perform(post("/api/products/10/views"))
-				.andExpect(status().isNoContent());
-	}
-
-	@Test
 	void 로그인하지_않은_비회원도_조회_기록을_보낼_수_있다() throws Exception {
 		// Given (세션 없이 보냄)
 

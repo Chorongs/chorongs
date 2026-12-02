@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -40,8 +41,8 @@ import chorong.history.service.SearchHistoryService;
  * 실제 설정(WebConfig)처럼 /api/me/**에 LoginInterceptor를 붙여 요청을 보냄
  * 기대값 출처: be_member.md MEM-09, fe_member.md, fe_search.md
  *   주소 /api/me/searches, GET 응답 items (searchId, searchType, searchLabel, searchCondition, searchedAt),
- *   POST 본문 type(FILTER, SIMPLE만), label(200자), condition / POST, DELETE 204, 한 건 DELETE는 주소의 searchId
- * 명세서에 없는 선택(사용자 결정): condition은 길이를 제한하지 않는다
+ *   POST 본문 type(FILTER, SIMPLE만), label(200자), condition(길이 제한) / POST, DELETE 204, 한 건 DELETE는 주소의 searchId
+ * condition 길이 4000자는 명세서에 숫자가 없어 정한 값 (필터 8개 칩과 키워드를 모두 담아도 넘지 않는 길이)
  * 날짜 글자 형식(searchedAt)은 명세서에 없어 확인하지 않는다
  */
 class SearchHistoryControllerTest {
@@ -89,12 +90,14 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("비회원이 최근 검색 목록을 보면 401")
     void getWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("비회원이 기록하면 401")
     void postWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(validBody()))
                 .andExpect(status().isUnauthorized());
     }
@@ -102,12 +105,14 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("비회원이 한 건 삭제하면 401")
     void deleteOneWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/100")).andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("비회원이 전체 삭제하면 401")
     void deleteAllWithoutLogin() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL)).andExpect(status().isUnauthorized());
     }
 
@@ -126,6 +131,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("회원이 최근 검색 목록을 보면 200")
     void getOk() throws Exception {
+        // When, Then
         mockMvc.perform(get(URL).session(memberSession())).andExpect(status().isOk());
     }
 
@@ -185,6 +191,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("회원이 본문 {type, label, condition}으로 기록하면 204")
     void postNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(validBody()))
                 .andExpect(status().isNoContent());
@@ -215,6 +222,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("type이 FILTER이면 204")
     void postTypeFilter() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(body("FILTER", "라벨", VALID_CONDITION)))
                 .andExpect(status().isNoContent());
@@ -223,6 +231,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("type이 SIMPLE이면 204")
     void postTypeSimple() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(body("SIMPLE", "라벨", VALID_CONDITION)))
                 .andExpect(status().isNoContent());
@@ -231,6 +240,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("type이 RECOMMEND이면 400 (B8)")
     void postTypeRecommend() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(body("RECOMMEND", "라벨", VALID_CONDITION)))
                 .andExpect(status().isBadRequest());
@@ -239,6 +249,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("type이 소문자(filter)이면 400")
     void postTypeLowerCase() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(body("filter", "라벨", VALID_CONDITION)))
                 .andExpect(status().isBadRequest());
@@ -247,6 +258,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("type이 허용 값에 다른 글을 붙인 값(FILTERX)이면 400")
     void postTypeExtraText() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(body("FILTERX", "라벨", VALID_CONDITION)))
                 .andExpect(status().isBadRequest());
@@ -255,6 +267,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("type이 비어 있으면 400")
     void postTypeBlank() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(body("", "라벨", VALID_CONDITION)))
                 .andExpect(status().isBadRequest());
@@ -263,6 +276,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("type이 없으면 400")
     void postWithoutType() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"label\":\"라벨\",\"condition\":\"{}\"}"))
@@ -272,6 +286,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("label이 비어 있으면 400")
     void postLabelBlank() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(body("FILTER", "  ", VALID_CONDITION)))
                 .andExpect(status().isBadRequest());
@@ -280,6 +295,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("label이 없으면 400")
     void postWithoutLabel() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"FILTER\",\"condition\":\"{}\"}"))
@@ -289,6 +305,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("label이 200자이면 204")
     void postLabel200() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("FILTER", "가".repeat(200), VALID_CONDITION)))
@@ -298,6 +315,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("label이 201자이면 400 (DB 오류로 가기 전에 막는다)")
     void postLabel201() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("FILTER", "가".repeat(201), VALID_CONDITION)))
@@ -307,6 +325,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("condition이 비어 있으면 400")
     void postConditionBlank() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON).content(body("FILTER", "라벨", " ")))
                 .andExpect(status().isBadRequest());
@@ -315,6 +334,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("condition이 없으면 400")
     void postWithoutCondition() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"FILTER\",\"label\":\"라벨\"}"))
@@ -322,17 +342,41 @@ class SearchHistoryControllerTest {
     }
 
     @Test
-    @DisplayName("condition은 길이를 제한하지 않는다 (사용자 결정)")
-    void postLongCondition() throws Exception {
+    @DisplayName("condition이 4000자이면 저장한다")
+    void postCondition4000() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body("FILTER", "라벨", "가".repeat(20000))))
+                        .content(body("FILTER", "라벨", "가".repeat(4000))))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("condition이 4001자이면 400 (B2)")
+    void postCondition4001() throws Exception {
+        // When, Then
+        mockMvc.perform(post(URL).session(memberSession())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("FILTER", "라벨", "가".repeat(4001))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("condition이 4001자이면 서비스를 부르지 않는다")
+    void postCondition4001DoesNotCallService() throws Exception {
+        // When
+        mockMvc.perform(post(URL).session(memberSession())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body("FILTER", "라벨", "가".repeat(4001))));
+
+        // Then
+        verifyNoInteractions(searchHistoryService);
     }
 
     @Test
     @DisplayName("본문이 없으면 400")
     void postWithoutBody() throws Exception {
+        // When, Then
         mockMvc.perform(post(URL).session(memberSession())).andExpect(status().isBadRequest());
     }
 
@@ -365,6 +409,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("회원이 한 건 삭제하면 204")
     void deleteOneNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/100").session(memberSession())).andExpect(status().isNoContent());
     }
 
@@ -402,6 +447,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("기록 번호가 숫자가 아니면 400")
     void deleteOneInvalidSearchId() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL + "/abc").session(memberSession())).andExpect(status().isBadRequest());
     }
 
@@ -410,6 +456,7 @@ class SearchHistoryControllerTest {
     @Test
     @DisplayName("회원이 전체 삭제하면 204")
     void deleteAllNoContent() throws Exception {
+        // When, Then
         mockMvc.perform(delete(URL).session(memberSession())).andExpect(status().isNoContent());
     }
 

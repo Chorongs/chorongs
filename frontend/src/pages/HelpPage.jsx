@@ -8,7 +8,7 @@ import { HELP_MENU } from '../constants/menu'
 // HP-01 도움말 화면 (SCR-11~15): 제목 + 왼쪽 메뉴 5개 + 내용(Outlet)
 // /help → /help/faq 이동은 App.jsx. 메뉴 내용은 constants/menu.js의 HELP_MENU (상단 메뉴와 같은 목록)
 // 내용은 App.jsx의 하위 Route가 정한다.
-// 왼쪽 메뉴 순서 (시안 왼쪽 메뉴: 질문, 용어, 서류, 불법 금융 대응, TIP). 이름과 아이콘은 HELP_MENU에서 가져옴
+// 왼쪽 메뉴 순서 (질문, 용어, 서류, 불법 금융 대응, TIP). 이름과 아이콘은 HELP_MENU에서 가져옴
 const SIDE_ORDER = ['/help/faq', '/help/terms', '/help/docs', '/help/illegal', '/help/tips']
 const SIDE_MENU = SIDE_ORDER.map((to) => HELP_MENU.find((item) => item.to === to)).filter(Boolean)
 

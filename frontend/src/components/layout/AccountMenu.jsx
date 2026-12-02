@@ -23,7 +23,7 @@ import { isComparing } from '../../store/useCompareStore'
 //   윗줄 '관리자 {이름}님', '{역할}, {끝나는 시각}까지' + [로그아웃] / 아래 관리자 메뉴 링크 (관리자 왼쪽 메뉴와 같은 ADMIN_MENU_GROUPS, 승인권자 전용은 승인권자만)
 //   모바일은 /admin 이동 / [로그아웃] → AdminLogoutDialog
 // 로그아웃: 메뉴는 창 열기(openLogout)만. 창은 아래 LogoutDialog를 Layout이 한 번만 그림
-//   (상단바(z-index 50) 안에서 그리면 하단 탭바(55), 비교함 띠(58) 아래에 깔려서. UI-15 'createPortal 안 쓰고 Layout에서 그림')
+//   (상단바(z-index 50) 안에서 그리면 하단 탭바(55) 아래에 깔려서. UI-15 'createPortal 안 쓰고 Layout에서 그림')
 // LogoutDialog: 확인 창 '로그아웃할까요?' → API-16 + sessionStorage 비우기 → 새로고침하며 메인(/)으로 → 메인에서 알림 '로그아웃했어요'
 //   (새로고침하면 메모리의 알림이 지워져서, 알림 글을 reloadToMainWithToast로 넘기고 LogoutDialog가 처음 그려질 때 꺼내 보임. 탈퇴 알림도 같음)
 const MOBILE_QUERY = '(max-width: 899px)'

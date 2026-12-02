@@ -110,8 +110,12 @@ export const getBirthInputState = (text, today = new Date()) => {
 }
 
 // 로그인 뒤 돌아갈 주소: '/'로 시작하는 사이트 안 주소만 (E12). '//다른사이트', '/\다른사이트'는 외부로 나가므로 막음
+// 탭, 줄바꿈 같은 제어 문자도 막음: 브라우저가 주소에서 지워 '/\t/다른사이트'가 '//다른사이트'가 될 수 있음
+const hasControlChar = (text) => [...text].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
+
 export const isSafeReturnPath = (path) =>
   typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')
+  && !hasControlChar(path)
 
 // 맞춤 추천 입력 (RC-03~05): 연소득 0~99,999만원
 export const isValidIncome = (income) => isNumberInRange(income, 0, INCOME_MAX_MAN)

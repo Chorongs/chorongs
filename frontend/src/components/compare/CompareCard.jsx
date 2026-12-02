@@ -4,13 +4,13 @@ import { FEATURE_LABEL, getKnownFeatures } from '../../constants/options'
 import useCompareStore, { getPurposes } from '../../store/useCompareStore'
 import useUiStore from '../../store/useUiStore'
 import { Button, EmptyBox, IconButton, SlotBadge, Tag } from '../../styles/common'
-import { formatMoney, formatPrepayFee, formatRange, formatRateRange, formatTagValues } from '../../utils/format'
+import { formatMoney, formatPrepayFee, formatRange, formatRateRange, formatTagValues, hasTagValues } from '../../utils/format'
 import { getMidRate, getRepayCode, getSupportedMethods } from '../../utils/loanMath'
 import MoneyText from '../common/MoneyText'
 import RateText from '../common/RateText'
 import Icon from '../ui/Icon'
 
-// CP-03 비교 카드: 상품 요약 카드 (A 또는 B 칸). 모양은 시안과 같게: A는 주황, B는 파랑 테두리
+// CP-03 비교 카드: 상품 요약 카드 (A 또는 B 칸). 모양: A는 주황, B는 파랑 테두리
 // [이자 계산] → 벗어나기 확인 창을 거쳐 계산기(/calc)에 금액(원), 기간, 금리 중간값, 고른 상환 방식 코드를 넘김 (상세 창 안 열고 바로 연결)
 // [다른 상품으로 비교] → 이 칸의 상품을 바꾸러 항상 상품 찾기의 상세 검색(/search)으로 (반대 칸 상품은 그대로) / X → 이 칸만 빈 칸
 // 숨김 상품은 상세 없이 '지금은 볼 수 없는 상품' 안내. 한도, 기간을 넘으면 경고. 금리 기관 문의 상품은 [이자 계산] 대신 안내 글
@@ -229,7 +229,12 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
     typeof product.termMax === 'number' && product.termMax > 0 && `${product.termMax}개월`,
   ].filter(Boolean)
   const features = getKnownFeatures(product.features).map((code) => FEATURE_LABEL[code])
+  // 아래 칸 목록은 값이 없으면 줄째 숨김
   const hasAge = product.ageMin != null || product.ageMax != null
+  const hasCredit = product.creditMin != null || product.creditMax != null
+  const repayText = formatTagValues(product, 'REPAY')
+  const targetText = formatTagValues(product, 'TARGET')
+  const purposeText = formatTagValues(product, 'PURPOSE')
 
   // 계산기로 넘기는 상환 방식: 비교 화면에서 고른 방식 (이 상품이 지원 안 하면 그 상품의 첫 방식)
   const repayMethod = method && getSupportedMethods(product).includes(method) ? method : getRepayCode(product)
@@ -284,24 +289,44 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
         </div>
       </Numbers>
       <List>
-        <dt>상환 방식</dt>
-        <dd>{formatTagValues(product, 'REPAY')}</dd>
+        {hasTagValues(product, 'REPAY') && (
+          <>
+            <dt>상환 방식</dt>
+            <dd>{repayText}</dd>
+          </>
+        )}
         <dt>중도상환수수료</dt>
         <dd>{formatPrepayFee(product.prepayFeeMax)}</dd>
-        <dt>신청 대상</dt>
-        <dd>{formatTagValues(product, 'TARGET')}</dd>
+        {hasTagValues(product, 'TARGET') && (
+          <>
+            <dt>신청 대상</dt>
+            <dd>{targetText}</dd>
+          </>
+        )}
         {hasAge && (
           <>
             <dt>나이 조건</dt>
             <dd>{formatRange(product.ageMin, product.ageMax, '만 ', '세')}</dd>
           </>
         )}
-        <dt>자금 용도</dt>
-        <dd>{formatTagValues(product, 'PURPOSE')}</dd>
-        <dt>신용점수 기준</dt>
-        <dd>{formatRange(product.creditMin, product.creditMax, '', '점')}</dd>
-        <dt>특징</dt>
-        <dd>{features.length > 0 ? features.join(', ') : '-'}</dd>
+        {hasTagValues(product, 'PURPOSE') && (
+          <>
+            <dt>자금 용도</dt>
+            <dd>{purposeText}</dd>
+          </>
+        )}
+        {hasCredit && (
+          <>
+            <dt>신용점수 기준</dt>
+            <dd>{formatRange(product.creditMin, product.creditMax, '', '점')}</dd>
+          </>
+        )}
+        {features.length > 0 && (
+          <>
+            <dt>특징</dt>
+            <dd>{features.join(', ')}</dd>
+          </>
+        )}
       </List>
       {midRate === null && <Hint>금리는 신청하는 곳에서 안내해요. 이자 계산은 할 수 없어요.</Hint>}
       <Actions>

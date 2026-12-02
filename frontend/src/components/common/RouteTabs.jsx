@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import styled from 'styled-components'
 
 // CM-03 주소 연결 탭: 누르면 주소도 바뀌는 밑줄 탭 (상품 찾기, 계산기, 금융 진단)
-// 현재 탭은 진한 글자 + 검정 3px 밑줄 (시안과 같게)
+// 현재 탭은 진한 글자 + 검정 3px 밑줄
 // tabs: [{ label, to, end }] (end: true면 그 주소일 때만 현재 탭)
 const Bar = styled.nav`
   display: flex;

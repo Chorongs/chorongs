@@ -30,11 +30,11 @@ import ResultBar from './ResultBar'
     - 주소 값은 누구나 바꿀 수 있어서 정해진 값만 씀: rt, sort는 정해진 코드 아니면 기본값, 필터 값은 API-52 칩 목록에 있는 것만
       → 칩 목록을 받은 뒤에 검색함. 칩 목록을 못 받으면 필터 구역만 실패 문구 + [다시 시도] (E3), 검색은 검색어만으로 함
     - 검색어는 입력 멈춘 뒤 0.3초 뒤 요청 (E8, SearchField), 결과는 20개씩 번호 쪽 나눔 (Pager UI-28, E7). 조건이 바뀌면 1쪽으로
-    - 회원: 조건이 바뀌고 0.7초 뒤 최근 검색 기록 (API-22 POST, FILTER). 실패해도 안내 안 함 (서버 CHORONG-42가 올라오기 전에는 '준비 중')
-    - 조건이 없으면 (검색어 없음, 필터 전부 [전체]) 전체 상품 목록 (CHORONG-86)
-    - 비교할 상품을 고르는 중이면 남겨 둔 상품 번호를 cmp로 같이 보내 서버가 그 상품과 자금 용도, 상환 방식이 안 겹치는 상품을 거름 (CM-10, E15, 요청서 A)
+    - 회원: 조건이 바뀌고 0.7초 뒤 최근 검색 기록 (API-22 POST, FILTER). 실패해도 안내 안 함
+    - 조건이 없으면 (검색어 없음, 필터 전부 [전체]) 전체 상품 목록
+    - 비교할 상품을 고르는 중이면 남겨 둔 상품 번호를 cmp로 같이 보내 서버가 그 상품과 자금 용도, 상환 방식이 안 겹치는 상품을 거름 (CM-10, E15)
       → 목록, 건수, 쪽 수는 거른 뒤 값. 위 띠에는 응답의 hiddenCount (숨긴 개수, 지금 금리 탭 기준)를 넘김. 프론트는 목록을 따로 거르지 않음. 기준 상품이 바뀌면 다시 검색
-    - 서버 응답 칸 이름은 CHORONG-65 DTO가 올라올 때 맞춘다 (지금은 아래처럼 가정, docs/history/CHORONG-64/fe_search_history.md)
+    - 서버 응답 칸 이름:
       API-01: { list, total, page, size, numCount (금리 표시 상품 수), memoCount (금리 기관 문의 상품 수) }
       API-52: { filters: [{ key, chips: [{ value, label, count }], groups (금융권만): [{ value, label, count, members: [세분류 값] }] }] }
       API-22 GET items: { searchId, searchType, searchLabel, searchCondition (JSON 글) }
@@ -248,7 +248,7 @@ function DetailSearch() {
   }, [isMember, historyAttempt])
   const historyItems = isMember ? searchHistory.items : []
 
-  // 최근 검색 기록 (회원): 조건이 바뀌고 0.7초 뒤 한 번만. label은 시안 모양 '“검색어” / 칩 / 칩', condition은 주소와 같은 이름의 값 (JSON 글)
+  // 최근 검색 기록 (회원): 조건이 바뀌고 0.7초 뒤 한 번만. label은 '“검색어” / 칩 / 칩' 모양, condition은 주소와 같은 이름의 값 (JSON 글)
   const labelParts = [raw.q && `“${raw.q}”`, ...SEARCH_FILTERS.flatMap(({ key }) => applied[key])].filter(Boolean)
   const historyLabel = labelParts.join(' / ').slice(0, LABEL_MAX)
   const condition = {}
@@ -337,7 +337,7 @@ function DetailSearch() {
   const resultPage = isBusy ? result.page : raw.page
   const resultQ = isBusy ? result.q : raw.q
 
-  // 쪽 넘김 (요청서 D7): 지금 금리 탭의 건수로 전체 쪽 수를 셈. 쪽을 넘기면 결과 바 위로 스크롤
+  // 쪽 넘김: 지금 금리 탭의 건수로 전체 쪽 수를 셈. 쪽을 넘기면 결과 바 위로 스크롤
   const tabCount = resultRt === 'NUM' ? view.numCount : view.memoCount
   const pageCount = Math.max(1, Math.ceil(tabCount / SEARCH_PAGE_SIZE))
   // 비교 화면의 한 칸을 고르는 중이면 거르기로 결과가 줄어 지금 쪽이 없어질 수 있음: 없는 쪽이 되면 알아서 1쪽으로 (평소에는 '없는 쪽이에요' 안내와 [1쪽으로] 버튼)

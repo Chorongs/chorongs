@@ -44,7 +44,7 @@ import static org.mockito.Mockito.when;
  * 기대값 출처: be_member.md MEM-08
  *   POST: 있으면 viewed_at만 갱신, 없으면 추가 → 10개 넘으면 오래된 것 삭제 (같은 트랜잭션, B16)
  *   GET: 최근 10개 (본 시각 + 상품 요약) / DELETE: 한 건(내 기록) 또는 전체 / 회원 번호는 세션에서만 (B3)
- * 명세서에 없는 선택(사용자 결정): ON이 아닌 상품은 기록하지 않고 404, 동시 요청으로 unique가 막으면 409 CONFLICT,
+ * 명세서에 없는 규칙: ON이 아닌 상품은 기록하지 않고 404, 동시 요청으로 unique가 막으면 409 CONFLICT,
  *   없는 기록의 한 건 삭제는 404, 전체 삭제는 기록이 없어도 오류 없음, 상품이 없는 기록은 목록에서 건너뜀
  */
 @ExtendWith(MockitoExtension.class)
@@ -430,33 +430,7 @@ class RecentViewServiceImplTest {
     }
 
     @Test
-    @DisplayName("없는 기록을 지우면 NOT_FOUND(404)")
-    void deleteRecentViewNotFound() {
-        // Given
-        when(recentViewRepository.findByMemberIdAndProductId(MEMBER_ID, PRODUCT_ID)).thenReturn(Optional.empty());
-
-        // When, Then
-        assertThatThrownBy(() -> recentViewService.deleteRecentView(MEMBER_ID, PRODUCT_ID))
-                .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
-    }
-
-    @Test
-    @DisplayName("없는 기록이면 아무것도 삭제하지 않는다")
-    void deleteRecentViewNotFoundDeletesNothing() {
-        // Given
-        when(recentViewRepository.findByMemberIdAndProductId(MEMBER_ID, PRODUCT_ID)).thenReturn(Optional.empty());
-
-        // When
-        assertThatThrownBy(() -> recentViewService.deleteRecentView(MEMBER_ID, PRODUCT_ID))
-                .isInstanceOf(BusinessException.class);
-
-        // Then
-        verify(recentViewRepository, never()).delete(any(RecentView.class));
-    }
-
-    @Test
-    @DisplayName("남의 기록을 가리키는 상품 번호로 지우면 NOT_FOUND(404)")
+    @DisplayName("남의 기록을 가리키는 상품 번호로 지우면 NOT_FOUND(404, 없는 기록과 같은 404)")
     void deleteOthersRecentViewNotFound() {
         // Given: 상품 10은 회원 1만 봄 (회원 2의 조회에는 나오지 않음)
         when(recentViewRepository.findByMemberIdAndProductId(OTHER_MEMBER_ID, PRODUCT_ID)).thenReturn(Optional.empty());
@@ -468,7 +442,7 @@ class RecentViewServiceImplTest {
     }
 
     @Test
-    @DisplayName("남의 기록을 가리키는 상품 번호로 지워도 남의 기록은 삭제되지 않는다")
+    @DisplayName("남의 기록을 가리키는 상품 번호로 지워도 남의 기록은 삭제되지 않는다 (없는 기록과 같은 처리)")
     void deleteOthersRecentViewNotDeleted() {
         // Given
         when(recentViewRepository.findByMemberIdAndProductId(OTHER_MEMBER_ID, PRODUCT_ID)).thenReturn(Optional.empty());
@@ -479,22 +453,6 @@ class RecentViewServiceImplTest {
 
         // Then
         verify(recentViewRepository, never()).delete(any(RecentView.class));
-    }
-
-    @Test
-    @DisplayName("삭제되는 기록은 요청한 회원의 기록이다")
-    void deleteRecentViewDeletesMyRecord() {
-        // Given
-        RecentView mine = recentViewOf(MEMBER_ID, PRODUCT_ID, NEWEST);
-        when(recentViewRepository.findByMemberIdAndProductId(MEMBER_ID, PRODUCT_ID)).thenReturn(Optional.of(mine));
-
-        // When
-        recentViewService.deleteRecentView(MEMBER_ID, PRODUCT_ID);
-
-        // Then
-        ArgumentCaptor<RecentView> captor = ArgumentCaptor.forClass(RecentView.class);
-        verify(recentViewRepository).delete(captor.capture());
-        assertThat(captor.getValue().getMemberId()).isEqualTo(MEMBER_ID);
     }
 
     // ---------- 전체 삭제 DELETE ----------

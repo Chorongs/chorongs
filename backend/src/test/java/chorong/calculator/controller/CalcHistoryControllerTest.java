@@ -95,6 +95,13 @@ class CalcHistoryControllerTest {
 	}
 
 	@Test
+	void 비회원이_저장_여부를_물으면_401() throws Exception {
+		// Given, When, Then
+		mockMvc.perform(post(URL + "/check").contentType(MediaType.APPLICATION_JSON).content(body("10000000", "4.5", "EQUAL_PI")))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void 비회원이_1건_삭제하면_401() throws Exception {
 		// Given, When, Then
 		mockMvc.perform(delete(URL + "/5")).andExpect(status().isUnauthorized());
