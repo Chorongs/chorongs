@@ -82,12 +82,22 @@ class RecommendControllerTest {
 
 	@Test
 	void 필요_금액이_범위_밖이면_400() throws Exception {
-		// Given: 10만원 미만
-		String body = body("OFFICE", "\"서울\"", 9, "[\"LOW_RATE\"]");
+		// Given: 1만원 미만
+		String body = body("OFFICE", "\"서울\"", 0, "[\"LOW_RATE\"]");
 
 		// When, Then
 		mockMvc.perform(post("/api/recommendations").contentType(MediaType.APPLICATION_JSON).content(body))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 필요_금액_1만원은_200() throws Exception {
+		// Given: 최소 금액
+		String body = body("OFFICE", "\"서울\"", 1, "[\"LOW_RATE\"]");
+
+		// When, Then
+		mockMvc.perform(post("/api/recommendations").contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isOk());
 	}
 
 	@Test

@@ -1,6 +1,7 @@
 import styled from 'styled-components'
 import {
   HOUSING_PURPOSES,
+  LOAN_AMOUNT_MAX_MAN,
   MONTHS_DEFAULT,
   MONTHS_DEFAULT_HOUSING,
   MONTHS_UNKNOWN,
@@ -108,14 +109,17 @@ function StepMoney({ error }) {
         <NumberField
           label={
             <>
-              얼마나 필요한가요<FormLabelNote>10만원 ~ 10억원</FormLabelNote>
+              얼마나 필요한가요<FormLabelNote>1만원 ~ 10억원</FormLabelNote>
             </>
           }
           unit="만원"
           placeholder="0"
-          min={10}
-          max={100000}
+          min={1}
+          max={LOAN_AMOUNT_MAX_MAN}
+          isCapped
           hasComma
+          // 만원 칸이라 칸 아래 글은 '1억 2,000만원' 모양 (NumberField가 unit으로 형식을 고름)
+          showReadable
           quickValues={QUICK_AMOUNT_OPTIONS}
           value={input.need ?? ''}
           onChange={(need) => setInput({ need: need === '' ? null : need })}

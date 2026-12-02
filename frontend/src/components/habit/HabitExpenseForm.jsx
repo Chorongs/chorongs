@@ -4,8 +4,6 @@ import useUiStore from '../../store/useUiStore'
 import { Button, IconButton } from '../../styles/common'
 import { formatNumber } from '../../utils/format'
 import {
-  AMOUNT_CAP_MESSAGE,
-  formatReadableWon,
   formatSubWon,
   hasItemName,
   isSmallAmount,
@@ -395,11 +393,10 @@ function HabitExpenseForm({
               unit="원"
               hasComma
               showReadable
-              formatReadable={formatReadableWon}
               placeholder="0"
               min={MIN_AMOUNT}
               max={MAX_AMOUNT}
-              capMessage={AMOUNT_CAP_MESSAGE}
+              isCapped
               value={item.amount}
               error={getRowError(item)}
               onChange={(value) => onChangeAmount(item.id, value)}
@@ -434,11 +431,10 @@ function HabitExpenseForm({
               unit="원"
               hasComma
               showReadable
-              formatReadable={formatReadableWon}
               placeholder="금액"
               min={MIN_AMOUNT}
               max={MAX_AMOUNT}
-              capMessage={AMOUNT_CAP_MESSAGE}
+              isCapped
               value={amount}
               onChange={setAmount}
             />

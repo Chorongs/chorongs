@@ -76,7 +76,7 @@ const Row = styled.button`
     font-style: normal;
     font-weight: 700;
   }
-  /* '99억 9999만 9999원'처럼 긴 금액은 칸 안에서 두 줄로 */
+  /* '99억 9,999만 9,999원'처럼 긴 금액은 칸 안에서 두 줄로 */
   & > b {
     min-width: 0;
     padding-right: 8px;

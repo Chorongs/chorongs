@@ -9,6 +9,9 @@ const isEmptyValue = (value) => value === '' || value === null || value === unde
 const orZero = (value) => (isEmptyValue(value) ? 0 : value)
 const isInRange = (value, min, max) => isNumber(value) && value >= min && value <= max
 
+// DSR, 내 집 대출한도, 상환능력 금액칸 최대 (원): 서버가 받는 한도(9,999,999,999원) 안의 99억 9,999만원
+const AMOUNT_MAX_WON = 9999990000
+
 // ---------------------------------------------------------------------------
 // 대출 갈아타기 (CA-08)
 // ---------------------------------------------------------------------------
@@ -150,7 +153,7 @@ export function toChangeRecord(form, result) {
 // 입력 한도: 금리 0-20%, 기간 1-50년 (명세서). 금액은 원 단위로 1만원 이상, 위쪽은 서버가 받는 한도(9,999,999,999원) 안의 99억 9,999만원
 export const HOME_LIMITS = {
   amountMin: 10000,
-  amountMax: 9999990000,
+  amountMax: AMOUNT_MAX_WON,
   rateMax: 20,
   yearsMin: 1,
   yearsMax: 50,
@@ -463,7 +466,7 @@ export function toHomeRecord(form, result) {
 // ---------------------------------------------------------------------------
 
 // 입력 한도: 매달 갚을 돈은 원 단위로 1만원 이상 (위쪽은 서버가 받는 한도 9,999,999,999원 안의 99억 9,999만원), 금리 0-20%, 대출 기간 1-600개월 (직접 입력)
-export const REVERSE_LIMITS = { amountMin: 10000, amountMax: 9999990000, rateMax: 20, monthsMin: 1, monthsMax: 600 }
+export const REVERSE_LIMITS = { amountMin: 10000, amountMax: AMOUNT_MAX_WON, rateMax: 20, monthsMin: 1, monthsMax: 600 }
 
 // 기간별 표에 보일 기간 (개월): 12, 36, 60, 120, 180 (입력한 기간이 이 안에 없으면 표에 끼워 넣음)
 export const REVERSE_TERMS = [...new Set([...MONTHS_OPTIONS_DEFAULT, ...MONTHS_OPTIONS_HOUSING])].sort((a, b) => a - b)
@@ -560,7 +563,7 @@ export function toLoanCalcState(form, result) {
 // ---------------------------------------------------------------------------
 
 // 입력 한도: 금리 0-20%, 기간 1-600개월 (명세서). 금액은 원 단위로 1만원 이상, 위쪽은 서버가 받는 한도(9,999,999,999원) 안의 99억 9,999만원
-export const DSR_LIMITS = { amountMin: 10000, amountMax: 9999990000, rateMax: 20, monthsMin: 1, monthsMax: 600 }
+export const DSR_LIMITS = { amountMin: 10000, amountMax: AMOUNT_MAX_WON, rateMax: 20, monthsMin: 1, monthsMax: 600 }
 
 // 대출은 1건부터 최대 10건 (사용자 결정, API-57 loans 1-10건)
 export const DSR_MAX_LOANS = 10

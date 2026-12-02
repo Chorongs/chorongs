@@ -9,6 +9,7 @@ import { formatMoney, formatRate } from '../../utils/format'
 import {
   DSR_BASELINES,
   DSR_KINDS,
+  DSR_LIMITS,
   DSR_LOAN_DEFAULT,
   DSR_MAX_LOANS,
   getDsrErrors,
@@ -451,6 +452,8 @@ function DsrCalculator() {
             unit="원"
             value={form.annualIncome}
             onChange={(annualIncome) => handleChange({ annualIncome })}
+            max={DSR_LIMITS.amountMax}
+            isCapped
             hasComma
             showReadable
             isRequired
@@ -508,6 +511,8 @@ function DsrCalculator() {
                     unit="원"
                     value={loan.amount}
                     onChange={(amount) => handleLoanChange(loan.id, { amount })}
+                    max={DSR_LIMITS.amountMax}
+                    isCapped
                     hasComma
                     showReadable
                     isRequired

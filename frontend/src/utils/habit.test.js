@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   capInput,
   formatAmount,
-  formatReadableWon,
   getAxis,
   getBreakdown,
   getCheckTips,
@@ -462,44 +461,6 @@ describe('getBreakdown', () => {
   })
 })
 
-describe('formatReadableWon', () => {
-  it('1만원은 1만원으로 적는다', () => {
-    // Given
-    const value = 10000
-    // When
-    const result = formatReadableWon(value)
-    // Then
-    expect(result).toBe('1만원')
-  })
-
-  it('1억 미만도 만과 원으로 끊어 적는다', () => {
-    // Given
-    const value = 455000
-    // When
-    const result = formatReadableWon(value)
-    // Then
-    expect(result).toBe('45만 5000원')
-  })
-
-  it('만 자리가 천의 배수면 천만으로 줄인다', () => {
-    // Given
-    const value = 1030000000
-    // When
-    const result = formatReadableWon(value)
-    // Then
-    expect(result).toBe('10억 3천만원')
-  })
-
-  it('조, 억, 만을 띄어 적는다', () => {
-    // Given
-    const value = 9004049990000
-    // When
-    const result = formatReadableWon(value)
-    // Then
-    expect(result).toBe('9조 40억 4999만원')
-  })
-})
-
 describe('formatAmount', () => {
   it('1억 미만은 쉼표를 넣은 원으로 적는다', () => {
     // Given
@@ -516,7 +477,7 @@ describe('formatAmount', () => {
     // When
     const result = formatAmount(value)
     // Then
-    expect(result).toBe('3억 4500만원')
+    expect(result).toBe('3억 4,500만원')
   })
 
   it('만 아래 금액이 남으면 뒤에 붙인다', () => {
@@ -525,7 +486,7 @@ describe('formatAmount', () => {
     // When
     const result = formatAmount(value)
     // Then
-    expect(result).toBe('1억 5000원')
+    expect(result).toBe('1억 5,000원')
   })
 
   it('조로 딱 떨어지면 조만 적는다', () => {
@@ -543,7 +504,7 @@ describe('formatAmount', () => {
     // When
     const result = formatAmount(value)
     // Then
-    expect(result).toBe('-2억 5천만원')
+    expect(result).toBe('-2억 5,000만원')
   })
 })
 
@@ -1011,7 +972,7 @@ describe('formatSubWon', () => {
     // When
     const result = formatSubWon(value)
     // Then
-    expect(result).toBe('-71만 8000원')
+    expect(result).toBe('-71만 8,000원')
   })
 })
 

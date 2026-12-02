@@ -166,6 +166,11 @@ export const QUICK_AMOUNT_OPTIONS = [
   { value: 3000, label: '3,000만' },
 ]
 
+// 금액칸 최대 (만원 단위): 빌릴 금액은 추천 필요 금액, 대출 비교, 대출 이자 계산기(원 단위로 바꿔 씀)가 같은 10억원
+export const LOAN_AMOUNT_MAX_MAN = 100000
+export const INCOME_MAX_MAN = 99999 // 추천 연소득
+export const DEBT_MONTHLY_MAX_MAN = 99999 // 추천 현재 갚고 있는 대출 (매달)
+
 // 신용점수 구간 5개 (NICE 점수 기준, 화면 글 = CREDIT 칩 글자)
 export const CREDIT_BAND_OPTIONS = Object.entries(CREDIT_BAND_LABEL).map(([value, label]) => ({
   value,

@@ -8,6 +8,7 @@ import useUiStore from '../../store/useUiStore'
 import { Button, CalcFormStack, CalcLayout, CalcPanel, EmptyBox, FormField, FormLabel, SegmentedFull } from '../../styles/common'
 import { formatMoney } from '../../utils/format'
 import {
+  CALC_LIMITS,
   CALC_METHODS,
   createCalcForm,
   getCalcErrors,
@@ -288,6 +289,8 @@ function LoanCalculator() {
               unit="원"
               value={form.amount}
               onChange={(amount) => handleChange({ amount })}
+              max={CALC_LIMITS.amountMax}
+              isCapped
               hasComma
               showReadable
               isRequired

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import styled from 'styled-components'
 import { postQuestion } from '../../api/helpApi'
 import useUiStore from '../../store/useUiStore'
-import { Button, InlineError } from '../../styles/common'
+import { Button, CharCount, InlineError, Textarea } from '../../styles/common'
 import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 
@@ -34,25 +34,6 @@ const Guide = styled.p`
   color: var(--cocoa);
   font-size: var(--fs-sm);
   font-weight: 600;
-`
-
-const Field = styled.textarea`
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: var(--fs-base);
-  resize: vertical;
-`
-
-const Count = styled.small`
-  align-self: flex-end;
-  color: var(--muted);
-  font-family: var(--f-num);
-  font-size: var(--fs-xs);
-  font-weight: 700;
 `
 
 const Foot = styled.div`
@@ -123,17 +104,16 @@ function FaqAskBox() {
       <Box as="form" onSubmit={handleSubmit} noValidate>
         <h3>의견 남기기</h3>
         <Guide>자유롭게 내용을 남겨주세요!</Guide>
-        <Field
-          rows={3}
+        <Textarea
           maxLength={MAX_LENGTH}
           value={text}
           onChange={handleChange}
           placeholder="예) 전세대출과 월세대출의 차이를 한눈에 비교할 수 있으면 좋겠어요"
           aria-label="의견"
         />
-        <Count>
+        <CharCount>
           {text.length}/{MAX_LENGTH}
-        </Count>
+        </CharCount>
         <InlineError>{error}</InlineError>
         <InlineError>
           {PERSONAL_PATTERN.test(text) ? '주민번호나 계좌번호처럼 보이는 숫자가 있어요. 지우고 보내 주세요' : ''}
