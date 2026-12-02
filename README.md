@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="frontend/src/assets/images/linky.png" alt="캐링 캐릭터 링키" width="140">
+  <br>
+  <img src="frontend/src/assets/images/logo_main.png" alt="캐링 로고" width="120">
+</p>
+
 # 캐링 (CashLink)
 
 > 간결, 간편, 쉬운 정보! 대출, 더 이상 어렵지 않다!
@@ -44,14 +50,13 @@
 
 ```
 chorongs/
-├─ .github/                 Code Owners
-├─ db/                      테이블 생성 SQL
-│   └─ help/                도움말 원본 엑셀, CSV, 적재 SQL
+├─ .github/                 Code Owners, CI (GitHub Actions)
+├─ db/                      테이블 생성 SQL (schema.sql)
 ├─ ml/
 │   ├─ requirements.txt     파이썬 라이브러리 목록
 │   ├─ app/                 FastAPI (상품 수집, 정제, 검증 + 신용 진단 점수 API, 보기별 점수표)
 │   └─ data/
-│       ├─ csv/             원본, 학습용 CSV (GitHub에 안 올림)
+│       ├─ csv/             원본, 학습용, 도움말 CSV (GitHub에 안 올림)
 │       ├─ ipynb/           정제 검증, 모델 학습 노트북
 │       └─ model/           진단 모델 학습 결과 (점수표는 ml/app/, GitHub에 안 올림)
 ├─ backend/                 Spring Boot
@@ -95,14 +100,43 @@ backend 기능 폴더 안 모양
 
 <br>
 
+## 폴더별 안내
+
+역할, 구조, 실행, 테스트 방법은 폴더마다 README에 있다.
+
+| 폴더 | 내용 | 주소 |
+| --- | --- | --- |
+| [frontend](frontend/README.md) | React 화면 | http://localhost:5173 |
+| [backend](backend/README.md) | Spring Boot 서버 | http://localhost:8797 |
+| [ml](ml/README.md) | FastAPI 데이터 처리 | http://localhost:8000 |
+
+호출 순서: 화면 → Spring Boot → FastAPI (화면이 FastAPI를 직접 부르지 않음)
+
+<br>
+
 ## 실행 방법
 
 1. DB: Oracle 21c XE에서 `db/schema.sql` 실행
 2. backend
    - `backend/.env.example`에 적힌 이름으로 PC 환경변수를 넣음 (값은 파일에 쓰지 않음)
-   - `cd backend` → `./mvnw spring-boot:run` (http://localhost:8797)
+   - `cd backend` → `.\mvnw.cmd spring-boot:run` (http://localhost:8797)
 3. frontend
-   - `cd frontend` → `npm install` → `npm run dev`
+   - `frontend/.env.example`을 복사해 `.env` 만들기 (API 주소만)
+   - `cd frontend` → `npm install` → `npm run dev` (http://localhost:5173)
 4. ml
-   - `cd ml` → `python -m venv venv` → 가상환경 켜기 (Windows `venv\Scripts\activate`, macOS `source venv/bin/activate`)
-   - `pip install -r requirements.txt` → `fastapi dev app/main.py`
+   - `ml/.env.example`에 적힌 이름으로 PC 환경변수를 넣음
+   - `cd ml` → `python -m venv .venv` → `.venv\Scripts\activate`
+   - `pip install -r requirements.txt` → `fastapi dev app/main.py` (http://localhost:8000)
+   - 상품 첫 적재, 도움말 적재(엑셀 → CSV → DB) 방법은 [ml/README.md](ml/README.md)
+
+<br>
+
+## 테스트 방법
+
+| 폴더 | 명령 (그 폴더에서) |
+| --- | --- |
+| frontend | `npm run lint && npm test && npm run build` |
+| backend | `.\mvnw.cmd test` → `.\mvnw.cmd -Psast compile spotbugs:check` |
+| ml | 가상환경을 켜고 `pytest` |
+
+develop, main으로 PR을 올리거나 push하면 GitHub Actions가 frontend(lint, test, build)와 backend(SpotBugs) 검사를 자동으로 돌린다.
