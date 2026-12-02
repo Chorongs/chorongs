@@ -28,7 +28,7 @@ import ReportDialog from './ReportDialog'
 // CM-07 상품 상세 창: 주소가 안 바뀌는 팝업 (Layout에서 한 번만 그림). 열림은 useUiStore(sheetProductId)
 // 열리면 상품 상세(API-02)를 받고 조회 기록(API-05)을 보낸다. 조회 기록 실패는 화면에 안 보인다.
 // 열려 있는 동안 뒤 화면 스크롤을 잠근다.
-// 모양은 시안과 같게: 제목 줄 오른쪽 닫기 → 금리·한도·기간 3칸 → 구획(h4 + 표) → 버튼 줄 → 기준일, 고지
+// 모양은 시안과 같게: 제목 줄 오른쪽 닫기 → 금리, 한도, 기간 3칸 → 구획(h4 + 표) → 버튼 줄 → 기준일, 고지
 //
 // [찜하기] LikeButton (CM-06)을 버튼 줄 첫 칸에 연결함 (버튼 줄: 찜하기 / + 비교 / 이자 계산)
 // [+ 비교]: 이 상품을 비교 화면에 넣고 바로 이동 (startCompare가 true면 창 닫고 이동, false면 알림만). 맞춤 추천, 상품 찾기, 찜한 대출 화면에서만 보이고, sheetFrom이 'ranking'이면 숨김 (랭킹에서는 비교 안 함)
@@ -247,12 +247,12 @@ function getRangeText(min, max, suffix, prefix = '') {
   return null
 }
 
-// 금리 범위 글: '4.50% ~ 9.80%', 같으면 '3.60% · 고정', 없으면 '금리는 기관 문의'
+// 금리 범위 글: '4.50% ~ 9.80%', 같으면 '3.60% 고정', 없으면 '금리는 기관 문의'
 function getRateRangeText(min, max) {
   if (min == null && max == null) return '금리는 기관 문의'
   const low = formatRate(min ?? max)
   const high = formatRate(max ?? min)
-  return low === high ? `${low}% · 고정` : `${low}% ~ ${high}%`
+  return low === high ? `${low}% 고정` : `${low}% ~ ${high}%`
 }
 
 // 중도상환수수료: 0 → '없음', 숫자 → '최대 n%', 값 없음 → '기관 문의'
@@ -284,7 +284,7 @@ function buildSections(product, docLink) {
         },
         { label: '금리 (연)', content: getRateRangeText(product.rateMin, product.rateMax) },
         typeof product.termMax === 'number' && { label: '대출 기간', content: `최대 ${product.termMax}개월` },
-        repay.length > 0 && { label: '상환 방식', content: repay.join(' · ') },
+        repay.length > 0 && { label: '상환 방식', content: repay.join(', ') },
         { label: '중도상환수수료', content: getPrepayText(product.prepayFeeMax) },
       ],
     },
@@ -377,7 +377,7 @@ function ProductDetail({ product, onClose, onReport }) {
   const head = (
     <Head>
       <HeadInfo>
-        <Org>{sector ? `${product.companyName} · ${sector}` : product.companyName}</Org>
+        <Org>{sector ? `${product.companyName} / ${sector}` : product.companyName}</Org>
         <Name>
           {product.productName}
           {product.productStatus === 'CLOSED' && <Tag $variant="warn">판매 종료</Tag>}

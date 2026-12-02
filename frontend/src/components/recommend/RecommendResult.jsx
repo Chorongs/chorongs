@@ -183,7 +183,7 @@ const getBandText = (creditBand) => {
   return /^\d+ /.test(label) ? label.replace(' ', '점 ') : `${label}점`
 }
 
-// 입력 조건 태그 (RC-07 순서: 직업, 나이, 지역, 소득, 용도 금액 · 기간, 신용, 기존 대출, 연체, 중요한 것)
+// 입력 조건 태그 (RC-07 순서: 직업, 나이, 지역, 소득, 용도 금액 / 기간, 신용, 기존 대출, 연체, 중요한 것)
 const getConditionLabels = (input) => {
   if (!input) return []
   const job = JOB_OPTIONS.find((option) => option.value === input.job)
@@ -204,11 +204,11 @@ const getConditionLabels = (input) => {
     AGE_LABEL[input.ageGroup],
     input.region ? `사는 지역 ${input.region}` : '',
     `연소득 ${formatMoney(input.income ?? 0)}`,
-    `${input.purpose} ${formatMoney(input.need)} · ${period}`,
+    `${input.purpose} ${formatMoney(input.need)} / ${period}`,
     `신용 ${getBandText(input.creditBand)}`,
     debt,
     input.overdue ? '최근 연체 있음' : '',
-    `중요: ${priorities.join(' · ')}`,
+    `중요: ${priorities.join(', ')}`,
   ].filter(Boolean)
 }
 
@@ -371,7 +371,7 @@ function RecommendResult() {
         <Panel>
           {hint && <EmptyText>{hint}</EmptyText>}
           <EmptyText>
-            신용점수 기준이 없는 <b>정책·서민금융</b> 상품을 살펴보세요.{' '}
+            신용점수 기준이 없는 <b>정책/서민금융</b> 상품을 살펴보세요.{' '}
             <OrgLink href={KINFA_URL} target="_blank" rel="noopener noreferrer">
               서민금융진흥원(1397)
             </OrgLink>

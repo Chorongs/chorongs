@@ -81,7 +81,7 @@ class SearchHistoryControllerTest {
     }
 
     private static String validBody() {
-        return body("FILTER", "근로자 · 생활비", VALID_CONDITION);
+        return body("FILTER", "근로자 / 생활비", VALID_CONDITION);
     }
 
     // ---------- 비회원 (401) ----------
@@ -134,7 +134,7 @@ class SearchHistoryControllerTest {
     void getResponseHasItems() throws Exception {
         // Given
         when(searchHistoryService.getSearchHistories(MEMBER_ID)).thenReturn(List.of(
-                new SearchHistoryResponseDTO(100L, "FILTER", "근로자 · 생활비", VALID_CONDITION,
+                new SearchHistoryResponseDTO(100L, "FILTER", "근로자 / 생활비", VALID_CONDITION,
                         LocalDateTime.of(2026, 11, 20, 12, 0, 0))));
 
         // When, Then

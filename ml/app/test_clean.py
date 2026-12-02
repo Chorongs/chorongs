@@ -11,8 +11,8 @@ from app.clean import (WORDS, amount_chips, bare_term_units, biz_limit, check_pr
                        kinfa_target,
                        merge_yn, parse_age, parse_credit, parse_extra_cond, parse_fss_term,
                        parse_income, parse_irt, parse_kinfa_end, parse_kinfa_term, parse_limit,
-                       parse_prepay, rate_type_from_texts, repay_chips, to_company, to_date, to_rate,
-                       to_text)
+                       parse_prepay, rate_type_from_texts, repay_chips, replace_middle_dot, to_company,
+                       to_date, to_rate, to_text)
 
 
 def _fss_tables(credit_base=(), credit_option=(), biz_base=(), biz_option=()):
@@ -58,6 +58,51 @@ def test_to_text_하이픈은_빈_값():
     result = to_text(value)
     # Then
     assert result is None
+
+
+def test_replace_middle_dot_붙여_쓴_점은_빗금():
+    # Given
+    text = "민간사업수행기관 창업·운영자금"
+    # When
+    result = replace_middle_dot(text)
+    # Then
+    assert result == "민간사업수행기관 창업/운영자금"
+
+
+def test_replace_middle_dot_한글_자모_점도_바꾼다():
+    # Given
+    text = "소재ㆍ부품ㆍ장비"
+    # When
+    result = replace_middle_dot(text)
+    # Then
+    assert result == "소재/부품/장비"
+
+
+def test_replace_middle_dot_띄어_쓴_점은_쉼표():
+    # Given
+    text = "미소금융(창업 · 운영 · 시설)"
+    # When
+    result = replace_middle_dot(text)
+    # Then
+    assert result == "미소금융(창업, 운영, 시설)"
+
+
+def test_replace_middle_dot_한쪽만_띄어_쓴_점도_쉼표():
+    # Given
+    text = "성장가능섹터·유망산업 ·혁신기업"
+    # When
+    result = replace_middle_dot(text)
+    # Then
+    assert result == "성장가능섹터/유망산업, 혁신기업"
+
+
+def test_replace_middle_dot_줄_앞_글머리표는_하이픈():
+    # Given
+    text = "· 본점 보증지원부\n·기업/신용/변동"
+    # When
+    result = replace_middle_dot(text)
+    # Then
+    assert result == "- 본점 보증지원부\n- 기업/신용/변동"
 
 
 def test_to_rate_0은_빈_값():
@@ -1577,3 +1622,35 @@ def test_clean_products_수집한_출처만_정제한다():
     products = clean_products(tables, ["FSS"], date(2026, 11, 12), date(2026, 11, 12))
     # Then
     assert {p["source"] for p in products} == {"FSS"}
+
+
+def test_clean_products_화면_글_칸의_가운데_점을_바꾼다():
+    # Given
+    tables = {"kinfa_loan_products": [{"seq": "1", "finprdnm": "옥천군 중·저신용 소상공인 특례보증",
+                                       "ofrinstnm": "충북신용보증재단", "trgt": "사업자", "usge": "운영"}]}
+    # When
+    product = clean_products(tables, ["KINFA"], date(2026, 11, 12), date(2026, 11, 12))[0]
+    # Then
+    assert product["product_name"] == "옥천군 중/저신용 소상공인 특례보증"
+
+
+def test_clean_products_원문_raw_json의_가운데_점은_그대로():
+    # Given
+    tables = {"kinfa_loan_products": [{"seq": "1", "finprdnm": "옥천군 중·저신용 소상공인 특례보증",
+                                       "ofrinstnm": "충북신용보증재단", "trgt": "사업자", "usge": "운영"}]}
+    # When
+    product = clean_products(tables, ["KINFA"], date(2026, 11, 12), date(2026, 11, 12))[0]
+    # Then
+    assert "중·저신용" in product["raw_json"]
+
+
+def test_clean_products_가운데_점_상품명도_단어표_대상_칩을_찾는다():
+    # Given
+    name = "민간사업수행기관 창업·운영자금_생활안정자금"
+    move = next(m for m in WORDS["TARGET"]["kinfa_move_products"] if m["product_name"] == name)
+    tables = {"kinfa_loan_products": [{"seq": "1", "finprdnm": name, "ofrinstnm": "가재단",
+                                       "trgt": "개인", "usge": "생계"}]}
+    # When
+    product = clean_products(tables, ["KINFA"], date(2026, 11, 12), date(2026, 11, 12))[0]
+    # Then
+    assert [t["tag_value"] for t in product["tags"] if t["tag_type"] == "TARGET"] == move["chips"]
