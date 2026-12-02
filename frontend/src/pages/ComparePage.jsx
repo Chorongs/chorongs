@@ -455,7 +455,7 @@ function ComparePage() {
         onMonthsChange={handleMonthsChange}
         onMethodChange={handleMethodChange}
       />
-      <Desc>자금 용도와 상환 방식이 겹치는 두 상품을 항목마다 비교해요. 추천·찜한 상품은 바로 골라 넣을 수 있어요.</Desc>
+      <Desc>자금 용도와 상환 방식이 겹치는 두 상품을 항목마다 비교해요. 추천/찜한 상품은 바로 골라 넣을 수 있어요.</Desc>
       {isComparable && (
         <CalcRow>
           <CalcNote>

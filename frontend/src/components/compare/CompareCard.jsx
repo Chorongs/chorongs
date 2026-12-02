@@ -177,7 +177,7 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
 
   const info = (
     <HeadInfo>
-      <Org>{sector === '정보 없음' ? product.companyName : `${product.companyName} · ${sector}`}</Org>
+      <Org>{sector === '정보 없음' ? product.companyName : `${product.companyName} / ${sector}`}</Org>
       <Name>
         {product.productName}
         {product.productStatus === 'CLOSED' && <Tag $variant="warn">판매 종료</Tag>}
@@ -214,7 +214,7 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
           </Button>
         </Head>
         <Hint>
-          자금 용도 {getPurposes(product).join('·') || '정보 없음'} · 금리 {formatRateRange(product.rateMin, product.rateMax)}
+          자금 용도 {getPurposes(product).join(', ') || '정보 없음'} / 금리 {formatRateRange(product.rateMin, product.rateMax)}
         </Hint>
       </Wrap>
     )
@@ -258,8 +258,8 @@ function CompareCard({ slot, product, otherProduct = null, amountMan, months, me
         <Over role="alert">
           <Icon name="alert" size={16} />
           <span>
-            <b>{overLabels.join(' · ')}</b> · 입력한 {formatMoney(amountMan)} · {months}개월이 이 상품의 최대{' '}
-            {maxParts.join(' · ')}을 넘어서 월 상환액과 총이자는 계산할 수 없어요.
+            <b>{overLabels.join(', ')}</b> / 입력한 {formatMoney(amountMan)}, {months}개월이 이 상품의 최대{' '}
+            {maxParts.join(', ')}을 넘어서 월 상환액과 총이자는 계산할 수 없어요.
           </span>
         </Over>
       )}

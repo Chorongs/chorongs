@@ -567,7 +567,7 @@ describe('getSavingTips', () => {
 
   it('이름에 낱말이 들어 있으면 그 종류로 본다', () => {
     // Given
-    const item = { name: '사치·여가', amount: 25 * MAN }
+    const item = { name: '사치/여가', amount: 25 * MAN }
     // When
     const result = getSavingTips(item)
     // Then
