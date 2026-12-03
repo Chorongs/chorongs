@@ -9,14 +9,13 @@
 ---
 
 ## 역할
-- 사용자가 보는 화면 전체: 웰컴, 맞춤 추천, 상품 찾기, 비교, 랭킹, 계산기, 진단, 도움말, 로그인, MY, 관리자
-- 서버 요청은 Spring Boot(`http://localhost:8797`)로만 보낸다. FastAPI를 직접 부르지 않는다.
+- 사용자가 보는 화면 전체: 웰컴, 맞춤 추천, 상품 찾기, 비교, 랭킹, 계산기, 금융 진단(신용 셀프 진단, 소비 습관), 도움말, 로그인, MY, 관리자
+- 서버 요청은 Spring Boot로만 보낸다. FastAPI를 직접 부르지 않는다. (서버 주소는 `VITE_API_BASE_URL`)
 - 로그인은 서버의 쿠키 세션으로 한다. 토큰, 쿠키 값을 브라우저 저장소에 두지 않는다.
 
 ## 추가 라이브러리
-```bash
-npm install 라이브러리명
-```
+모두 `package.json`에 들어 있어서 `npm install` 한 번으로 설치된다.
+
 - axios : 서버 요청 (`src/api/axiosInstance.js`)
 - zustand : 여러 화면이 같이 쓰는 상태 (`src/store/`)
 - react-router-dom : 주소 이동 (`src/App.jsx`)
@@ -70,7 +69,8 @@ frontend/
     └─ pages/         주소 하나당 페이지 하나 (admin/ 관리자)
 ```
 
-## 시작하기
+## 시작하기 (내 PC)
+Node 24가 필요하다. (`node -v`로 확인)
 
 **환경 변수**
 `.env.example`을 복사해 `.env`를 만든다. API 주소만 두고 키, 비밀번호는 넣지 않는다. (프론트 `.env` 값은 누구나 볼 수 있음)
@@ -103,6 +103,17 @@ npm run build       # 배포용 빌드 (dist/)
   npm run lint && npm test && npm run build
   ```
 - develop, main으로 PR을 올리거나 push하면 GitHub Actions가 같은 세 가지를 자동으로 돌린다. (`.github/workflows/ci.yml`)
+
+## 배포 (Cloudflare Pages)
+화면은 빌드한 `dist/` 폴더를 Cloudflare Pages에 올려 배포한다.
+
+1. `.env.production`에 배포 서버의 API 주소를 `VITE_API_BASE_URL`로 넣는다. (`npm run build`가 이 파일을 읽음, GitHub에 안 올림)
+2. 배포 전 검사와 빌드를 한다.
+   ```bash
+   npm run lint && npm test && npm run build   # dist/ 생성
+   ```
+3. Cloudflare Pages 프로젝트에 `dist/` 폴더를 업로드한다.
+4. 서비스 주소에서 화면이 뜨고, 상품 목록처럼 서버 값을 쓰는 화면이 보이는지 확인한다.
 
 ## 참고
 - 패키지 매니저는 npm만 쓴다.
