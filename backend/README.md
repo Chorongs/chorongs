@@ -12,6 +12,7 @@
 - 화면(frontend)이 부르는 API 전체: 상품 검색, 상세, 비교, 랭킹, 맞춤 추천, 계산 기록, 신용 진단, 도움말, 회원, 상품 신고, 관리자
 - 회원 로그인은 카카오, 네이버 소셜 로그인 + 쿠키 세션. 관리자는 이메일로 받은 토큰으로 로그인
 - 상품 갱신(수집, 정제, 반영, 되돌리기)과 신용 진단 점수는 FastAPI(ml)에 맡긴다. 외부 호출은 `common/client/FastApiClient` 한 곳에서만 한다.
+- 매일 자동 작업(`admin/batch/`): 06:00 공시 종료일이 지난 상품 판매 종료, 04:00 신청한 지 14일 지난 관리자 승인 대기 정리
 - 호출 순서: 화면 → Spring Boot → FastAPI
 
 ## 사용 기술
@@ -60,9 +61,10 @@ backend/
 ```
 
 ## 시작하기 (내 PC)
+JDK 17이 필요하다. (`java -version`으로 확인, Maven은 `mvnw.cmd`가 받아 옴)
 
 **1. DB 준비**
-Oracle 21c XE에서 저장소 맨 위 `db/schema.sql`을 실행한다. JPA는 테이블을 만들지 않고 검사만 한다. (`ddl-auto=validate`)
+Oracle 21c XE에서 저장소 맨 위 `db/schema.sql`을 실행한다. ([db/README.md](../db/README.md) 참고) JPA는 테이블을 만들지 않고 검사만 한다. (`ddl-auto=validate`)
 
 **2. 환경 변수**
 `.env.example`에 적힌 이름으로 PC 환경변수를 넣는다. 값은 파일에 쓰지 않는다.
@@ -89,6 +91,16 @@ Oracle 21c XE에서 저장소 맨 위 `db/schema.sql`을 실행한다. JPA는 �
 **서버 종료**
 `ctrl` + `C` => 종료하시겠습니까? `Y` 입력
 
+## 테스트, 검사
+```bash
+.\mvnw.cmd test                           # 테스트 전체
+.\mvnw.cmd -Psast compile spotbugs:check  # 정적 검사 (SpotBugs + FindSecBugs)
+```
+- `BackendApplicationTests`는 서버 전체를 띄워 보므로 위 환경변수와 DB 접속이 있어야 통과한다.
+- 테스트는 대상과 같은 패키지에 `이름Test.java`로 둔다. 테스트 하나에 확인 하나, 본문은 `Given`, `When`, `Then` 주석으로 나눈다.
+- PR 올리기 전에 두 명령이 모두 통과해야 한다.
+- develop, main으로 PR을 올리거나 push하면 GitHub Actions가 SpotBugs 검사를 자동으로 돌린다. (`.github/workflows/ci.yml`, 테스트는 Oracle이 필요해 자동 검사에서 빠짐)
+
 ## 배포 (AWS EC2 + Docker)
 EC2 1대에서 Spring Boot, FastAPI, Oracle XE가 각각 Docker 컨테이너로 돈다. 화면의 서버 요청은 Cloudflare를 거쳐 이 Spring Boot 컨테이너로 온다.
 
@@ -103,16 +115,6 @@ EC2 1대에서 Spring Boot, FastAPI, Oracle XE가 각각 Docker 컨테이너로 
    - `FASTAPI_BASE_URL`: EC2 안 FastAPI 컨테이너
    - `FRONT_URL`: 배포된 화면 주소 (CORS 허용, 소셜 로그인 뒤 돌아갈 곳, 관리자 메일의 로그인 링크)
 5. 카카오, 네이버 개발자 콘솔에는 배포 서버의 로그인 redirect 주소(`/login/oauth2/code/kakao`, `/naver`)를 등록해 둔다.
-
-## 테스트, 검사
-```bash
-.\mvnw.cmd test                           # 테스트 전체
-.\mvnw.cmd -Psast compile spotbugs:check  # 정적 검사 (SpotBugs + FindSecBugs)
-```
-- `BackendApplicationTests`는 서버 전체를 띄워 보므로 위 환경변수와 DB 접속이 있어야 통과한다.
-- 테스트는 대상과 같은 패키지에 `이름Test.java`로 둔다. 테스트 하나에 확인 하나, 본문은 `Given`, `When`, `Then` 주석으로 나눈다.
-- PR 올리기 전에 두 명령이 모두 통과해야 한다.
-- develop, main으로 PR을 올리거나 push하면 GitHub Actions가 SpotBugs 검사를 자동으로 돌린다. (`.github/workflows/ci.yml`, 테스트는 Oracle이 필요해 자동 검사에서 빠짐)
 
 ## 참고
 - 응답은 공통 모양 `ApiResponse`, 오류는 `ErrorCode` + `BusinessException` → `GlobalExceptionHandler`로 보낸다.
