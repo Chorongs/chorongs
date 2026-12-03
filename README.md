@@ -155,3 +155,91 @@ flowchart LR
 | ml | 가상환경을 켜고 `pytest` |
 
 develop, main으로 PR을 올리거나 push하면 GitHub Actions가 frontend(lint, test, build)와 backend(SpotBugs) 검사를 자동으로 돌린다.
+
+<br>
+
+## 👀 팀원별 역할 분담
+
+<table>
+  <tr align="center">
+    <td><b>팀원</b></td>
+    <td width="560"><b>맡은 기능</b></td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="frontend/src/assets/images/team_jangjaeyeong.png" alt="장재영 캐리커처" width="150"><br>
+      <a href="https://github.com/jangjaeyeong"><i>장재영</i></a><br>
+      Backend
+    </td>
+    <td>
+      <ul>
+        <li>회원: 카카오, 네이버 소셜 로그인, 가입, 로그아웃, 회원 정보 수정, 탈퇴</li>
+        <li>MY 기록: 찜, 최근 본 대출, 최근 검색, 비교 내역, MY 요약</li>
+        <li>도움말: 자주 묻는 질문, 용어 사전, 금융 TIP, 의견 남기기, 도움말 평가, 용어 추가 요청</li>
+        <li>대출 랭킹: 상품 조회 기록, 기준별 랭킹, 랭킹 필터</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="frontend/src/assets/images/team_jung-yoonb.png" alt="배정윤 캐리커처" width="150"><br>
+      <a href="https://github.com/Jung-YoonB"><i>배정윤</i></a><br>
+      Backend · Frontend · Data
+    </td>
+    <td>
+      <ul>
+        <li>기본 세팅: 저장소, 서버 공통 응답, 오류 처리, 로그인 확인, 프론트 기본 세팅</li>
+        <li>맞춤 추천 (서버): 추천 계산, 추천 근거, 내 조건 판정, 결과 저장</li>
+        <li>관리자 (서버, 화면): 가입, 토큰 로그인, 상품 갱신, 확인 후 반영, 반영 이력과 되돌리기, 자동 판매 종료 확인, 계정 관리, 활동 기록</li>
+        <li>상품 신고 (서버, 화면): 신고, 신고 상품 처리, 숨기기와 다시 보이기</li>
+        <li>회원 화면: 로그인, 가입, MY, 찜 버튼</li>
+        <li>데이터 처리 (FastAPI): 공공 API 수집, 상품 정제, 신용 진단 점수 API, 도움말 적재</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="frontend/src/assets/images/team_philip107-jo.png" alt="조빌립 캐리커처" width="150"><br>
+      <a href="https://github.com/philip107-jo"><i>조빌립</i></a><br>
+      Backend · Frontend
+    </td>
+    <td>
+      <ul>
+        <li>상품 찾기 (서버, 화면): 상세 검색, 간편 검색, 필터 칩</li>
+        <li>대출 비교 (서버, 화면): 비교용 상품 조회, 비교 카드, 비교표, 판정 요약</li>
+        <li>공통 화면: 레이아웃(상단바, 메뉴, 푸터, 모바일 탭바), 공통 부품, 상품 상세 창</li>
+        <li>소비 습관 추천: 지출 입력, 항목별 절약 포인트, 결과 그림과 PDF 저장</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="frontend/src/assets/images/team_cogmlek12-afk.png" alt="김채희 캐리커처" width="150"><br>
+      <a href="https://github.com/cogmlek12-afk"><i>김채희</i></a><br>
+      Frontend
+    </td>
+    <td>
+      <ul>
+        <li>웰컴 화면: 소개, 도구 바로가기, 도움말 바로가기</li>
+        <li>맞춤 추천: 추천 창, 단계별 입력, 추천 결과 카드, 추천 이유, 내 조건 안내</li>
+        <li>도움말: 상시 도우미, 자주 묻는 질문, 용어 사전, 필요 서류 체크리스트, 불법 금융 대응</li>
+        <li>대출 랭킹 화면</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="frontend/src/assets/images/team_js5927kim.png" alt="김진석 캐리커처" width="150"><br>
+      <a href="https://github.com/js5927kim"><i>김진석</i></a><br>
+      Backend · Frontend
+    </td>
+    <td>
+      <ul>
+        <li>대출 이자 계산기 (서버, 화면): 상환 방식별 계산, 회차별 납입 표, 그래프, 계산 기록</li>
+        <li>기타 계산기 (서버, 화면): 갈아타기, DSR, 상환능력 기반 대출, 집 살 때 대출한도</li>
+        <li>신용 셀프 진단 (서버, 화면): 진단 문항, 점수 게이지, 결과 카드, 진단 결과 저장</li>
+        <li>상품 상세 (서버)</li>
+      </ul>
+    </td>
+  </tr>
+</table>
