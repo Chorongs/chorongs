@@ -11,6 +11,7 @@
 ## 역할
 - 상품 데이터: 서민금융진흥원, 금융감독원 오픈 API 원본 수집 → 정제 → 바뀐 상품 비교 → 반영, 되돌리기
 - 신용 셀프 진단 점수: 문항 답을 받아 보기별 점수표로 점수 계산
+- 진단 모델 학습: `data/ipynb/` 노트북으로 학습, 평가해 보기별 점수표(`app/artifacts/credit_score_table.json`)를 만듦
 - 도움말 적재: 도움말 CSV를 검사해 DB(`help_content`)에 넣음
 - 화면이 직접 부르지 않는다. Spring Boot(backend)만 토큰을 붙여 부른다. (화면 → Spring Boot → FastAPI)
 
@@ -61,9 +62,9 @@ ml/
 | POST | `/catalog/rollback` | 고른 이력 시점으로 되돌리기 → 새 버전 |
 | POST | `/credit/score` | 진단 문항 답 → 점수 |
 
-서버를 켠 뒤 `http://localhost:8000/docs`에서 주소와 요청 칸을 볼 수 있다.
+내 PC에서 서버를 켠 뒤 `http://localhost:8000/docs`에서 주소와 요청 칸을 볼 수 있다.
 
-## 시작하기
+## 시작하기 (내 PC)
 
 **1. 가상환경 만들기, 라이브러리 설치** (ml 폴더에서, 최초 1회)
 ```bash
@@ -93,6 +94,14 @@ fastapi dev app/main.py   # http://localhost:8000
 **서버 종료**
 `ctrl` + `C`
 
+## 테스트
+```bash
+pytest   # ml 폴더에서, 가상환경을 켠 상태로
+```
+- `ModuleNotFoundError`가 나면 `python -m pytest`로 실행한다.
+- 테스트 파일은 대상과 같은 `app/` 폴더에 `test_이름.py`로 둔다. 테스트 하나에 확인 하나, 본문은 `Given`, `When`, `Then` 주석으로 나눈다.
+- PR 올리기 전에 `pytest`가 통과해야 한다.
+
 ## 상품 첫 적재 (빈 DB, 한 번만)
 ml 폴더에서 가상환경을 켜고 실행한다. `--check`는 DB를 바꾸지 않고 넣을 건수만 보여 준다.
 ```bash
@@ -120,13 +129,17 @@ python -m app.load                # 상품 첫 적재 (상품 표가 비어 있�
 - 같은 종류와 번호(`HELP_NO`)의 행을 찾아 덮어쓰고, 엑셀에 없는 번호는 지운다. 그래서 번호는 바꾸거나 다시 쓰지 않는다. (새 행은 그 시트의 가장 큰 번호 + 1)
 - DB를 직접 고치지 않는다. 다음 적재 때 엑셀 내용으로 덮어써진다.
 
-## 테스트
-```bash
-pytest   # ml 폴더에서, 가상환경을 켠 상태로
-```
-- `ModuleNotFoundError`가 나면 `python -m pytest`로 실행한다.
-- 테스트 파일은 대상과 같은 `app/` 폴더에 `test_이름.py`로 둔다. 테스트 하나에 확인 하나, 본문은 `Given`, `When`, `Then` 주석으로 나눈다.
-- PR 올리기 전에 `pytest`가 통과해야 한다.
+## 배포 (AWS EC2 + Docker)
+Spring Boot, Oracle XE와 같은 EC2에서 Docker 컨테이너로 돈다. Spring Boot만 FastAPI를 부른다.
+
+1. PC에서 `pytest`가 통과하는지 확인한다.
+2. ml 소스(`app/`, `requirements.txt`)를 scp로 EC2에 보낸다. (`app/artifacts/`의 점수표, 단어표 포함)
+   - 컨테이너 안에 `data/csv/` 폴더가 있어야 한다. 상품 갱신 때 외부 API 원본을 여기에 저장하는데, 코드가 폴더를 만들지 않는다.
+3. EC2에서 `docker build`로 이미지를 만들고 컨테이너를 실행한다. (이미지 저장소는 쓰지 않음)
+4. 환경변수는 컨테이너에 넣는다. 이름은 위 "환경 변수" 표와 같다.
+   - `FASTAPI_TOKEN`: Spring Boot 컨테이너와 같은 값
+   - `DB_URL`: EC2 안 Oracle XE 컨테이너
+5. Spring Boot 컨테이너의 `FASTAPI_BASE_URL`이 이 컨테이너를 가리키는지 확인한다.
 
 ## 참고
 - 요청 본문은 pydantic 스키마로 검사하고, 어긋나면 422로 응답한다.
