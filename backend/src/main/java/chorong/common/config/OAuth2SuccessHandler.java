@@ -2,7 +2,7 @@ package chorong.common.config;
 
 import chorong.common.util.AdminUtil;
 import chorong.member.dto.SocialUserDTO;
-import chorong.member.dto.oautn2.PrincipalDetails;
+import chorong.member.dto.oauth2.PrincipalDetails;
 import chorong.member.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
-
 import java.io.IOException;
 
 /*
