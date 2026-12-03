@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import HelpShortcuts from '../components/recommend/HelpShortcuts'
 import HeroSection from '../components/recommend/HeroSection'
 import IllegalSteps from '../components/recommend/IllegalSteps'
+import PortfolioNotice from '../components/recommend/PortfolioNotice'
 import ToolShortcuts from '../components/recommend/ToolShortcuts'
 
 const Page = styled.main`
@@ -62,6 +63,7 @@ function Reveal({ children }) {
     - 소개 아래 구역은 스크롤하면 하나씩 떠오름 (0.7s)
     - 서버 호출 없음 (글은 모두 고정). 추천 입력은 추천 창(RC-14), 결과는 /recommend(RC-15)
     - 상시 도우미를 처음에 접어 두는 것은 Layout(LY-09) 쪽
+    - 들어오면 포트폴리오 프로젝트 안내 창(PortfolioNotice)을 띄움 (같은 탭에서 이미 닫았거나, 하루 동안 보지 않기를 체크하고 닫은 지 24시간이 안 됐으면 안 띄움)
 */
 function HomePage() {
   return (
@@ -76,6 +78,7 @@ function HomePage() {
       <Reveal>
         <IllegalSteps />
       </Reveal>
+      <PortfolioNotice />
     </Page>
   )
 }
