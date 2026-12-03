@@ -1,4 +1,4 @@
-package chorong.member.dto.oautn2;
+package chorong.member.dto.oauth2;
 
 import chorong.member.dto.SocialUserDTO;
 import org.springframework.security.core.GrantedAuthority;
