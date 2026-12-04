@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildSavePayload, formatMatchRate, getCalcState, getSaveKey, toManWon } from './recommend'
+import {
+  buildSavePayload,
+  formatMatchRate,
+  getCalcState,
+  getMemberAgeGroup,
+  getSaveKey,
+  toManWon,
+} from './recommend'
 
 // 테스트용 추천 항목: 한도 1,000만원, 최대 60개월, 예상 금리 2.0~3.0
 const makeItem = (productChanges = {}, itemChanges = {}) => ({
@@ -247,5 +254,55 @@ describe('getSaveKey', () => {
     const otherOrder = getSaveKey(buildSavePayload(lastInput, [...items].reverse()))
     // Then
     expect(otherOrder).not.toBe(base)
+  })
+})
+
+describe('getMemberAgeGroup', () => {
+  // 기준일 2026-12-04
+  const today = new Date(2026, 11, 4)
+
+  it('생일이 지나 만 34세면 YOUTH를 돌려준다', () => {
+    // Given
+    const user = { birthYear: '1992', birthDay: '12-04' }
+    // When
+    const result = getMemberAgeGroup(user, today)
+    // Then
+    expect(result).toBe('YOUTH')
+  })
+
+  it('생일이 지나 만 35세면 ADULT를 돌려준다', () => {
+    // Given
+    const user = { birthYear: '1991', birthDay: '12-04' }
+    // When
+    const result = getMemberAgeGroup(user, today)
+    // Then
+    expect(result).toBe('ADULT')
+  })
+
+  it('올해 생일 전이면 1살 빼서 만 34세 YOUTH를 돌려준다', () => {
+    // Given
+    const user = { birthYear: '1991', birthDay: '12-05' }
+    // When
+    const result = getMemberAgeGroup(user, today)
+    // Then
+    expect(result).toBe('YOUTH')
+  })
+
+  it('생년월일이 없는 회원이면 null을 돌려준다', () => {
+    // Given
+    const user = { memberNickname: '캐링', birthYear: null, birthDay: null }
+    // When
+    const result = getMemberAgeGroup(user, today)
+    // Then
+    expect(result).toBeNull()
+  })
+
+  it('비회원(user 없음)이면 null을 돌려준다', () => {
+    // Given
+    const user = null
+    // When
+    const result = getMemberAgeGroup(user, today)
+    // Then
+    expect(result).toBeNull()
   })
 })

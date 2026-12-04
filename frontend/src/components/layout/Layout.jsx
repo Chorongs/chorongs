@@ -121,10 +121,15 @@ const LeaveNote = styled.p`
   word-break: keep-all;
 `
 
-// 화면을 옮겨도 비교 화면 상품을 남기는 경우: 비교 화면으로 감 / 고르러 나간 중 상품 찾기(상세 검색, 간편 검색) 안
-// (맞춤 추천, 찜한 대출, 계산기 등은 모두 벗어나는 것)
+// 비교할 상품을 고르는 중이 이어지는 화면: 상세 검색 (간편 검색은 벗어나는 것)
+function isPickPage(path) {
+  return getComparePage(path) === 'search' && !path.startsWith('/search/simple')
+}
+
+// 화면을 옮겨도 비교 화면 상품을 남기는 경우: 비교 화면으로 감 / 고르러 나간 중 상세 검색 안
+// (간편 검색, 맞춤 추천, 찜한 대출, 계산기 등은 모두 벗어나는 것)
 function keepsCompare(to, isPicking) {
-  return to === '/compare' || (isPicking && getComparePage(to) === 'search')
+  return to === '/compare' || (isPicking && isPickPage(to))
 }
 
 // 담은 상품이 사라지는 곳으로 가려 하면 먼저 확인
@@ -132,7 +137,12 @@ function needsLeaveConfirm(from, to) {
   return isComparing(from) && !keepsCompare(to, useCompareStore.getState().pickSlot !== null)
 }
 
+// [예] 뒤 다시 누르는 버튼 (data-leave-later): 그 클릭 한 번은 확인 창을 띄우지 않음
+let confirmedLeaveTarget = null
+
 // 대출 비교 벗어나기 확인 창: [아니오], X, Esc, 바깥 클릭 → 그대로 / [예] → 담은 상품을 비우고 하려던 동작(이동, 추천 창, 로그아웃)을 이어서 함
+// data-leave-later 버튼(헤더 찜 하트의 로그인 안내 창)은 [예]여도 바로 비우지 않고 동작만 이어서 함
+//   (창에서 [취소]하면 상품이 그대로 남고, 로그인하러 떠났다가 다른 화면에 도착하면 아래 Layout이 비움)
 // 비교 화면에서 두 상품이 다 담겼고 아직 저장 전이면 [결과 저장] 안내도 함께 보여 줌 (고르러 나온 화면에는 그 버튼이 없음)
 function CompareLeaveDialog() {
   const navigate = useNavigate()
@@ -154,12 +164,17 @@ function CompareLeaveDialog() {
 
   const handleLeave = () => {
     const { compareLeaveElement } = useUiStore.getState()
-    useCompareStore.getState().setPickSlot(null)
-    useCompareStore.getState().setPair(null, null)
+    const isLeaveLater = compareLeaveElement?.dataset?.leaveLater !== undefined
+    if (!isLeaveLater) {
+      useCompareStore.getState().setPickSlot(null)
+      useCompareStore.getState().setPair(null, null)
+    }
     closeCompareLeave()
     // 눌렀던 것이 아직 있으면 다시 눌러 원래 동작을 그대로 하고, 없으면(뒤로 가기, 닫힌 메뉴) 주소로 이동
-    if (compareLeaveElement?.isConnected) compareLeaveElement.click()
-    else navigate(leaveTo, { state: leaveState })
+    if (compareLeaveElement?.isConnected) {
+      if (isLeaveLater) confirmedLeaveTarget = compareLeaveElement
+      compareLeaveElement.click()
+    } else navigate(leaveTo, { state: leaveState })
   }
 
   return (
@@ -208,6 +223,10 @@ function Layout() {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const target = event.target.closest?.('a[href], [data-leave-to]')
       if (!target || target.target === '_blank') return
+      if (target === confirmedLeaveTarget) {
+        confirmedLeaveTarget = null
+        return
+      }
       const isLink = target.matches('a[href]')
       if (isLink && target.origin !== window.location.origin) return
       const to = isLink ? `${target.pathname}${target.search}` : target.dataset.leaveTo
@@ -235,7 +254,7 @@ function Layout() {
   }, [pathname])
 
   // 비교 화면의 한 칸을 고르는 중(pickSlot)은 버튼([비교 상품 고르기], [다른 상품으로 비교])을 눌렀을 때만 켜지고,
-  // 상품 찾기(상세 검색, 간편 검색) 안에서만 이어짐. 그 밖 화면으로 가면 끝
+  // 상세 검색 안에서만 이어짐. 그 밖 화면(간편 검색 포함)으로 가면 끝
   // 비교 화면 상품은 벗어나면 사라짐 (남기는 경우는 keepsCompare). 남기고 싶으면 [결과 저장]
   // 주소창으로 다른 화면을 새로 연 것도 벗어난 것. 새로고침(/compare)과 소셜 로그인에서 돌아오는 길(/oauth, /login)은 남김
   const prevPathRef = useRef(null)
@@ -251,7 +270,7 @@ function Layout() {
       return
     }
     const { pickSlot, setPickSlot, setPair } = useCompareStore.getState()
-    if (getComparePage(pathname) !== 'search') setPickSlot(null)
+    if (!isPickPage(pathname)) setPickSlot(null)
     const isLoginReturn = from === null && (pathname.startsWith('/oauth') || pathname.startsWith('/login'))
     if (from !== pathname && !isLoginReturn && !keepsCompare(pathname, pickSlot !== null)) setPair(null, null)
   }, [pathname, navigate, openCompareLeave])

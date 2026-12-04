@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { postRecommend } from '../api/recommendApi'
 import { MONTHS_DEFAULT } from '../constants/options'
+import { getMemberAgeGroup } from '../utils/recommend'
+import useAuthStore from './useAuthStore'
 
 /*
     ST-03 추천 입력값, 결과
@@ -56,7 +58,10 @@ export const useRecommendStore = create(
       },
 
       // API-06 호출. 실패하면 에러를 그대로 던짐 (로딩, 실패 화면은 부른 쪽에서 처리: E3, E5)
+      // 생년월일이 있는 회원은 나이를 생년월일 나이로 맞춘 뒤 보냄 (RC-04. 1단계를 거치지 않는 다시 추천 CR-03, MY-09도 같게)
       run: async () => {
+        const memberAgeGroup = getMemberAgeGroup(useAuthStore.getState().user)
+        if (memberAgeGroup) get().setInput({ ageGroup: memberAgeGroup })
         const { input } = get()
         const result = await postRecommend(input)
         set({ result, lastInput: input })
