@@ -121,10 +121,15 @@ const LeaveNote = styled.p`
   word-break: keep-all;
 `
 
-// 화면을 옮겨도 비교 화면 상품을 남기는 경우: 비교 화면으로 감 / 고르러 나간 중 상품 찾기(상세 검색, 간편 검색) 안
-// (맞춤 추천, 찜한 대출, 계산기 등은 모두 벗어나는 것)
+// 비교할 상품을 고르는 중이 이어지는 화면: 상세 검색 (간편 검색은 벗어나는 것)
+function isPickPage(path) {
+  return getComparePage(path) === 'search' && !path.startsWith('/search/simple')
+}
+
+// 화면을 옮겨도 비교 화면 상품을 남기는 경우: 비교 화면으로 감 / 고르러 나간 중 상세 검색 안
+// (간편 검색, 맞춤 추천, 찜한 대출, 계산기 등은 모두 벗어나는 것)
 function keepsCompare(to, isPicking) {
-  return to === '/compare' || (isPicking && getComparePage(to) === 'search')
+  return to === '/compare' || (isPicking && isPickPage(to))
 }
 
 // 담은 상품이 사라지는 곳으로 가려 하면 먼저 확인
@@ -249,7 +254,7 @@ function Layout() {
   }, [pathname])
 
   // 비교 화면의 한 칸을 고르는 중(pickSlot)은 버튼([비교 상품 고르기], [다른 상품으로 비교])을 눌렀을 때만 켜지고,
-  // 상품 찾기(상세 검색, 간편 검색) 안에서만 이어짐. 그 밖 화면으로 가면 끝
+  // 상세 검색 안에서만 이어짐. 그 밖 화면(간편 검색 포함)으로 가면 끝
   // 비교 화면 상품은 벗어나면 사라짐 (남기는 경우는 keepsCompare). 남기고 싶으면 [결과 저장]
   // 주소창으로 다른 화면을 새로 연 것도 벗어난 것. 새로고침(/compare)과 소셜 로그인에서 돌아오는 길(/oauth, /login)은 남김
   const prevPathRef = useRef(null)
@@ -265,7 +270,7 @@ function Layout() {
       return
     }
     const { pickSlot, setPickSlot, setPair } = useCompareStore.getState()
-    if (getComparePage(pathname) !== 'search') setPickSlot(null)
+    if (!isPickPage(pathname)) setPickSlot(null)
     const isLoginReturn = from === null && (pathname.startsWith('/oauth') || pathname.startsWith('/login'))
     if (from !== pathname && !isLoginReturn && !keepsCompare(pathname, pickSlot !== null)) setPair(null, null)
   }, [pathname, navigate, openCompareLeave])
