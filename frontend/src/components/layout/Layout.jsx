@@ -137,7 +137,12 @@ function needsLeaveConfirm(from, to) {
   return isComparing(from) && !keepsCompare(to, useCompareStore.getState().pickSlot !== null)
 }
 
+// [예] 뒤 다시 누르는 버튼 (data-leave-later): 그 클릭 한 번은 확인 창을 띄우지 않음
+let confirmedLeaveTarget = null
+
 // 대출 비교 벗어나기 확인 창: [아니오], X, Esc, 바깥 클릭 → 그대로 / [예] → 담은 상품을 비우고 하려던 동작(이동, 추천 창, 로그아웃)을 이어서 함
+// data-leave-later 버튼(헤더 찜 하트의 로그인 안내 창)은 [예]여도 바로 비우지 않고 동작만 이어서 함
+//   (창에서 [취소]하면 상품이 그대로 남고, 로그인하러 떠났다가 다른 화면에 도착하면 아래 Layout이 비움)
 // 비교 화면에서 두 상품이 다 담겼고 아직 저장 전이면 [결과 저장] 안내도 함께 보여 줌 (고르러 나온 화면에는 그 버튼이 없음)
 function CompareLeaveDialog() {
   const navigate = useNavigate()
@@ -159,12 +164,17 @@ function CompareLeaveDialog() {
 
   const handleLeave = () => {
     const { compareLeaveElement } = useUiStore.getState()
-    useCompareStore.getState().setPickSlot(null)
-    useCompareStore.getState().setPair(null, null)
+    const isLeaveLater = compareLeaveElement?.dataset?.leaveLater !== undefined
+    if (!isLeaveLater) {
+      useCompareStore.getState().setPickSlot(null)
+      useCompareStore.getState().setPair(null, null)
+    }
     closeCompareLeave()
     // 눌렀던 것이 아직 있으면 다시 눌러 원래 동작을 그대로 하고, 없으면(뒤로 가기, 닫힌 메뉴) 주소로 이동
-    if (compareLeaveElement?.isConnected) compareLeaveElement.click()
-    else navigate(leaveTo, { state: leaveState })
+    if (compareLeaveElement?.isConnected) {
+      if (isLeaveLater) confirmedLeaveTarget = compareLeaveElement
+      compareLeaveElement.click()
+    } else navigate(leaveTo, { state: leaveState })
   }
 
   return (
@@ -213,6 +223,10 @@ function Layout() {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const target = event.target.closest?.('a[href], [data-leave-to]')
       if (!target || target.target === '_blank') return
+      if (target === confirmedLeaveTarget) {
+        confirmedLeaveTarget = null
+        return
+      }
       const isLink = target.matches('a[href]')
       if (isLink && target.origin !== window.location.origin) return
       const to = isLink ? `${target.pathname}${target.search}` : target.dataset.leaveTo

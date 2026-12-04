@@ -17,7 +17,8 @@ const NOTICE_INSTEAD_OF_DIALOG = {
 }
 
 // 관리자로 로그인 중이면 로그인 안내 창을 띄우지 않고 알림만 (SCR-16 비고: 회원 로그인 막음)
-function requireLogin(action, text) {
+// returnPath: 로그인 뒤 갈 주소 (생략하면 지금 보던 주소로 돌아옴)
+function requireLogin(action, text, returnPath = null) {
   if (useAuthStore.getState().status === 'member') {
     action()
     return
@@ -31,7 +32,7 @@ function requireLogin(action, text) {
     useUiStore.getState().showToast(notice)
     return
   }
-  useUiStore.getState().openLoginDialog(text)
+  useUiStore.getState().openLoginDialog(text, returnPath)
 }
 
 export default requireLogin

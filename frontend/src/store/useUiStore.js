@@ -40,9 +40,12 @@ const useUiStore = create(
       closeRecommend: () => set({ recommendOpen: false, recommendSkipGate: false }),
 
       // 로그인 안내 창 (CM-17): 상황 글과 함께 엶 (requireLogin, 401). 닫을 때는 쓰는 쪽에서 setState({ loginDialogOpen: false })
+      // returnPath: 로그인 뒤 갈 주소 (null이면 지금 보던 주소로 돌아옴)
       loginDialogOpen: false,
       loginDialogText: '',
-      openLoginDialog: (text) => set({ loginDialogOpen: true, loginDialogText: text }),
+      loginDialogReturnPath: null,
+      openLoginDialog: (text, returnPath = null) =>
+        set({ loginDialogOpen: true, loginDialogText: text, loginDialogReturnPath: returnPath }),
 
       // 로그아웃 창 (LY-08 계정 메뉴, MY-02 한눈에 보기가 같이 씀): 열면 '로그아웃할까요?' 확인부터. Layout이 한 번만 그림 (UI-15)
       logoutOpen: false,
