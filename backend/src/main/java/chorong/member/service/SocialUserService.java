@@ -1,7 +1,7 @@
 package chorong.member.service;
 
 import chorong.member.dto.SocialUserDTO;
-import chorong.member.dto.oautn2.PrincipalDetails;
+import chorong.member.dto.oauth2.PrincipalDetails;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;

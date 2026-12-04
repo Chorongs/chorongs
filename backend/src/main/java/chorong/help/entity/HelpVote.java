@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 public class HelpVote {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long vote_id;
+    private Long voteId;
     @NotNull
     private Long memberId;
     @NotNull
