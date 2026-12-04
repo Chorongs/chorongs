@@ -60,7 +60,14 @@ function LikeLink() {
   }
 
   return (
-    <ButtonBox aria-label="찜한 대출" onClick={() => requireLogin(() => {}, LIKE_LOGIN_TEXT, LIKED_PATH)}>
+    // data-leave-to: 대출 비교 중이면 로그인 안내 창보다 벗어나기 확인 창을 먼저 (Layout, 로그인 뒤 LIKED_PATH로 가므로)
+    // data-leave-later: [예]여도 담은 상품을 바로 비우지 않음 (안내 창에서 [취소]하면 그대로 남김)
+    <ButtonBox
+      aria-label="찜한 대출"
+      data-leave-to={LIKED_PATH}
+      data-leave-later
+      onClick={() => requireLogin(() => {}, LIKE_LOGIN_TEXT, LIKED_PATH)}
+    >
       <Icon name="heart" />
     </ButtonBox>
   )
