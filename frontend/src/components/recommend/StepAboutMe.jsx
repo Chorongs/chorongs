@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import styled from 'styled-components'
 import {
   AGE_GROUP_OPTIONS,
@@ -6,6 +7,7 @@ import {
   JOB_OPTIONS,
   REGION_OPTIONS,
 } from '../../constants/options'
+import useAuthStore from '../../store/useAuthStore'
 import { useRecommendStore } from '../../store/useRecommendStore'
 import {
   ChipGrid,
@@ -16,6 +18,7 @@ import {
   InlineError,
   SegmentedFull,
 } from '../../styles/common'
+import { getMemberAgeGroup } from '../../utils/recommend'
 import ChipGroup from '../ui/ChipGroup'
 import Icon from '../ui/Icon'
 import NumberField from '../ui/NumberField'
@@ -69,10 +72,23 @@ const Note = styled.p`
     - props: error ({ field, message } 또는 null, 부른 쪽에서 [다음] 검사에 걸린 칸)
     - 각 칸의 data-field는 걸렸을 때 그 칸에 커서를 옮기는 데 쓰임 (RecommendStepper)
     - 나이, 지역은 상품 조건 확인에만 쓰고 서버, DB에 저장하지 않음 (탭 안 sessionStorage에만: ST-03)
+    - 생년월일이 있는 회원: 나이는 생년월일 나이로 골라 두고 다른 버튼은 잠금 + 안내 (서버도 생년월일 나이를 먼저 씀)
+      비회원, 생년월일이 없는 회원은 두 버튼 모두 고를 수 있음
 */
 function StepAboutMe({ error }) {
   const input = useRecommendStore((state) => state.input)
   const setInput = useRecommendStore((state) => state.setInput)
+  const user = useAuthStore((state) => state.user)
+  // 생년월일 나이 ('YOUTH', 'ADULT'), 생년월일이 없으면 null
+  const memberAgeGroup = getMemberAgeGroup(user)
+
+  useEffect(() => {
+    if (memberAgeGroup && input.ageGroup !== memberAgeGroup) setInput({ ageGroup: memberAgeGroup })
+  }, [memberAgeGroup, input.ageGroup, setInput])
+
+  const ageOptions = memberAgeGroup
+    ? AGE_GROUP_OPTIONS.map((option) => ({ ...option, disabled: option.value !== memberAgeGroup }))
+    : AGE_GROUP_OPTIONS
 
   const errorOf = (field) => (error?.field === field ? error.message : '')
 
@@ -105,18 +121,17 @@ function StepAboutMe({ error }) {
       </FormField>
 
       <FormField data-field="ageGroup">
-        <FormLabel>
-          나이<FormLabelNote>청년 상품 확인에만 써요</FormLabelNote>
-        </FormLabel>
+        <FormLabel>나이</FormLabel>
         <SegmentedFull>
           <Segmented
             label="나이"
             isOnPanel
-            options={AGE_GROUP_OPTIONS}
+            options={ageOptions}
             value={input.ageGroup}
             onChange={(ageGroup) => setInput({ ageGroup })}
           />
         </SegmentedFull>
+        {memberAgeGroup && <Hint>회원정보에 등록된 나이로만 추천 결과를 받아 볼 수 있어요</Hint>}
         <InlineError>{errorOf('ageGroup')}</InlineError>
       </FormField>
 
@@ -124,7 +139,10 @@ function StepAboutMe({ error }) {
         <SelectField
           label={
             <>
-              사는 지역<FormLabelNote>지역 상품 확인에만 써요</FormLabelNote>
+              사는 지역
+              <FormLabelNote>
+                {input.region ? '지역 상품 확인에만 써요' : '지역 미선택 시 전체 지역으로 자동 설정됩니다.'}
+              </FormLabelNote>
             </>
           }
           options={REGION_SELECT_OPTIONS}

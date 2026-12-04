@@ -18,6 +18,7 @@ import Modal from '../ui/Modal'
 // CM-17 로그인 안내 창: 회원 전용 기능 안내 (Layout에서 한 번만 그림, 다른 팝업 위 z-index 91)
 // requireLogin(CM-22), 401(E4)이 상황 글과 함께 엶 (useUiStore.openLoginDialog)
 // [카카오 로그인], [네이버 로그인] → 지금 주소를 돌아올 주소로 기억하고 바로 소셜 로그인 (API-18, /login 거치지 않음)
+//   여는 쪽이 로그인 뒤 갈 주소를 정했으면(loginDialogReturnPath, 예: 헤더 하트 → /my/liked) 그 주소를 기억
 // [취소] → 창만 닫기 / 열리면 [카카오 로그인]에 커서 (위쪽 닫기 버튼을 안 그려서 첫 버튼이 카카오)
 // 소셜 버튼은 로그인 화면과 같은 SocialLoginButtons
 const Title = styled.h2`
@@ -42,6 +43,7 @@ const Actions = styled.div`
 function LoginRequiredDialog() {
   const loginDialogOpen = useUiStore((state) => state.loginDialogOpen)
   const loginDialogText = useUiStore((state) => state.loginDialogText)
+  const loginDialogReturnPath = useUiStore((state) => state.loginDialogReturnPath)
   const showToast = useUiStore((state) => state.showToast)
   const { pathname, search } = useLocation()
   // 로그인 여부를 다시 확인하는 동안 버튼 잠금 (E5)
@@ -73,7 +75,7 @@ function LoginRequiredDialog() {
     }
     // 상품 상세 창 위에서 열렸으면 돌아온 뒤 그 상세를 다시 열도록 적어 둠 (다시 여는 쪽은 Layout)
     rememberOpenProduct(pathname)
-    authApi.getLoginUrl(provider, `${pathname}${search}`)
+    authApi.getLoginUrl(provider, loginDialogReturnPath ?? `${pathname}${search}`)
   }
 
   return (
