@@ -58,6 +58,23 @@ export const buildSavePayload = (lastInput, items) => ({
 // 저장 내용이 같은지 비교하는 글: 같은 조건에 같은 순위의 결과면 같은 글 (중복 저장 막기용)
 export const getSaveKey = (payload) => JSON.stringify(payload)
 
+// 청년 나이 끝 (만 34세까지 청년, 서버 RecommendRule.YOUTH_MAX_AGE와 같음)
+const YOUTH_MAX_AGE = 34
+
+// 생년월일이 있는 회원의 나이 칸 값 (RC-04): 만 34세 이하 'YOUTH', 35세 이상 'ADULT', 생년월일이 없으면 null (비회원 포함)
+// - user: ST-01 user (birthYear 'YYYY', birthDay 'MM-DD') 또는 null
+// - 만 나이: 오늘 월일이 생일 월일보다 앞이면 1살 뺌 (서버 RecommendRule.ageOf와 같은 계산)
+export const getMemberAgeGroup = (user, today = new Date()) => {
+  if (!user?.birthYear || !user?.birthDay) return null
+  const year = Number(user.birthYear)
+  const [month, day] = user.birthDay.split('-').map(Number)
+  if (!year || !month || !day) return null
+  const todayMonth = today.getMonth() + 1
+  const isBeforeBirthday = todayMonth < month || (todayMonth === month && today.getDate() < day)
+  const age = today.getFullYear() - year - (isBeforeBirthday ? 1 : 0)
+  return age > YOUTH_MAX_AGE ? 'ADULT' : 'YOUTH'
+}
+
 // 신용 구간으로 추천받기 (진단 결과 카드 CR-03, MY 진단 리포트 MY-09가 같이 씀)
 // 추천 입력의 신용 구간을 creditBand로 채움 → 추천받기 전이면 추천 창을 '잠깐' 창 없이 1단계부터 열고 알림 (나머지 입력은 이용자가 채움)
 // 받은 뒤면 그 구간으로 다시 추천 실행 → /recommend 이동 + 알림 / 실패하면 알림 (E3). 실행 중 버튼 잠금(E5)은 부르는 화면이 함

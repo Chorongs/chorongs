@@ -246,7 +246,7 @@ export const Tag = styled.span`
 
 // 입력 단계 화면(맞춤 추천 1~3단계)이 같이 쓰는 칸 모양
 // FormStack: 칸들을 세로로 쌓음 / FormField: 칸 하나 (이름 + 입력 + 오류) / FormLabel: 칸 이름
-// FormLabelNote: 칸 이름 옆 작은 안내 (예: '청년 상품 확인에만 써요')
+// FormLabelNote: 칸 이름 옆 작은 안내 (예: 연소득 옆 '세전, 없으면 0')
 export const FormStack = styled.div`
   display: flex;
   flex-direction: column;
