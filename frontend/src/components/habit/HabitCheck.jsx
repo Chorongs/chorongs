@@ -1237,10 +1237,11 @@ function HabitCheck() {
     showToast(`${label}로 채웠어요. 추천받기를 눌러 주세요`)
   }
 
-  // 대출 여부를 바꾸면 고정지출은 접어 둠 (대출 있어요면 상자가 늘 펴짐)
+  // 대출 여부를 바꾸면 두 상자를 모두 펴서 바뀐 항목을 바로 볼 수 있게 함 (고른 값을 다시 누르면 그대로)
   const handleLoan = (hasLoan) => {
+    if (hasLoan === input.hasLoan) return
     handleChange({ hasLoan })
-    setOpenBoxes((prev) => ({ ...prev, fixed: false }))
+    setOpenBoxes({ fixed: true, variable: true })
   }
 
   const toggleBox = (group) => setOpenBoxes((prev) => ({ ...prev, [group]: !prev[group] }))
