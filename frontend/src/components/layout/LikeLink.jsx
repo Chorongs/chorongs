@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import styled, { css } from 'styled-components'
+import { getMyMenuPath } from '../../constants/menu'
 import useAuthStore from '../../store/useAuthStore'
 import useMyStore from '../../store/useMyStore'
 import { CountBadge } from '../../styles/common'
@@ -7,7 +8,9 @@ import requireLogin, { LIKE_LOGIN_TEXT } from '../../utils/requireLogin'
 import Icon from '../ui/Icon'
 
 // LY-07 찜 바로가기: 하트 + 개수 딱지 (useMyStore likedIds 개수)
-// 회원: /my/liked 이동 / 비회원: 로그인 안내 창, 개수 숨김
+// 회원: /my/liked 이동 / 비회원: 로그인 안내 창 (로그인, 가입 뒤 /my/liked로), 개수 숨김
+const LIKED_PATH = getMyMenuPath('liked')
+
 const boxStyle = css`
   position: relative;
   display: inline-flex;
@@ -49,7 +52,7 @@ function LikeLink() {
 
   if (status === 'member') {
     return (
-      <LinkBox to="/my/liked" aria-label={`찜한 대출 ${likedCount}개`}>
+      <LinkBox to={LIKED_PATH} aria-label={`찜한 대출 ${likedCount}개`}>
         <Icon name="heart" />
         {likedCount > 0 && <Badge aria-hidden="true">{likedCount}</Badge>}
       </LinkBox>
@@ -57,7 +60,7 @@ function LikeLink() {
   }
 
   return (
-    <ButtonBox aria-label="찜한 대출" onClick={() => requireLogin(() => {}, LIKE_LOGIN_TEXT)}>
+    <ButtonBox aria-label="찜한 대출" onClick={() => requireLogin(() => {}, LIKE_LOGIN_TEXT, LIKED_PATH)}>
       <Icon name="heart" />
     </ButtonBox>
   )
